@@ -60,7 +60,7 @@ const correctionField = (line, field, onCorrect) => {
     label: texts.fields[field],
     name: texts.fieldOfLine(texts.fields[field], line.position),
     describedBy: line.issues.some((issue) => issue.field === field) ? issueId(line, field) : null,
-    unit: isSide ? texts.units.metre : texts.units.piece,
+    unit: isSide ? texts.units.metre : null,
     saved: line[field],
     format: isSide ? formatMetres : String,
     parse: isSide ? parseMetres : parseWholeNumber,

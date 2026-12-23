@@ -28,7 +28,7 @@ export const numberField = ({ label, unit, invalidText, onSave, ...options }) =>
     'div',
     { className: 'field' },
     element('label', { htmlFor: id }, label),
-    element('span', { className: 'with-unit' }, input, element('span', { className: 'unit' }, unit)),
+    element('span', { className: 'with-unit' }, input, ...(unit ? [element('span', { className: 'unit' }, unit)] : [])),
     error,
   );
   field.classList.toggle('is-missing', saved === null);
