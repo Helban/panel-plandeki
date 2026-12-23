@@ -60,10 +60,22 @@ export const changePanel = async (request, env, change) => {
   return { session, panel: { copy: session.copyId, ...unwrap(outcome) } };
 };
 
-/** Deletes the visitor's copy, if there is one, and forgets it. */
-export const discardCopy = async (request, env) => {
+const openIfAlive = async (session, env) => {
+  const outcome = await copyStub(env, session.copyId)?.read(session.secret);
+  return outcome?.ok ? { copy: session.copyId, ...outcome.panel } : null;
+};
+
+/**
+ * Deletes the copy this tab is showing and goes back to the sample data. A tab left behind by a newer
+ * copy, started in another tab, gets to see that copy instead of deleting it.
+ */
+export const startOver = async (request, env) => {
   const session = readSession(request.headers.get('Cookie'));
-  const stub = session && copyStub(env, session.copyId);
-  if (stub) await stub.remove(session.secret);
-  return { copy: null, ...samplePanel(Date.now()) };
+  if (session) {
+    const isShown = request.headers.get(EXPECTED_COPY_HEADER) === session.copyId;
+    const livePanel = isShown ? null : await openIfAlive(session, env);
+    if (livePanel) return { session, panel: livePanel };
+    await copyStub(env, session.copyId)?.remove(session.secret);
+  }
+  return { session: null, panel: { copy: null, ...samplePanel(Date.now()) } };
 };

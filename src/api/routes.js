@@ -1,10 +1,13 @@
+import { isEnquiryStatus } from '../domain/enquiry-status.js';
 import { ApiError, json } from './responses.js';
 import { clearedSessionCookie, sessionCookie } from './session.js';
-import { changePanel, discardCopy, readPanel } from './visitor.js';
+import { changePanel, readPanel, startOver } from './visitor.js';
 
 const MAX_BODY_CHARACTERS = 10_000;
 
 const readBody = async (request) => {
+  // Refuses a declared giant before reading it; the second check covers a body without a length.
+  if (Number(request.headers.get('Content-Length')) > MAX_BODY_CHARACTERS) throw new ApiError(413, 'badRequest');
   const text = await request.text();
   if (text.length > MAX_BODY_CHARACTERS) throw new ApiError(413, 'badRequest');
   try {
@@ -24,18 +27,21 @@ const showPanel = async ({ request, env }) => json(await readPanel(request, env)
 
 const changeStatus = async ({ request, env, params }) => {
   const { status } = await readBody(request);
+  if (!isEnquiryStatus(status)) throw new ApiError(422, 'badRequest');
   const { session, panel } = await changePanel(request, env, (copy, secret) =>
     copy.setEnquiryStatus(secret, params.id, status));
   return json(panel, { cookie: sessionCookie(session) });
 };
 
-const startOver = async ({ request, env }) =>
-  json(await discardCopy(request, env), { cookie: clearedSessionCookie() });
+const beginAgain = async ({ request, env }) => {
+  const { session, panel } = await startOver(request, env);
+  return json(panel, { cookie: session ? sessionCookie(session) : clearedSessionCookie() });
+};
 
 const ROUTES = [
   { method: 'GET', pattern: new URLPattern({ pathname: '/api/panel' }), handle: showPanel },
   { method: 'POST', pattern: new URLPattern({ pathname: '/api/enquiries/:id/status' }), handle: changeStatus },
-  { method: 'POST', pattern: new URLPattern({ pathname: '/api/start-over' }), handle: startOver },
+  { method: 'POST', pattern: new URLPattern({ pathname: '/api/start-over' }), handle: beginAgain },
 ];
 
 const dispatch = (request, env) => {

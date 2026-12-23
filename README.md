@@ -1,8 +1,8 @@
 # panel-plandeki
 
 A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and
-installs them. An e-mail enquiry becomes a list of items, a person checks it, and code works out the
-price. Every visitor gets a private copy that disappears seven days after the last change.
+installs them. Built so far: the list of enquiries. Reading an enquiry into items and pricing it come
+next. Every visitor gets a private copy that disappears seven days after the last change.
 
 ## Run
 

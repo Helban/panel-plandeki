@@ -30,11 +30,12 @@ const update = async (pendingPanel) => {
     if (!(error instanceof PanelError)) throw error;
     // Redraw first, so a refused change does not stay on the screen as if it were saved.
     if (shownPanel) showPanel(shownPanel);
+    else enquiriesArea.replaceChildren();
     showError(error.code);
   }
 };
 
-const saveStatus = (enquiryId, status) => update(changeEnquiryStatus(shownPanel.copy, enquiryId, status));
+const saveStatus = (enquiryId, status) => update(changeEnquiryStatus(enquiryId, status));
 
 enquiriesArea.append(element('p', {}, texts.loading));
 update(fetchPanel());

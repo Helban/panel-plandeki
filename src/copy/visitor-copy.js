@@ -1,5 +1,4 @@
 import { DurableObject } from 'cloudflare:workers';
-import { isEnquiryStatus } from '../domain/enquiry-status.js';
 import { panelView } from '../domain/panel-view.js';
 import { sampleRecords } from '../domain/sample-data.js';
 import { insertAll, loadPanelRecords } from './records.js';
@@ -11,6 +10,9 @@ const digestOf = (secret) => crypto.subtle.digest('SHA-256', new TextEncoder().e
 
 // Outcomes are plain objects because an Error subclass does not survive the call back to the Worker.
 const refused = (reason) => ({ ok: false, reason });
+
+/** Thrown inside a change, so that whatever the change has already written is rolled back. */
+class Refusal extends Error {}
 
 /**
  * One visitor's private panel. Only create() may write to an object that has no tables yet: an old
@@ -37,11 +39,9 @@ export class VisitorCopy extends DurableObject {
   }
 
   async setEnquiryStatus(secret, enquiryId, status) {
-    if (!isEnquiryStatus(status)) return refused('badRequest');
-
     return this.#change(secret, (sql) => {
       const { rowsWritten } = sql.exec('UPDATE enquiries SET status = ? WHERE id = ?', status, enquiryId);
-      return rowsWritten > 0 ? null : 'badRequest';
+      if (rowsWritten === 0) throw new Refusal('badRequest');
     });
   }
 
@@ -62,15 +62,19 @@ export class VisitorCopy extends DurableObject {
     }
   }
 
-  /** `apply` runs synchronously and returns null, or the reason why nothing may change. */
+  /** `apply` runs synchronously and throws a Refusal when nothing may change. */
   async #change(secret, apply) {
     const digest = await digestOf(secret);
     if (!this.#opensWith(digest)) return refused('no-copy');
     if (this.#isOutdated()) return this.#expire();
 
     const { sql } = this.ctx.storage;
-    const refusal = this.ctx.storage.transactionSync(() => apply(sql));
-    if (refusal) return refused(refusal);
+    try {
+      this.ctx.storage.transactionSync(() => apply(sql));
+    } catch (error) {
+      if (error instanceof Refusal) return refused(error.message);
+      throw error;
+    }
 
     const now = Date.now();
     sql.exec('UPDATE meta SET updated_at = ?', now);

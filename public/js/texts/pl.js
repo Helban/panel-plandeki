@@ -9,7 +9,7 @@ export default {
     quoted: 'Wycenione',
   },
   errors: {
-    copyExpired: 'Twoja kopia wygasła, zacznij nową. Kopia znika z dema 7 dni po ostatniej zmianie.',
+    copyExpired: 'Twoja kopia wygasła, zacznij nową. Kopie znikają po 7 dniach bez zmian albo po przebudowie dema.',
     tooManyCopies: 'Z tego adresu powstało przed chwilą dużo kopii. Spróbuj za minutę, przykładowe dane możesz oglądać dalej.',
     badRequest: 'Tej zmiany nie dało się zapisać. Odśwież stronę i spróbuj jeszcze raz.',
     notFound: 'Nie ma takiej strony.',

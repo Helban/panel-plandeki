@@ -85,3 +85,25 @@ test('a tab showing a copy whose cookie is gone does not get a new copy', async 
   visitor.cookie = null;
   assert.equal((await visitor.setStatus('wiata', 'quoted')).status, 410);
 });
+
+test('starting over in a tab left behind shows the newer copy instead of deleting it', async () => {
+  const visitor = newVisitor(server);
+  await visitor.setStatus('wiata', 'read');
+  const abandonedCopy = visitor.shownCopy;
+  await visitor.send('POST', '/api/start-over');
+  await visitor.setStatus('wiata', 'quoted');
+  const newerCopy = visitor.shownCopy;
+
+  visitor.shownCopy = abandonedCopy;
+  const { answer } = await visitor.send('POST', '/api/start-over');
+  assert.equal(answer.copy, newerCopy);
+  assert.equal(statusOf(await visitor.open(), 'wiata'), 'quoted');
+});
+
+test('nothing is offered to search engines', async () => {
+  for (const path of ['/', '/js/app.js', '/api/panel', '/no-such-page']) {
+    const reply = await server.fetch(`http://panel.test${path}`);
+    assert.equal(reply.headers.get('X-Robots-Tag'), 'noindex', path);
+    await reply.body?.cancel();
+  }
+});

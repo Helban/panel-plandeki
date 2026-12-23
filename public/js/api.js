@@ -21,8 +21,26 @@ const request = async (path, options) => {
   return answer.body;
 };
 
-const post = (path, shownCopy, body = {}) =>
-  request(path, {
+let shownCopy = null;
+let lastRequest = Promise.resolve();
+
+/**
+ * One request at a time. The first change creates the copy, so a second one sent before the reply would
+ * create another copy, and one of the two changes would be lost.
+ */
+const inTurn = (send) => {
+  const panel = lastRequest.then(async () => {
+    const answer = await send();
+    shownCopy = answer.copy;
+    return answer;
+  });
+  // The next request waits for this one to end, however it ends; its caller handles the failure.
+  lastRequest = panel.catch(() => {});
+  return panel;
+};
+
+const post = (path, body = {}) =>
+  inTurn(() => request(path, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -30,11 +48,11 @@ const post = (path, shownCopy, body = {}) =>
       ...(shownCopy && { 'X-Panel-Copy': shownCopy }),
     },
     body: JSON.stringify(body),
-  });
+  }));
 
-export const fetchPanel = () => request('/api/panel');
+export const fetchPanel = () => inTurn(() => request('/api/panel'));
 
-export const changeEnquiryStatus = (shownCopy, enquiryId, status) =>
-  post(`/api/enquiries/${encodeURIComponent(enquiryId)}/status`, shownCopy, { status });
+export const changeEnquiryStatus = (enquiryId, status) =>
+  post(`/api/enquiries/${encodeURIComponent(enquiryId)}/status`, { status });
 
-export const startOver = () => post('/api/start-over', null);
+export const startOver = () => post('/api/start-over');

@@ -35,11 +35,26 @@ test('a change moves the removal further away', async () => {
   assert.equal(statusOf(await visitor.open(), 'wiata'), 'quoted');
 });
 
-test('a copy of an older version counts as expired', async () => {
-  const visitor = newVisitor(server);
-  await visitor.setStatus('wiata', 'read');
-  const storage = await server.getWorker('panel-plandeki').getDurableObjectStorage('VisitorCopy', { id: visitor.shownCopy });
-  await storage.exec('UPDATE meta SET version = version - 1');
-  assert.equal((await visitor.open()).status, 410);
-  assert.deepEqual(await tablesOf(server, visitor.shownCopy), []);
-});
+// The platform can drop a long overdue alarm, so a visit has to notice the age by itself.
+const OUTDATED = {
+  'of an older version': 'UPDATE meta SET version = version - 1',
+  'past its lifetime': 'UPDATE meta SET updated_at = 0',
+};
+const VISITS = {
+  'opening the panel': (visitor) => visitor.open(),
+  'changing something': (visitor) => visitor.setStatus('wiata', 'quoted'),
+};
+
+for (const [age, makeOutdated] of Object.entries(OUTDATED)) {
+  for (const [visit, act] of Object.entries(VISITS)) {
+    test(`${visit} removes a copy ${age}`, async () => {
+      const visitor = newVisitor(server);
+      await visitor.setStatus('wiata', 'read');
+      const { shownCopy } = visitor;
+      const storage = await server.getWorker('panel-plandeki').getDurableObjectStorage('VisitorCopy', { id: shownCopy });
+      await storage.exec(makeOutdated);
+      assert.equal((await act(visitor)).status, 410);
+      assert.deepEqual(await tablesOf(server, shownCopy), []);
+    });
+  }
+}
