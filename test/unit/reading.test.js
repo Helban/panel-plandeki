@@ -44,6 +44,13 @@ test('an unlikely number and words that are not in the message ask for a second 
   assert.deepEqual(issuesOf({ sourceText: '6 SZTUK\n4 x 3 m' }), []);
 });
 
+test('the last number that looks normal and the first that does not', () => {
+  assert.deepEqual(issuesOf({ widthMm: 200, heightMm: 30_000, quantity: 200 }), []);
+  assert.deepEqual(issuesOf({ widthMm: 199 }), ['unlikely widthMm']);
+  assert.deepEqual(issuesOf({ heightMm: 30_001 }), ['unlikely heightMm']);
+  assert.deepEqual(issuesOf({ quantity: 201 }), ['unlikely quantity']);
+});
+
 test('a code from outside the catalogue is no match', () => {
   const item = { ...SAMPLE_READINGS.wiata.items[0], catalogueCode: 'PL-999' };
   assert.equal(linesFromReading('wiata', { items: [item] }, ['PL-650'])[0].catalogue_code, null);

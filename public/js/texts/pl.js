@@ -1,6 +1,7 @@
 export default {
   allEnquiries: 'Wszystkie zapytania',
   startOver: 'Zacznij nową kopię',
+  closeNotice: 'Zamknij',
   readEnquiry: 'Odczytaj zapytanie',
   readHint: 'Z wiadomości powstanie lista pozycji z ceną.',
   lines: 'Pozycje',
@@ -15,7 +16,7 @@ export default {
     quoted: 'Wycenione',
   },
   readingOrigins: {
-    typed: 'Ten odczyt wpisaliśmy na razie ręcznie. Odczyt przez AI dojdzie w następnej wersji.',
+    typed: 'Ten odczyt wpisaliśmy ręcznie. Odczyt przez AI jeszcze powstaje.',
   },
   fields: {
     quantity: 'Sztuk',
@@ -34,9 +35,16 @@ export default {
   installationPrice: ({ quantity, price }) => `montaż ${quantity} × ${price}`,
   completeToPrice: 'Cena pojawi się, gdy uzupełnisz oznaczone pola.',
   showMissing: 'Pokaż, czego brakuje',
+  fieldOfLine: (field, position) => `${field}, pozycja ${position}`,
+  subjects: {
+    quantity: 'liczba sztuk',
+    widthMm: 'szerokość',
+    heightMm: 'wysokość',
+    installation: 'montaż',
+  },
   issues: {
-    missing: (field) => `${field}: klient nie podał`,
-    unlikely: (field) => `Sprawdź, ${field.toLowerCase()} wygląda nietypowo`,
+    missing: (subject) => `${subject[0].toUpperCase()}${subject.slice(1)}: klient nie podał`,
+    unlikely: (subject) => `Sprawdź, ${subject} wygląda nietypowo`,
     notInCatalogue: () => 'Tej pozycji nie ma w cenniku',
     sourceNotFound: () => 'Sprawdź, tych słów nie ma w wiadomości',
   },
@@ -49,6 +57,6 @@ export default {
     badValue: 'Tej wartości nie da się zapisać. Boki mogą mieć do 1000 m, a sztuk może być do 10 000.',
     badRequest: 'Tej zmiany nie dało się zapisać. Odśwież stronę i spróbuj jeszcze raz.',
     notFound: 'Nie ma takiej strony.',
-    unavailable: 'Panel chwilowo nie odpowiada. Spróbuj za chwilę.',
+    unavailable: 'Panel chwilowo nie odpowiada, ostatnia zmiana mogła się nie zapisać. Spróbuj za chwilę.',
   },
 };

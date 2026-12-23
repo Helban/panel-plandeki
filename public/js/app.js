@@ -28,23 +28,37 @@ const draw = () => {
   totalArea.replaceChildren(...totalBar(enquiry));
 };
 
-const showError = (code) => {
-  noticeArea.replaceChildren(element('p', {}, texts.errors[code] ?? texts.errors.unavailable));
-  if (code !== 'copyExpired') return;
+const clearNotice = () => {
+  if (noticeArea.contains(document.activeElement)) enquiryArea.focus({ preventScroll: true });
+  noticeArea.replaceChildren();
+};
 
-  const button = element('button', { type: 'button' }, texts.startOver);
-  button.addEventListener('click', () => update(startOver()));
-  noticeArea.append(button);
+const noticeButton = (label, onPress) => {
+  const button = element('button', { type: 'button' }, label);
+  button.addEventListener('click', () => {
+    clearNotice();
+    onPress?.();
+  });
+  return button;
+};
+
+/** Stays until the person closes it: a later change that succeeds says nothing about the one that was lost. */
+const showError = (code) => {
+  noticeArea.replaceChildren(
+    element('p', {}, texts.errors[code] ?? texts.errors.unavailable),
+    code === 'copyExpired'
+      ? noticeButton(texts.startOver, () => update(startOver()))
+      : noticeButton(texts.closeNotice),
+  );
 };
 
 const update = async (pendingPanel) => {
   try {
     panel = await pendingPanel;
-    noticeArea.replaceChildren();
     keepFocus(draw, 'lines');
   } catch (error) {
     if (!(error instanceof PanelError)) throw error;
-    // Redrawn from what is saved; only the field the person is in keeps its text.
+    // Back to what is saved, so a refused number does not look as if it were kept.
     if (panel) keepFocus(draw, 'lines');
     else enquiryArea.replaceChildren();
     showError(error.code);
@@ -59,6 +73,8 @@ window.addEventListener('hashchange', () => {
   if (!panel) return;
   draw();
   window.scrollTo(0, 0);
+  const opened = location.hash === LIST_ADDRESS ? listArea : document.getElementById('enquiry-title');
+  opened.focus({ preventScroll: true });
 });
 
 update(fetchPanel());

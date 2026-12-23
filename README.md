@@ -13,6 +13,7 @@ TypeScript support and cannot load `cloudflare.config.ts`.
     npm run dev           # local Worker with static files, http://localhost:5173
     npm test              # logic, plain node
     npm run test:worker   # builds, then runs the real Worker locally
+    npm run test:browser  # builds, then clicks through it in Chromium (npx playwright install chromium-headless-shell)
     npm run lint
     npm run deploy        # needs `npx cf auth login` once
 
@@ -26,7 +27,7 @@ TypeScript support and cannot load `cloudflare.config.ts`.
 - `src/domain/` logic without platform objects: units, prices, what needs a second look, sample data,
   what the page shows.
 - `public/` files the browser gets exactly as they are here. `public/js/texts/` one file per language.
-- `test/unit/` logic, `test/worker/` the built Worker over HTTP.
+- `test/unit/` logic, `test/worker/` the built Worker over HTTP, `test/browser/` the page in Chromium.
 - `cloudflare.config.ts` name, bindings, Durable Object class, lifetime of a copy.
 
 ## Business rules

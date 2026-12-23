@@ -30,7 +30,7 @@ const lineList = (enquiry, onCorrect) => [
 
 export const enquiryPage = (enquiry, { onRead, onCorrect }) => [
   element('a', { className: 'back', href: '#zapytania' }, texts.allEnquiries),
-  element('h1', {}, enquiry.subject),
+  element('h1', { id: 'enquiry-title', tabIndex: -1 }, enquiry.subject),
   element('p', { className: 'soft' }, `${enquiry.customer.name}, ${enquiry.customer.person}, ${formatReceived(enquiry.receivedAt)}`),
   message(enquiry.body, enquiry.lines.map((line) => line.sourceText)),
   ...(enquiry.status === 'new' ? [readAction(enquiry, onRead)] : lineList(enquiry, onCorrect)),

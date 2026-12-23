@@ -9,6 +9,8 @@ const SIDES = ['widthMm', 'heightMm'];
 
 const fieldId = (line, field) => `${line.id}-${field}`;
 
+const issueId = (line, field) => `${fieldId(line, field)}-issue`;
+
 /** Takes the person to the first thing that keeps the enquiry without a price. */
 export const showFirstMissing = (lines) => {
   const line = lines.find(({ price }) => !price);
@@ -52,6 +54,8 @@ const correctionField = (line, field, onCorrect) => {
   return numberField({
     id: fieldId(line, field),
     label: texts.fields[field],
+    name: texts.fieldOfLine(texts.fields[field], line.position),
+    describedBy: line.issues.some((issue) => issue.field === field) ? issueId(line, field) : null,
     unit: isSide ? texts.units.metre : texts.units.piece,
     saved: line[field],
     format: isSide ? formatMetres : String,
@@ -64,6 +68,7 @@ const correctionField = (line, field, onCorrect) => {
 const installationField = (line, onCorrect) => {
   const id = fieldId(line, 'installation');
   const checkbox = element('input', { id, type: 'checkbox', checked: line.installation === true });
+  checkbox.setAttribute('aria-label', texts.fieldOfLine(texts.installation, line.position));
   checkbox.addEventListener('change', () => onCorrect(line.id, 'installation', checkbox.checked));
   return element(
     'div',
@@ -96,7 +101,7 @@ const issueRow = (line, { kind, field }, onCorrect) => {
   const row = element(
     'div',
     { className: 'issue-row' },
-    element('span', { className: 'issue' }, texts.issues[kind](texts.fields[field] ?? '')),
+    element('span', { className: 'issue', id: issueId(line, field) }, texts.issues[kind](texts.subjects[field])),
   );
   if (kind === 'missing' && SIDES.includes(field)) row.append(sideChoices(line, field, onCorrect));
   return row;

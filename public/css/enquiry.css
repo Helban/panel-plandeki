@@ -40,7 +40,6 @@
 }
 
 .enquiry-line {
-  scroll-margin-block: 1rem 6rem;
   display: grid;
   grid-template-columns: minmax(12rem, 1fr) 6rem 7.5rem 7.5rem 5.5rem 8rem;
   gap: 0.6rem 1rem;
@@ -170,5 +169,16 @@
 
   .net {
     grid-column: 2 / -1;
+  }
+}
+
+/* The narrowest phones: three fields in a row would hide the third digit. */
+@container (max-width: 21rem) {
+  .enquiry-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .net {
+    grid-column: 1 / -1;
   }
 }

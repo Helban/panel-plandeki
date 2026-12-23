@@ -10,7 +10,7 @@ const materialNet = ({ quantity, widthMm, heightMm }, item) => {
   return divideRoundingHalfUp(pieces * BigInt(widthMm) * BigInt(heightMm), SQUARE_MILLIMETRES_IN_SQUARE_METRE);
 };
 
-/** Expects a line with nothing missing; see blockingIssues in line-issues.js. */
+/** Expects a line without blocking issues, see line-issues.js. */
 export const priceLine = (line, { item, installation }) => {
   const material = Number(materialNet(line, item));
   const installationNet = line.installation ? line.quantity * installation.priceNet : 0;

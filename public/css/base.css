@@ -34,6 +34,11 @@
   box-sizing: border-box;
 }
 
+/* Keeps a focused field clear of the sticky bar with the total, which takes three rows on a phone. */
+html {
+  scroll-padding-block: 1rem 9.5rem;
+}
+
 body {
   margin: 0;
   color: var(--ink);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { parseCorrection } from '../../src/domain/corrections.js';
 import { formatMetres, formatMoney, formatSpacing, parseMetres, parseWholeNumber } from '../../public/js/format.js';
 
 const plainSpaces = (text) => text.replace(/\s/g, ' ');
@@ -24,4 +25,14 @@ test('eyelet spacing is said in centimetres below a metre', () => {
 test('anything that is not a plain positive number is refused', () => {
   for (const typed of ['', '0', '-3', '3 m', '3,5555', '1e3', 'trzy', '1000,001']) assert.equal(parseMetres(typed), null, typed);
   for (const typed of ['', '0', '2,5', '-1', '10001']) assert.equal(parseWholeNumber(typed), null, typed);
+});
+
+test('the page and the Worker agree on the largest side and quantity', () => {
+  const isAccepted = (field, value) => value !== null && parseCorrection({ field, value }) !== null;
+  assert.ok(isAccepted('widthMm', parseMetres('1000')));
+  assert.equal(parseMetres('1000,001'), null);
+  assert.ok(!isAccepted('widthMm', 1_000_001));
+  assert.ok(isAccepted('quantity', parseWholeNumber('10000')));
+  assert.equal(parseWholeNumber('10001'), null);
+  assert.ok(!isAccepted('quantity', 10_001));
 });

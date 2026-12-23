@@ -5,6 +5,7 @@ const INSTALLATION_CODE = 'MONTAZ';
 
 const lineFields = (row) => ({
   id: row.id,
+  position: row.position,
   name: row.name,
   catalogueCode: row.catalogue_code,
   quantity: row.quantity,
