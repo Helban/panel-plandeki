@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { enquiryIn, newVisitor, startServer, statusOf, tablesOf } from './visitor.js';
+import { enquiryIn, newVisitor, ORIGIN, startServer, statusOf, tablesOf } from './visitor.js';
 
 let server;
 before(async () => { server = await startServer(); });
@@ -103,8 +103,22 @@ test('starting over in a tab left behind shows the newer copy instead of deletin
 
 test('nothing is offered to search engines', async () => {
   for (const path of ['/', '/js/app.js', '/api/panel', '/no-such-page']) {
-    const reply = await server.fetch(`http://panel.test${path}`);
+    const reply = await server.fetch(`${ORIGIN}${path}`);
     assert.equal(reply.headers.get('X-Robots-Tag'), 'noindex', path);
     await reply.body?.cancel();
   }
+});
+
+test('plain http goes to https, where the cookie can be kept', async () => {
+  for (const path of ['/', '/api/panel']) {
+    const reply = await server.fetch(`http://panel.test${path}`, { redirect: 'manual' });
+    assert.deepEqual([reply.status, reply.headers.get('Location')], [308, `${ORIGIN}${path}`]);
+  }
+});
+
+test('the start page keeps the security headers of a static file', async () => {
+  const reply = await server.fetch(`${ORIGIN}/`);
+  assert.equal(reply.headers.get('X-Frame-Options'), 'DENY');
+  assert.match(reply.headers.get('Content-Security-Policy'), /default-src 'self'/);
+  assert.match(await reply.text(), /Plandeki Wichura/);
 });

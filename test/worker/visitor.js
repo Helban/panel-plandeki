@@ -1,7 +1,7 @@
 import { createTestServer } from '@cloudflare/test-server';
 import { bindings } from 'cf/config';
 
-const ORIGIN = 'http://panel.test';
+export const ORIGIN = 'https://panel.test';
 
 export const startServer = async ({ lifetimeSeconds = 600 } = {}) => {
   const server = createTestServer({

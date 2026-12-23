@@ -11,12 +11,16 @@ const fieldId = (line, field) => `${line.id}-${field}`;
 
 const issueId = (line, field) => `${fieldId(line, field)}-issue`;
 
+const choiceId = (line, field, side) => `${fieldId(line, field)}-${side}`;
+
 /** Takes the person to the first thing that keeps the enquiry without a price. */
 export const showFirstMissing = (lines) => {
   const line = lines.find(({ price }) => !price);
   const { field } = line.issues.find(({ blocking }) => blocking);
   document.getElementById(line.id).scrollIntoView({ block: 'end' });
-  document.getElementById(fieldId(line, field))?.focus({ preventScroll: true });
+  // The ready choices first: the field itself would bring up the keyboard of a phone, right over them.
+  const choice = document.getElementById(choiceId(line, field, COMMON_SIDES_MM[0]));
+  (choice ?? document.getElementById(fieldId(line, field)))?.focus({ preventScroll: true });
 };
 
 const priceExplanation = (line) => {
@@ -89,7 +93,7 @@ const netAmount = (line) =>
 const sideChoices = (line, field, onCorrect) => {
   const choices = element('div', { className: 'choices' });
   for (const side of COMMON_SIDES_MM) {
-    const button = element('button', { type: 'button', id: `${fieldId(line, field)}-${side}` }, `${formatMetres(side)} m`);
+    const button = element('button', { type: 'button', id: choiceId(line, field, side) }, `${formatMetres(side)} m`);
     button.setAttribute('aria-label', `${texts.fields[field]} ${formatMetres(side)} m`);
     button.addEventListener('click', () => onCorrect(line.id, field, side));
     choices.append(button);

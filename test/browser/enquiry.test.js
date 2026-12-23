@@ -68,6 +68,18 @@ test('a half-typed number survives a redraw and is sent only when finished', asy
   assert.deepEqual(sent, [{ field: 'quantity', value: 12 }, { field: 'widthMm', value: 5500 }]);
 });
 
+test('a click pressed before a redraw and released after it still counts', async () => {
+  const sent = await slowCorrections();
+  await page.fill(quantity, '12');
+  const choice = await page.locator('#wiata-2-heightMm-3000').boundingBox();
+  await page.mouse.move(choice.x + 5, choice.y + 5);
+  await page.mouse.down();
+  await page.waitForResponse('**/api/lines/wiata-1');
+  await page.mouse.up();
+  await page.waitForSelector('.sums');
+  assert.deepEqual(sent.map(({ value }) => value), [12, 3000]);
+});
+
 test('leaving a field without a change sends nothing', async () => {
   const sent = await slowCorrections();
   await page.focus(quantity);
@@ -121,7 +133,7 @@ test('no focused field hides under the total', async () => {
 test('"show what is missing" brings the choices into view', async () => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.click('#show-missing');
-  assert.equal(await focusedId(), 'wiata-2-heightMm');
+  assert.equal(await focusedId(), 'wiata-2-heightMm-2500');
   const [choice, bar] = await Promise.all([
     page.locator('#wiata-2-heightMm-3000').boundingBox(),
     page.locator('#total').boundingBox(),

@@ -3,6 +3,7 @@ import { element } from './dom.js';
 import { enquiryList } from './enquiry-list.js';
 import { enquiryPage, totalBar } from './enquiry-page.js';
 import { keepFocus } from './keep-focus.js';
+import { pointerReleased } from './pointer.js';
 import texts from './texts/pl.js';
 
 const LIST_ADDRESS = '#zapytania';
@@ -55,9 +56,11 @@ const showError = (code) => {
 const update = async (pendingPanel) => {
   try {
     panel = await pendingPanel;
+    await pointerReleased();
     keepFocus(draw, 'lines');
   } catch (error) {
     if (!(error instanceof PanelError)) throw error;
+    await pointerReleased();
     // Back to what is saved, so a refused number does not look as if it were kept.
     if (panel) keepFocus(draw, 'lines');
     else enquiryArea.replaceChildren();

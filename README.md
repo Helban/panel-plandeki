@@ -51,6 +51,8 @@ TypeScript support and cannot load `cloudflare.config.ts`.
   Older copies then count as expired; there are no migrations.
 - Only `create()` may write to an object without tables. Any other method that wrote first would bring
   an empty object to life for every stale cookie.
+- The session cookie is `Secure`, so the panel cannot work over plain http. The Worker redirects, and for that
+  the start page runs through it (`runWorkerFirst`).
 - `public/_headers` covers static files only. The Worker sets its own headers in `src/api/responses.js`.
 - For about half a minute after a deploy the old and the new version answer in turns, and a new Worker can
   reach a Durable Object still running the old class. New routes then give 404 or 503. Wait a minute

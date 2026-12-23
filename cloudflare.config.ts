@@ -15,8 +15,11 @@ export default defineConfig(({ mode }) => {
       name,
       entrypoint: './src/worker.js',
       compatibilityDate: '2026-12-17',
+      // The start page goes through the Worker, which sends plain http to https. Other files are served directly.
+      assets: { runWorkerFirst: ['/'] },
       observability: { enabled: true, logs: { enabled: true } },
       env: {
+        ASSETS: bindings.assets(),
         COPIES: bindings.durableObject({ worker: name, exportName: 'VisitorCopy' }),
         NEW_COPIES: bindings.rateLimit({
           namespace: isCheck ? '4102' : '4101',

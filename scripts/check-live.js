@@ -1,6 +1,7 @@
 // Checks a deployed panel as two separate visitors.
 // Usage: node scripts/check-live.js <address> [seconds a copy lives, to wait for its removal]
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const EXPIRY_MARGIN_SECONDS = 5;
@@ -8,6 +9,18 @@ const EXPIRY_MARGIN_SECONDS = 5;
 const [address, lifetimeSeconds] = process.argv.slice(2);
 if (!address) throw new Error('Give the address of the panel');
 const origin = new URL(address).origin;
+
+const publicDirectory = new URL('../public/', import.meta.url);
+const servedFiles = readdirSync(publicDirectory, { recursive: true }).filter((file) => /\.(js|css|woff2)$/.test(file));
+for (const file of servedFiles) {
+  const served = Buffer.from(await (await fetch(`${origin}/${file}`)).arrayBuffer());
+  assert.ok(served.equals(readFileSync(new URL(file, publicDirectory))), `${file} differs from the one in public/`);
+}
+console.log(`${servedFiles.length} files are the ones in public/: ok`);
+
+const insecure = await fetch(origin.replace('https:', 'http:'), { redirect: 'manual' });
+assert.equal(insecure.status, 308);
+console.log('http goes to https: ok');
 
 const newVisitor = () => {
   let cookie = null;
