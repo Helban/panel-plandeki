@@ -61,7 +61,8 @@ const update = async (pendingPanel) => {
   } catch (error) {
     if (!(error instanceof PanelError)) throw error;
     await pointerReleased();
-    // Back to what is saved, so a refused number does not look as if it were kept.
+    // Back to what is saved, so a refused number does not look as if it were kept. Only the field the person
+    // is still in keeps its text, next to the notice.
     if (panel) keepFocus(draw, 'lines');
     else enquiryArea.replaceChildren();
     showError(error.code);
