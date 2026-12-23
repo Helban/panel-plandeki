@@ -1,0 +1,19 @@
+const columnsOf = (record) => Object.keys(record);
+
+/** Table and column names come from our own sample data, never from a request. */
+const insert = (sql, table, record) => {
+  const columns = columnsOf(record);
+  const placeholders = columns.map(() => '?').join(', ');
+  sql.exec(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${placeholders})`, ...Object.values(record));
+};
+
+export const insertAll = (sql, tables) => {
+  for (const [table, records] of Object.entries(tables)) {
+    for (const record of records) insert(sql, table, record);
+  }
+};
+
+export const loadPanelRecords = (sql) => ({
+  customers: sql.exec('SELECT * FROM customers').toArray(),
+  enquiries: sql.exec('SELECT * FROM enquiries').toArray(),
+});

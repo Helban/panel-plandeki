@@ -1,0 +1,25 @@
+{
+  "name": "panel-plandeki",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "lint": "eslint .",
+    "test": "node --test \"test/unit/**/*.test.js\"",
+    "test:worker": "cf build && node --test \"test/worker/**/*.test.js\"",
+    "deploy": "cf deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/test-server": "0.3.2",
+    "@cloudflare/vite-plugin": "2.2.3",
+    "@eslint/js": "10.0.1",
+    "cf": "1.4.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "vite": "8.4.5"
+  }
+}

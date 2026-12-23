@@ -1,0 +1,52 @@
+import { createTestServer } from '@cloudflare/test-server';
+import { bindings } from 'cf/config';
+
+const ORIGIN = 'http://panel.test';
+
+export const startServer = async ({ lifetimeSeconds = 600 } = {}) => {
+  const server = createTestServer({
+    workers: [{
+      projectDir: './',
+      envOverrides: { COPY_LIFETIME_SECONDS: bindings.text(String(lifetimeSeconds)) },
+    }],
+  });
+  await server.listen();
+  return server;
+};
+
+/** A browser as far as these tests need one: it keeps its cookie and remembers the copy it was shown. */
+export const newVisitor = (server) => {
+  const visitor = {
+    cookie: null,
+    shownCopy: null,
+    async send(method, path, { body, headers } = {}) {
+      const reply = await server.fetch(`${ORIGIN}${path}`, {
+        method,
+        body: body && JSON.stringify(body),
+        headers: {
+          Origin: ORIGIN,
+          ...(visitor.cookie && { Cookie: visitor.cookie }),
+          ...(visitor.shownCopy && { 'X-Panel-Copy': visitor.shownCopy }),
+          ...headers,
+        },
+      });
+      const setCookie = reply.headers.get('Set-Cookie');
+      if (setCookie) visitor.cookie = setCookie.split(';')[0];
+      const answer = await reply.json();
+      if (reply.ok) visitor.shownCopy = answer.copy;
+      return { status: reply.status, answer, setCookie };
+    },
+    open: () => visitor.send('GET', '/api/panel'),
+    setStatus: (id, status, options) =>
+      visitor.send('POST', `/api/enquiries/${id}/status`, { body: { status }, ...options }),
+  };
+  return visitor;
+};
+
+export const statusOf = ({ answer }, id) => answer.enquiries.find((enquiry) => enquiry.id === id).status;
+
+export const tablesOf = async (server, copyId) => {
+  const storage = await server.getWorker('panel-plandeki').getDurableObjectStorage('VisitorCopy', { id: copyId });
+  const tables = await storage.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\'");
+  return tables.map(({ name }) => name).toSorted();
+};

@@ -1,0 +1,47 @@
+# panel-plandeki
+
+A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and
+installs them. An e-mail enquiry becomes a list of items, a person checks it, and code works out the
+price. Every visitor gets a private copy that disappears seven days after the last change.
+
+## Run
+
+Needs an official Node.js build, 24.11 or later. The `nodejs` package of Ubuntu is compiled without
+TypeScript support and cannot load `cloudflare.config.ts`.
+
+    npm ci
+    npm run dev           # local Worker with static files, http://localhost:5173
+    npm test              # logic, plain node
+    npm run test:worker   # builds, then runs the real Worker locally
+    npm run lint
+    npm run deploy        # needs `npx cf auth login` once
+
+`npx cf deploy --mode check` deploys a separate Worker, `panel-plandeki-check`, whose copies live
+30 seconds. A new version goes there first.
+
+## Map
+
+- `src/worker.js` entrypoint. `src/api/` HTTP: routes, session cookie, answers.
+- `src/copy/` the Durable Object with one visitor's data, and its tables.
+- `src/domain/` logic without platform objects: sample data, statuses, what the page shows.
+- `public/` files the browser gets exactly as they are here. `public/js/texts/` one file per language.
+- `test/unit/` logic, `test/worker/` the built Worker over HTTP.
+- `cloudflare.config.ts` name, bindings, Durable Object class, lifetime of a copy.
+
+## Business rules
+
+- Looking around writes nothing. The first change creates the visitor's copy.
+- A change never lands in a different copy than the one the tab is showing. If that copy is gone, the
+  page says so and offers a new one.
+- A copy is opened by its id together with a secret kept in an HttpOnly cookie. The id alone opens
+  nothing.
+- All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong
+  check digit, a town that does not exist.
+
+## Traps
+
+- Changing the tables or the sample data requires a higher `COPY_VERSION` in `src/copy/schema.js`.
+  Older copies then count as expired; there are no migrations.
+- Only `create()` may write to an object without tables. Any other method that wrote first would bring
+  an empty object to life for every stale cookie.
+- `public/_headers` covers static files only. The Worker sets its own headers in `src/api/responses.js`.
