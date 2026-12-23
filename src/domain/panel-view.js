@@ -1,20 +1,68 @@
+import { lineIssues } from './line-issues.js';
+import { priceLine, priceTotal } from './price.js';
+
+const INSTALLATION_CODE = 'MONTAZ';
+
+const lineFields = (row) => ({
+  id: row.id,
+  name: row.name,
+  catalogueCode: row.catalogue_code,
+  quantity: row.quantity,
+  widthMm: row.width_mm,
+  heightMm: row.height_mm,
+  color: row.color,
+  eyeletSpacingMm: row.eyelet_spacing_mm,
+  installation: row.installation === null ? null : row.installation === 1,
+  sourceText: row.source_text,
+});
+
+const lineView = (row, catalogue, enquiryBody) => {
+  const line = lineFields(row);
+  const item = catalogue.get(line.catalogueCode);
+  const issues = lineIssues(line, item, enquiryBody);
+  const isPriceable = !issues.some((issue) => issue.blocking);
+  return {
+    ...line,
+    item: item ?? null,
+    issues,
+    price: isPriceable ? priceLine(line, { item, installation: catalogue.get(INSTALLATION_CODE) }) : null,
+  };
+};
+
+const enquiryView = (enquiry, { customer, catalogue, lines, reading }) => {
+  const lineViews = lines
+    .toSorted((a, b) => a.position - b.position)
+    .map((row) => lineView(row, catalogue, enquiry.body));
+  const isPriced = lineViews.length > 0 && lineViews.every((line) => line.price);
+  return {
+    id: enquiry.id,
+    subject: enquiry.subject,
+    body: enquiry.body,
+    status: enquiry.status,
+    receivedAt: enquiry.received_at,
+    customer: { id: customer.id, name: customer.name, person: customer.person, email: customer.email },
+    readingOrigin: reading?.origin ?? null,
+    lines: lineViews,
+    // One unknown size means no total at all: a partial sum would look like the price.
+    total: isPriced ? priceTotal(lineViews.map((line) => line.price.net)) : null,
+  };
+};
+
 /** Shapes stored records into what the page shows. The sample data and a copy go through the same code. */
-export const panelView = ({ customers, enquiries }) => {
-  const customerById = new Map(customers.map((customer) => [customer.id, customer]));
+export const panelView = (records) => {
+  const customers = new Map(records.customers.map((customer) => [customer.id, customer]));
+  const readings = new Map(records.readings.map((reading) => [reading.enquiry_id, reading]));
+  const catalogue = new Map(records.catalogue_items.map(({ code, name, unit, price_net: priceNet }) =>
+    [code, { name, unit, priceNet }]));
 
   return {
-    enquiries: enquiries
+    enquiries: records.enquiries
       .toSorted((a, b) => b.received_at - a.received_at)
-      .map((enquiry) => {
-        const customer = customerById.get(enquiry.customer_id);
-        return {
-          id: enquiry.id,
-          subject: enquiry.subject,
-          body: enquiry.body,
-          status: enquiry.status,
-          receivedAt: enquiry.received_at,
-          customer: { id: customer.id, name: customer.name, person: customer.person, email: customer.email },
-        };
-      }),
+      .map((enquiry) => enquiryView(enquiry, {
+        customer: customers.get(enquiry.customer_id),
+        catalogue,
+        lines: records.enquiry_lines.filter((line) => line.enquiry_id === enquiry.id),
+        reading: readings.get(enquiry.id),
+      })),
   };
 };

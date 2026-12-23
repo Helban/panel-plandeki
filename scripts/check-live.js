@@ -20,11 +20,12 @@ const newVisitor = () => {
   };
   return {
     open: () => send('/api/panel'),
-    markAsRead: () => send('/api/enquiries/wiata/status', { method: 'POST', body: '{"status":"read"}' }),
+    readEnquiry: () => send('/api/enquiries/wiata/read', { method: 'POST', body: '{}' }),
+    chooseHeight: () => send('/api/lines/wiata-2', { method: 'POST', body: '{"field":"heightMm","value":3000}' }),
   };
 };
 
-const statusOf = ({ panel }) => panel.enquiries.find((enquiry) => enquiry.id === 'wiata').status;
+const gateEnquiry = ({ panel }) => panel.enquiries.find((enquiry) => enquiry.id === 'wiata');
 
 for (const path of ['/', '/api/panel']) {
   const reply = await fetch(`${origin}${path}`);
@@ -35,10 +36,11 @@ console.log('noindex: ok');
 
 const owner = newVisitor();
 const stranger = newVisitor();
-assert.equal((await owner.markAsRead()).status, 200);
-assert.equal(statusOf(await owner.open()), 'read');
-assert.equal(statusOf(await stranger.open()), 'new');
-console.log('the change stays after a refresh and only its owner sees it: ok');
+assert.equal((await owner.readEnquiry()).status, 200);
+assert.equal((await owner.chooseHeight()).status, 200);
+assert.deepEqual(gateEnquiry(await owner.open()).total, { net: 475500, vat: 109365, gross: 584865 });
+assert.equal(gateEnquiry(await stranger.open()).status, 'new');
+console.log('4 755,00 / 1 093,65 / 5 848,65 after a refresh, and only for its owner: ok');
 
 if (lifetimeSeconds) {
   await sleep((Number(lifetimeSeconds) + EXPIRY_MARGIN_SECONDS) * 1000);

@@ -1,4 +1,4 @@
-import { isEnquiryStatus } from '../domain/enquiry-status.js';
+import { parseCorrection } from '../domain/corrections.js';
 import { ApiError, json } from './responses.js';
 import { clearedSessionCookie, sessionCookie } from './session.js';
 import { changePanel, readPanel, startOver } from './visitor.js';
@@ -25,11 +25,16 @@ const requireSameOrigin = (request) => {
 
 const showPanel = async ({ request, env }) => json(await readPanel(request, env));
 
-const changeStatus = async ({ request, env, params }) => {
-  const { status } = await readBody(request);
-  if (!isEnquiryStatus(status)) throw new ApiError(422, 'badRequest');
+const readEnquiry = async ({ request, env, params }) => {
+  const { session, panel } = await changePanel(request, env, (copy, secret) => copy.readEnquiry(secret, params.id));
+  return json(panel, { cookie: sessionCookie(session) });
+};
+
+const correctLine = async ({ request, env, params }) => {
+  const correction = parseCorrection(await readBody(request));
+  if (!correction) throw new ApiError(422, 'badValue');
   const { session, panel } = await changePanel(request, env, (copy, secret) =>
-    copy.setEnquiryStatus(secret, params.id, status));
+    copy.correctLine(secret, params.id, correction));
   return json(panel, { cookie: sessionCookie(session) });
 };
 
@@ -40,7 +45,8 @@ const beginAgain = async ({ request, env }) => {
 
 const ROUTES = [
   { method: 'GET', pattern: new URLPattern({ pathname: '/api/panel' }), handle: showPanel },
-  { method: 'POST', pattern: new URLPattern({ pathname: '/api/enquiries/:id/status' }), handle: changeStatus },
+  { method: 'POST', pattern: new URLPattern({ pathname: '/api/enquiries/:id/read' }), handle: readEnquiry },
+  { method: 'POST', pattern: new URLPattern({ pathname: '/api/lines/:id' }), handle: correctLine },
   { method: 'POST', pattern: new URLPattern({ pathname: '/api/start-over' }), handle: beginAgain },
 ];
 

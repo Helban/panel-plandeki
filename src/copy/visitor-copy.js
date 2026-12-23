@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { panelView } from '../domain/panel-view.js';
-import { sampleRecords } from '../domain/sample-data.js';
+import { sampleRecords, storedReadingOf } from '../domain/sample-data.js';
 import { insertAll, loadPanelRecords } from './records.js';
 import { COPY_VERSION, TABLES } from './schema.js';
 
@@ -38,9 +38,23 @@ export class VisitorCopy extends DurableObject {
     return this.#panel();
   }
 
-  async setEnquiryStatus(secret, enquiryId, status) {
+  async readEnquiry(secret, enquiryId) {
     return this.#change(secret, (sql) => {
-      const { rowsWritten } = sql.exec('UPDATE enquiries SET status = ? WHERE id = ?', status, enquiryId);
+      const [enquiry] = sql.exec('SELECT status FROM enquiries WHERE id = ?', enquiryId).toArray();
+      const stored = storedReadingOf(enquiryId, Date.now());
+      if (!enquiry || !stored) throw new Refusal('badRequest');
+      // Reading again would throw away the corrections made since.
+      if (enquiry.status !== 'new') throw new Refusal('alreadyRead');
+
+      insertAll(sql, stored);
+      sql.exec("UPDATE enquiries SET status = 'read' WHERE id = ?", enquiryId);
+    });
+  }
+
+  /** `correction` comes from parseCorrection, so its column is one of ours. */
+  async correctLine(secret, lineId, { column, stored }) {
+    return this.#change(secret, (sql) => {
+      const { rowsWritten } = sql.exec(`UPDATE enquiry_lines SET ${column} = ? WHERE id = ?`, stored, lineId);
       if (rowsWritten === 0) throw new Refusal('badRequest');
     });
   }

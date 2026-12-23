@@ -1,0 +1,182 @@
+body {
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.side {
+  background: var(--side);
+}
+
+.side header {
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.about {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.list-entry {
+  display: block;
+  padding: 0.75rem 1.25rem;
+  text-decoration: none;
+}
+
+.list-entry:hover .subject {
+  text-decoration: underline;
+}
+
+.list-entry[aria-current] {
+  background: var(--paper);
+}
+
+.list-entry:focus-visible {
+  outline-offset: -3px;
+}
+
+.list-entry .subject {
+  display: block;
+  font-weight: 650;
+}
+
+.status {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  color: var(--ink-soft);
+}
+
+.status::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  background: #7e90a3;
+  content: "";
+}
+
+.status.is-new::before {
+  background: var(--action);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+}
+
+#enquiry {
+  flex: 1;
+  width: 100%;
+  max-width: 76rem;
+  padding: 1.4rem 2rem 2rem;
+}
+
+#notice:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  padding: 1rem 2rem;
+  border-bottom: 2px solid var(--warning);
+}
+
+#total:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  padding: 0.9rem 2rem;
+  color: #fff;
+  background: var(--ink);
+}
+
+.to-complete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+}
+
+.to-complete button {
+  color: var(--ink);
+}
+
+#total :focus-visible {
+  outline-color: #fff;
+}
+
+.sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  align-items: baseline;
+  margin: 0;
+}
+
+.sums div {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.sums dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sums .gross dd {
+  font-size: 1.25rem;
+}
+
+.back {
+  display: none;
+}
+
+/* On a phone the list and the open enquiry are two screens; the address says which one is on. */
+@media (max-width: 52rem) {
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  main {
+    flex: 1;
+  }
+
+  .side header {
+    padding: 0.8rem 1rem;
+  }
+
+  .list-entry {
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  body:not(.shows-list) #enquiry-list,
+  body.shows-list #enquiry,
+  body.shows-list #total {
+    display: none;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  #enquiry {
+    padding: 0.25rem 1rem 1.5rem;
+  }
+
+  #notice:not(:empty),
+  #total:not(:empty) {
+    padding: 0.75rem 1rem;
+  }
+
+  .sums {
+    gap: 0 1.25rem;
+  }
+}

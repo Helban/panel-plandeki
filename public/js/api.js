@@ -52,7 +52,8 @@ const post = (path, body = {}) =>
 
 export const fetchPanel = () => inTurn(() => request('/api/panel'));
 
-export const changeEnquiryStatus = (enquiryId, status) =>
-  post(`/api/enquiries/${encodeURIComponent(enquiryId)}/status`, { status });
+export const readEnquiry = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/read`);
+
+export const correctLine = (lineId, field, value) => post(`/api/lines/${encodeURIComponent(lineId)}`, { field, value });
 
 export const startOver = () => post('/api/start-over');

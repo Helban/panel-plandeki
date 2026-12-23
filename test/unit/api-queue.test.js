@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeEnquiryStatus } from '../../public/js/api.js';
+import { correctLine } from '../../public/js/api.js';
 
 test('a second change waits for the first and carries the copy the first one created', async (context) => {
   const sent = [];
@@ -11,9 +11,9 @@ test('a second change waits for the first and carries the copy the first one cre
   });
   const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 
-  const first = changeEnquiryStatus('wiata', 'read');
-  const second = changeEnquiryStatus('ogrodek', 'quoted');
-  const third = changeEnquiryStatus('naczepa', 'quoted');
+  const first = correctLine('ogrodek-1', 'quantity', 3);
+  const second = correctLine('ogrodek-1', 'widthMm', 3000);
+  const third = correctLine('ogrodek-1', 'heightMm', 3000);
   await settle();
   assert.equal(sent.length, 1);
 

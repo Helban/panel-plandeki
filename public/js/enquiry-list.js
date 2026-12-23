@@ -1,32 +1,20 @@
 import { element } from './dom.js';
 import texts from './texts/pl.js';
 
-const receivedFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeStyle: 'short' });
+export const statusLabel = (status) =>
+  element('span', { className: `status is-${status}` }, texts.statuses[status]);
 
-const statusSelect = (enquiry, onStatusChange) => {
-  const select = element('select', { id: `status-${enquiry.id}` });
-  for (const [status, label] of Object.entries(texts.statuses)) {
-    select.append(element('option', { value: status, selected: status === enquiry.status }, label));
-  }
-  select.addEventListener('change', () => onStatusChange(enquiry.id, select.value));
-  return select;
+const listEntry = (enquiry, isOpen) => {
+  const link = element(
+    'a',
+    { className: 'list-entry', href: `#zapytanie/${enquiry.id}` },
+    element('span', { className: 'subject' }, enquiry.subject),
+    enquiry.customer.name,
+    statusLabel(enquiry.status),
+  );
+  if (isOpen) link.setAttribute('aria-current', 'page');
+  return link;
 };
 
-const enquiryArticle = (enquiry, onStatusChange) =>
-  element(
-    'article',
-    {},
-    element('h3', {}, enquiry.subject),
-    element('p', {}, `${enquiry.customer.name}, ${receivedFormat.format(enquiry.receivedAt)}`),
-    element('p', {}, enquiry.body),
-    element('label', { htmlFor: `status-${enquiry.id}` }, `${texts.statusLabel} `),
-    statusSelect(enquiry, onStatusChange),
-  );
-
-export const enquiryList = (enquiries, onStatusChange) =>
-  element(
-    'section',
-    {},
-    element('h2', {}, texts.enquiries),
-    ...enquiries.map((enquiry) => enquiryArticle(enquiry, onStatusChange)),
-  );
+export const enquiryList = (enquiries, openId) =>
+  enquiries.map((enquiry) => listEntry(enquiry, enquiry.id === openId));

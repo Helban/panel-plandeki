@@ -16,4 +16,7 @@ export const insertAll = (sql, tables) => {
 export const loadPanelRecords = (sql) => ({
   customers: sql.exec('SELECT * FROM customers').toArray(),
   enquiries: sql.exec('SELECT * FROM enquiries').toArray(),
+  catalogue_items: sql.exec('SELECT * FROM catalogue_items').toArray(),
+  readings: sql.exec('SELECT * FROM readings').toArray(),
+  enquiry_lines: sql.exec('SELECT * FROM enquiry_lines').toArray(),
 });

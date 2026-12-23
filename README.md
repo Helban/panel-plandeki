@@ -1,8 +1,8 @@
 # panel-plandeki
 
 A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and
-installs them. Built so far: the list of enquiries. Reading an enquiry into items and pricing it come
-next. Every visitor gets a private copy that disappears seven days after the last change.
+installs them. Built so far: enquiries turned into items, corrected by a person and priced by
+code. The readings are typed in by hand for now; the model that will read them comes later. Every visitor gets a private copy that disappears seven days after the last change.
 
 ## Run
 
@@ -23,7 +23,8 @@ TypeScript support and cannot load `cloudflare.config.ts`.
 
 - `src/worker.js` entrypoint. `src/api/` HTTP: routes, session cookie, answers.
 - `src/copy/` the Durable Object with one visitor's data, and its tables.
-- `src/domain/` logic without platform objects: sample data, statuses, what the page shows.
+- `src/domain/` logic without platform objects: units, prices, what needs a second look, sample data,
+  what the page shows.
 - `public/` files the browser gets exactly as they are here. `public/js/texts/` one file per language.
 - `test/unit/` logic, `test/worker/` the built Worker over HTTP.
 - `cloudflare.config.ts` name, bindings, Durable Object class, lifetime of a copy.
@@ -35,6 +36,11 @@ TypeScript support and cannot load `cloudflare.config.ts`.
   page says so and offers a new one.
 - A copy is opened by its id together with a secret kept in an HttpOnly cookie. The id alone opens
   nothing.
+- Amounts are whole grosze and sizes whole millimetres. A line is rounded to a grosz, half up; VAT is
+  counted once, on the sum of the lines.
+- An enquiry with one unknown size, quantity or price has no total at all. A partial sum would look like
+  the price.
+- A reading may only name codes from the catalogue. Any other code counts as no match.
 - All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong
   check digit, a town that does not exist.
 

@@ -1,4 +1,6 @@
 import { panelView } from './panel-view.js';
+import { linesFromReading } from './reading.js';
+import { SAMPLE_READINGS } from './sample-readings.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -9,7 +11,7 @@ const CUSTOMERS = [
   {
     id: 'siedem-sekow',
     name: 'Skład Drewna Siedem Sęków',
-    person: 'Marek, plac',
+    person: 'Marek',
     email: 'plac.siedemsekow@example.com',
     phone: '000 000 001',
     tax_id: '0000000001',
@@ -43,6 +45,15 @@ const CUSTOMERS = [
     address: 'Zmyślin Dolny 12, 00-000 Zmyślin',
   },
 ];
+
+// Invented prices, net, in grosze.
+export const CATALOGUE = [
+  { code: 'PL-650', name: 'Plandeka PVC 650 g', unit: 'm2', price_net: 4500 },
+  { code: 'PL-PRZ', name: 'Plandeka przezroczysta', unit: 'm2', price_net: 6200 },
+  { code: 'MONTAZ', name: 'Montaż u klienta', unit: 'piece', price_net: 12000 },
+];
+
+const CATALOGUE_CODES = CATALOGUE.map((item) => item.code);
 
 const enquiries = (now) => [
   {
@@ -83,7 +94,29 @@ const enquiries = (now) => [
   },
 ];
 
+/** The records that reading an enquiry adds, or null when there is no stored reading for it. */
+export const storedReadingOf = (enquiryId, now) => {
+  if (!Object.hasOwn(SAMPLE_READINGS, enquiryId)) return null;
+  const reading = SAMPLE_READINGS[enquiryId];
+  return {
+    readings: [{ enquiry_id: enquiryId, raw: JSON.stringify(reading), origin: 'typed', model: null, read_at: now }],
+    enquiry_lines: linesFromReading(enquiryId, reading, CATALOGUE_CODES),
+  };
+};
+
 /** Every date is counted from `now`, so the panel never looks abandoned. */
-export const sampleRecords = (now) => ({ customers: CUSTOMERS, enquiries: enquiries(now) });
+export const sampleRecords = (now) => {
+  const sampleEnquiries = enquiries(now);
+  const alreadyRead = sampleEnquiries
+    .filter((enquiry) => enquiry.status !== 'new')
+    .map((enquiry) => storedReadingOf(enquiry.id, enquiry.received_at + HOUR_MS));
+  return {
+    customers: CUSTOMERS,
+    catalogue_items: CATALOGUE,
+    enquiries: sampleEnquiries,
+    readings: alreadyRead.flatMap(({ readings }) => readings),
+    enquiry_lines: alreadyRead.flatMap(({ enquiry_lines: lines }) => lines),
+  };
+};
 
 export const samplePanel = (now) => panelView(sampleRecords(now));

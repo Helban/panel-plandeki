@@ -21,18 +21,18 @@ const waitUntilEmpty = async (copyId) => {
 
 test('the alarm removes a copy nobody visits, and the visitor hears about it', async () => {
   const visitor = newVisitor(server);
-  await visitor.setStatus('wiata', 'read');
+  await visitor.read('wiata');
   await waitUntilEmpty(visitor.shownCopy);
   assert.deepEqual((await visitor.open()).answer, { error: 'copyExpired' });
 });
 
 test('a change moves the removal further away', async () => {
   const visitor = newVisitor(server);
-  await visitor.setStatus('wiata', 'read');
+  await visitor.read('wiata');
   await sleep(LIFETIME_SECONDS * 700);
-  await visitor.setStatus('wiata', 'quoted');
+  await visitor.correct('ogrodek-1', 'quantity', 5);
   await sleep(LIFETIME_SECONDS * 700);
-  assert.equal(statusOf(await visitor.open(), 'wiata'), 'quoted');
+  assert.equal(statusOf(await visitor.open(), 'wiata'), 'read');
 });
 
 // The platform can drop a long overdue alarm, so a visit has to notice the age by itself.
@@ -42,14 +42,14 @@ const OUTDATED = {
 };
 const VISITS = {
   'opening the panel': (visitor) => visitor.open(),
-  'changing something': (visitor) => visitor.setStatus('wiata', 'quoted'),
+  'changing something': (visitor) => visitor.correct('ogrodek-1', 'quantity', 5),
 };
 
 for (const [age, makeOutdated] of Object.entries(OUTDATED)) {
   for (const [visit, act] of Object.entries(VISITS)) {
     test(`${visit} removes a copy ${age}`, async () => {
       const visitor = newVisitor(server);
-      await visitor.setStatus('wiata', 'read');
+      await visitor.read('wiata');
       const { shownCopy } = visitor;
       const storage = await server.getWorker('panel-plandeki').getDurableObjectStorage('VisitorCopy', { id: shownCopy });
       await storage.exec(makeOutdated);

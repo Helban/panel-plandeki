@@ -37,13 +37,15 @@ export const newVisitor = (server) => {
       return { status: reply.status, answer, setCookie };
     },
     open: () => visitor.send('GET', '/api/panel'),
-    setStatus: (id, status, options) =>
-      visitor.send('POST', `/api/enquiries/${id}/status`, { body: { status }, ...options }),
+    read: (enquiryId, options) => visitor.send('POST', `/api/enquiries/${enquiryId}/read`, { body: {}, ...options }),
+    correct: (lineId, field, value) => visitor.send('POST', `/api/lines/${lineId}`, { body: { field, value } }),
   };
   return visitor;
 };
 
-export const statusOf = ({ answer }, id) => answer.enquiries.find((enquiry) => enquiry.id === id).status;
+export const enquiryIn = ({ answer }, id) => answer.enquiries.find((enquiry) => enquiry.id === id);
+
+export const statusOf = (opened, id) => enquiryIn(opened, id).status;
 
 export const tablesOf = async (server, copyId) => {
   const storage = await server.getWorker('panel-plandeki').getDurableObjectStorage('VisitorCopy', { id: copyId });

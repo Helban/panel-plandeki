@@ -4,3 +4,8 @@ export const element = (tag, properties = {}, ...children) => {
   node.append(...children);
   return node;
 };
+
+/** Says something that appeared while the person was already moving on to the next field. */
+export const announce = (text) => {
+  document.getElementById('announcer').textContent = text;
+};
