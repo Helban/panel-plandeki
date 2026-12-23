@@ -52,6 +52,6 @@ TypeScript support and cannot load `cloudflare.config.ts`.
 - Only `create()` may write to an object without tables. Any other method that wrote first would bring
   an empty object to life for every stale cookie.
 - `public/_headers` covers static files only. The Worker sets its own headers in `src/api/responses.js`.
-- For some seconds after a deploy the new Worker can still reach Durable Objects running the old class.
-  A method that is new in this version then answers 503 ("does not implement the method"). Wait about
-  15 seconds before `scripts/check-live.js`.
+- For about half a minute after a deploy the old and the new version answer in turns, and a new Worker can
+  reach a Durable Object still running the old class. New routes then give 404 or 503. Wait a minute
+  before `scripts/check-live.js`.
