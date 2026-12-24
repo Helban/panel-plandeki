@@ -1,12 +1,15 @@
 import { SOLD_BY_SIZE } from './catalogue.js';
 import { bellView } from './bell.js';
 import { crewOrder } from './crew-view.js';
+import { customerCards } from './customers.js';
 import { historyView } from './history.js';
 import { lineIssues } from './line-issues.js';
 import { orderView } from './orders.js';
 import { priceLine, priceTotal } from './price.js';
 import { customerQuoteView } from './quote.js';
 import { clip, statedIn } from './reading.js';
+import { may } from './roles.js';
+import { todayView } from './today.js';
 
 const INSTALLATION_CODE = 'MONTAZ';
 
@@ -68,6 +71,7 @@ const enquiryView = (enquiry, { customer, catalogue, lines, reading, events, lat
 
 const quoteView = (quote, { enquiry, customer, lines }) => ({
   ...customerQuoteView(quote, { customer, lines }),
+  customer: { id: customer.id, name: customer.name, person: customer.person, address: customer.address },
   enquiry: { id: enquiry.id, subject: enquiry.subject },
   createdAt: quote.created_at,
   approvedAt: quote.approved_at,
@@ -130,12 +134,13 @@ export const panelView = (records, { role, now }) => {
   const orders = orderViews(records, { customers, enquiries, quotes, now });
   const shared = { role, bell: bellView(records, role) };
   if (role === 'crew') return { ...shared, orders: orders.map(crewOrder) };
+  const desk = { enquiries: enquiryViews(records), quotes, orders };
   return {
     ...shared,
+    ...desk,
     catalogue: SOLD_BY_SIZE.map(({ code, name }) => ({ code, name })),
-    enquiries: enquiryViews(records),
-    quotes,
-    orders,
+    customers: customerCards(records),
+    ...(may(role, 'seeToday') && { today: todayView(desk, now) }),
   };
 };
 

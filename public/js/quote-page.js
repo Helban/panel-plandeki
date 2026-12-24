@@ -1,6 +1,7 @@
 import { actionButton, actionLink } from './action.js';
 import { addressOf } from './address.js';
 import { customerAddress } from './customer-api.js';
+import { customerLink } from './customer-link.js';
 import { announce, element } from './dom.js';
 import { formatMoment } from './format.js';
 import { lockedLines } from './locked-line.js';
@@ -60,7 +61,7 @@ const takeBack = ({ number, status }, role, onWithdraw) => {
 const page = (quote, { role, address }, { onWithdraw }) => [
   element('a', { className: 'back-link', href: addressOf.enquiry(quote.enquiry.id) }, texts.backToEnquiry(quote.enquiry.subject)),
   element('h1', { id: 'page-title', tabIndex: -1 }, texts.quoteTitle(quote.number)),
-  element('p', { className: 'soft' }, [quote.customer.name || texts.unnamedCustomer, quote.customer.person, moment(quote)].filter(Boolean).join(', ')),
+  element('p', { className: 'soft' }, customerLink(quote.customer), ...[quote.customer.person, moment(quote)].filter(Boolean).map((part) => `, ${part}`)),
   element(
     'div',
     { id: 'quote-state', className: 'quote-state', tabIndex: -1 },

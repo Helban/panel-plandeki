@@ -1,5 +1,6 @@
 import { actionButton, actionLink } from './action.js';
 import { addressOf } from './address.js';
+import { customerLink } from './customer-link.js';
 import { element } from './dom.js';
 import { enquiryLine, showFirstMissing } from './enquiry-line.js';
 import { formatMoment } from './format.js';
@@ -57,13 +58,15 @@ const lineList = (enquiry, panel, actions) => [
 const tryAnother = (enquiry) =>
   element('p', { className: 'try-another' }, element('a', { id: 'try-another', className: 'button', href: addressOf.variantOf(enquiry.id) }, texts.compose.variant.title));
 
-const senderOf = ({ customer: { name, person }, receivedAt }) =>
-  [name || texts.unnamedCustomer, person, formatMoment(receivedAt)].filter(Boolean).join(', ');
+const senderOf = ({ customer, receivedAt }) => [
+  customerLink(customer),
+  ...[customer.person, formatMoment(receivedAt)].filter(Boolean).map((part) => `, ${part}`),
+];
 
 const page = (enquiry, panel, actions) => [
   element('a', { className: 'back', href: addressOf.enquiryList }, texts.allEnquiries),
   element('h1', { id: 'page-title', tabIndex: -1 }, enquiry.subject),
-  element('p', { className: 'soft' }, senderOf(enquiry)),
+  element('p', { className: 'soft' }, ...senderOf(enquiry)),
   message(enquiry.body, enquiry.lines.map((line) => line.sourceText)),
   ...(enquiry.status === 'new' ? [readAction(enquiry, actions.onRead)] : [tryAnother(enquiry), ...lineList(enquiry, panel, actions)]),
 ];

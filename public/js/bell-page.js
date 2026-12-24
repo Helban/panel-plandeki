@@ -1,7 +1,6 @@
 import { addressOf } from './address.js';
 import { element } from './dom.js';
-import { formatMoment } from './format.js';
-import { eventSentence } from './history-list.js';
+import { historyList, historyRowOf } from './history-list.js';
 import texts from './texts/pl.js';
 
 let opened = null;
@@ -22,19 +21,10 @@ const placeOf = ({ enquiry, quoteNumber, orderNumber }) => {
 
 const newsItem = (news, { orders, isNew }) => {
   const order = orders.find(({ number }) => number === news.orderNumber);
-  return element(
-    'li',
-    { className: isNew ? 'is-new' : '' },
-    element('time', { className: 'soft', dateTime: new Date(news.at).toISOString() }, formatMoment(news.at)),
-    element('span', { className: 'actor' }, texts.actors[news.actor]),
-    element(
-      'span',
-      {},
-      element('a', { href: placeOf(news) }, news.enquiry.subject),
-      element('span', { className: 'told' }, eventSentence(news, order)),
-      ...(isNew ? [element('span', { className: 'status is-new' }, texts.unread)] : []),
-    ),
-  );
+  const mark = isNew ? [element('span', { className: 'status is-new' }, texts.unread)] : [];
+  const row = historyRowOf(news, { href: placeOf(news), order }, ...mark);
+  row.classList.toggle('is-new', isNew);
+  return row;
 };
 
 export const bellScreen = (panel) => {
@@ -45,7 +35,7 @@ export const bellScreen = (panel) => {
       element('h1', { id: 'page-title', tabIndex: -1 }, texts.bell.title),
       element('p', { className: 'soft' }, texts.bell.about[panel.role]),
       items.length > 0
-        ? element('ol', { className: 'history' }, ...items.map((news) => newsItem(news, { orders: panel.orders, isNew: news.at > seenAt })))
+        ? historyList(items.map((news) => newsItem(news, { orders: panel.orders, isNew: news.at > seenAt })))
         : element('p', {}, texts.bell.empty),
     ],
     bar: { text: [], actions: [] },

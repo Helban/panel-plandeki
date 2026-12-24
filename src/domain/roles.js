@@ -9,6 +9,7 @@ const ALLOWED = {
   workOnEnquiries: AT_THE_DESK,
   workOnQuotes: AT_THE_DESK,
   approveQuotes: ['owner'],
+  seeToday: ['owner'],
   planOrders: AT_THE_DESK,
   moveOrders: ROLES,
 };

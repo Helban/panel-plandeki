@@ -1,15 +1,13 @@
 import { addressOf } from './address.js';
-import { areaOf } from './area.js';
+import { customerLink } from './customer-link.js';
+import { exportButton } from './export-orders.js';
+import { orderedArea, piecesOf } from './order-amounts.js';
 import { element } from './dom.js';
 import { formatDecimal } from './format.js';
 import { dayText, moveButtons, STAGES } from './order-facts.js';
 import texts from './texts/pl.js';
 
-const amountOf = ({ lines }) => {
-  const pieces = lines.reduce((sum, { quantity }) => sum + quantity, 0);
-  const area = lines.reduce((sum, line) => sum + areaOf(line), 0);
-  return texts.orderAmount(pieces, formatDecimal(area));
-};
+const amountOf = (order) => texts.orderAmount(piecesOf(order), formatDecimal(orderedArea(order)));
 
 const moveControl = (order, onMove) => {
   const summary = element('summary', { id: `move-${order.number}` }, texts.move);
@@ -30,7 +28,7 @@ const orderRow = (order, { role, onMove }) =>
       'div',
       {},
       element('a', { className: 'subject', href: addressOf.order(order.number) }, order.enquiry.subject),
-      element('p', {}, order.customer.name || texts.unnamedCustomer),
+      element('p', {}, role === 'crew' ? order.customer.name || texts.unnamedCustomer : customerLink(order.customer)),
       ...(role === 'crew' ? [element('p', {}, order.address || texts.noAddress)] : []),
     ),
     element('p', { className: 'soft' }, amountOf(order)),
@@ -68,6 +66,7 @@ const unreadEnquiries = (enquiries) =>
 export const orderListScreen = ({ role, enquiries = [], orders }, { onMove }) => ({
   page: [
     element('h1', { id: 'page-title', tabIndex: -1 }, texts.sections.orders),
+    ...(role === 'crew' ? [] : [exportButton(orders)]),
     ...unreadEnquiries(enquiries),
     element('div', { className: 'stages' }, ...STAGES.map((stage) => stageGroup(stage, orders, { role, onMove }))),
   ],

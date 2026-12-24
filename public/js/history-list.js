@@ -33,15 +33,18 @@ export const eventSentence = (event, order) => {
   return texts.history[event.kind](event.to);
 };
 
-export const historyList = (order) =>
+/** One thing that happened: when, who, and `...told` about it. */
+export const historyRow = ({ at, actor }, ...told) =>
   element(
-    'ol',
-    { className: 'history' },
-    ...order.history.map((event) => element(
-      'li',
-      {},
-      element('time', { className: 'soft', dateTime: new Date(event.at).toISOString() }, formatMoment(event.at)),
-      element('span', { className: 'actor' }, texts.actors[event.actor]),
-      element('span', {}, eventSentence(event, order)),
-    )),
+    'li',
+    {},
+    element('time', { className: 'soft', dateTime: new Date(at).toISOString() }, formatMoment(at)),
+    element('span', { className: 'actor' }, texts.actors[actor]),
+    element('span', {}, ...told),
   );
+
+/** The same with the enquiry it was about, for a list that covers many of them. */
+export const historyRowOf = (event, { href, order }, ...marks) =>
+  historyRow(event, element('a', { href }, event.enquiry.subject), element('span', { className: 'told' }, eventSentence(event, order)), ...marks);
+
+export const historyList = (rows) => element('ol', { className: 'history' }, ...rows);

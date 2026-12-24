@@ -1,12 +1,14 @@
 import { placeAt } from './address.js';
 import { bellScreen, closeBell } from './bell-page.js';
 import { composeScreen } from './compose-page.js';
+import { customerScreen } from './customer-page.js';
 import { crewOrderScreen } from './crew-order-page.js';
 import { enquiryList } from './enquiry-list.js';
 import { enquiryScreen } from './enquiry-page.js';
 import { orderListScreen } from './order-list-page.js';
 import { orderScreen } from './order-page.js';
 import { quoteScreen } from './quote-page.js';
+import { todayScreen } from './today-page.js';
 
 const enquiriesWith = (panel, openId, screen) => ({
   section: 'enquiries',
@@ -38,7 +40,10 @@ export const screenAt = (hash, panel, actions) => {
   if (screen === 'bell') return openBell(panel);
   closeBell();
   if (panel.role === 'crew' || screen === 'orderList' || screen === 'order') return ordersWith(panel, screen === 'order' ? key : null, actions);
+  if (screen === 'today' && panel.today) return { section: 'today', isList: false, list: [], ...todayScreen(panel, key) };
   if (screen === 'compose') return composeWith(panel, key, actions);
+  const customer = screen === 'customer' && panel.customers.find(({ id }) => id === key);
+  if (customer) return { section: null, isList: false, list: enquiryList(panel.enquiries, null), ...customerScreen(customer, panel) };
 
   const quote = screen === 'quote' && panel.quotes.find(({ number }) => String(number) === key);
   if (quote) {

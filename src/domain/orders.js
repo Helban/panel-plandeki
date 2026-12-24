@@ -37,7 +37,7 @@ export const orderView = (order, { quote, enquiry, customer, history, now }) => 
   address: order.address,
   hasInstallation: quote.lines.some((line) => line.price.installationNet > 0),
   enquiry: { id: enquiry.id, subject: enquiry.subject },
-  customer: { name: customer.name, person: customer.person, phone: customer.phone },
+  customer: { id: customer.id, name: customer.name, person: customer.person, phone: customer.phone },
   lines: quote.lines,
   total: quote.total,
   history,

@@ -1,3 +1,11 @@
+const TODAY_LISTS = {
+  unanswered: 'bez-odpowiedzi',
+  toApprove: 'do-zatwierdzenia',
+  thisWeek: 'w-tym-tygodniu',
+  late: 'spoznione',
+  accepted: 'przyjete',
+};
+
 /** Every screen has its own address after the #, so "back", a refresh and a copied address all work. */
 export const addressOf = {
   enquiryList: '#zapytania',
@@ -8,6 +16,9 @@ export const addressOf = {
   orderList: '#zlecenia',
   order: (number) => `#zlecenie/${number}`,
   bell: '#powiadomienia',
+  customer: (id) => `#klient/${id}`,
+  today: '#dzis',
+  todayList: (name) => `#dzis/${TODAY_LISTS[name]}`,
 };
 
 const PLACES = [
@@ -18,6 +29,8 @@ const PLACES = [
   { screen: 'orderList', pattern: /^#zlecenia\/?$/ },
   { screen: 'order', pattern: /^#zlecenie\/(.*)$/ },
   { screen: 'bell', pattern: /^#powiadomienia\/?$/ },
+  { screen: 'customer', pattern: /^#klient\/(.+)$/ },
+  { screen: 'today', pattern: /^#dzis(?:\/(.*))?$/ },
 ];
 
 export const placeAt = (hash) => {
@@ -27,6 +40,9 @@ export const placeAt = (hash) => {
   }
   return { screen: 'enquiry' };
 };
+
+/** Returns undefined for an address that names no list. */
+export const todayListAt = (key) => Object.keys(TODAY_LISTS).find((name) => TODAY_LISTS[name] === key);
 
 const STARTS = {
   zapytanie: (enquiries) => addressOf.enquiry((enquiries.find(({ status }) => status === 'new') ?? enquiries[0]).id),

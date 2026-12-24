@@ -2,6 +2,7 @@ const capitalised = (word) => `${word[0].toUpperCase()}${word.slice(1)}`;
 
 export default {
   sections: {
+    today: 'Dziś',
     enquiries: 'Zapytania',
     orders: 'Zlecenia',
   },
@@ -17,6 +18,38 @@ export default {
     empty: 'Nic się jeszcze nie wydarzyło.',
   },
   unread: 'Nowe',
+  today: {
+    about: 'Każda liczba otwiera swoją listę.',
+    lists: {
+      unanswered: 'Zapytania bez odpowiedzi',
+      toApprove: 'Oferty do zatwierdzenia',
+      thisWeek: 'Zlecenia z terminem w tym tygodniu',
+      late: 'Zlecenia po terminie',
+      accepted: 'Oferty przyjęte w ostatnich 30 dniach, netto',
+    },
+    empty: 'Nic tu teraz nie czeka.',
+    total: 'Razem netto',
+  },
+  customerCard: {
+    contact: 'Dane kontaktowe',
+    enquiries: 'Zapytania',
+    quotes: 'Oferty',
+    orders: 'Zlecenia',
+    history: 'Historia, od najnowszej',
+    none: 'Jeszcze nic.',
+    person: 'Osoba',
+    email: 'E-mail',
+    phone: 'Telefon',
+    taxId: 'NIP',
+    address: 'Adres',
+    notGiven: 'nie podano',
+  },
+  exportOrders: 'Pobierz zlecenia do Excela (CSV)',
+  ordersExported: (count) => `Pobrano plik, liczba zleceń: ${count}`,
+  csv: {
+    fileName: (day) => `zlecenia-${day}.csv`,
+    columns: ['Numer', 'Temat', 'Klient', 'Osoba', 'Adres', 'Montaż', 'Etap', 'Termin', 'Sztuk', 'Metry kwadratowe', 'Netto zł', 'VAT zł', 'Brutto zł'],
+  },
   allEnquiries: 'Wszystkie zapytania',
   startAgain: 'Zacznij od nowa',
   startAgainQuestion: 'Usunąć tę kopię panelu? Znikną wszystkie Twoje zmiany, a wrócą dane przykładowe.',

@@ -1,7 +1,8 @@
 import { actionButton } from './action.js';
 import { addressOf } from './address.js';
 import { element } from './dom.js';
-import { historyList } from './history-list.js';
+import { customerLink } from './customer-link.js';
+import { eventSentence, historyList, historyRow } from './history-list.js';
 import { lockedLines } from './locked-line.js';
 import { dayText, moveButtons, orderStatus } from './order-facts.js';
 import { sums } from './sums.js';
@@ -44,7 +45,7 @@ const dayFact = (order, onSetDay) => {
 
 const addressFact = ({ hasInstallation, address, customer }) => [
   element('h2', {}, hasInstallation ? texts.installationAddress : texts.customerAddress),
-  element('p', {}, customer.name || texts.unnamedCustomer),
+  element('p', {}, customerLink(customer)),
   element('p', {}, address || texts.noAddress),
   element('p', {}, [customer.person, customer.phone].filter(Boolean).join(', ')),
 ];
@@ -70,7 +71,7 @@ export const orderScreen = (order, { onMove, onSetDay }) => ({
     element('h2', { id: 'lines', tabIndex: -1 }, texts.lines),
     lockedLines(order.lines),
     element('h2', { className: 'history-title' }, texts.historyTitle),
-    historyList(order),
+    historyList(order.history.map((event) => historyRow(event, eventSentence(event, order)))),
   ],
   bar: { text: [sums(order.total)], actions: [] },
 });

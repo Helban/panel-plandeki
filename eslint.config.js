@@ -34,6 +34,11 @@ export default defineConfig([
     languageOptions: { globals: { ...globals.browser } },
   },
   {
+    // A dictionary, not code: one file per language, however many sentences the pages need.
+    files: ['public/js/texts/*.js'],
+    rules: { 'max-lines': 'off' },
+  },
+  {
     files: ['*.config.js', 'test/**/*.js', 'scripts/**/*.js', 'eval/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
     rules: { 'max-lines-per-function': 'off', 'no-console': 'off' },

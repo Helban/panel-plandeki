@@ -3,6 +3,7 @@ import { element } from './dom.js';
 import texts from './texts/pl.js';
 
 const SECTIONS = [
+  { name: 'today', address: addressOf.today, roles: ['owner'] },
   { name: 'enquiries', address: addressOf.enquiryList, roles: ['office', 'owner'] },
   { name: 'orders', address: addressOf.orderList, roles: ['office', 'owner', 'crew'] },
 ];
