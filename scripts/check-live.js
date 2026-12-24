@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+const PUBLIC_HOST = 'panel.helban.dev';
 const EXPIRY_MARGIN_SECONDS = 5;
 const ROLLOUT_LIMIT_MS = 120_000;
 const ROLLOUT_POLL_MS = 2000;
@@ -17,7 +18,7 @@ if (!address) throw new Error('Give the address of the panel');
 const origin = new URL(address).origin;
 
 const publicDirectory = new URL('../public/', import.meta.url);
-const servedFiles = readdirSync(publicDirectory, { recursive: true }).filter((file) => /\.(html|js|css|woff2)$/.test(file));
+const servedFiles = readdirSync(publicDirectory, { recursive: true }).filter((file) => /\.(html|js|css|woff2|svg|png|xml)$|^robots\.txt$/.test(file));
 /** The pages are served without the file name. */
 const addressOf = (file) => `${origin}/${file.replace(/^index\.html$/, '').replace(/\.html$/, '')}`;
 const isServedAsHere = async (file) => {
@@ -69,12 +70,13 @@ const newVisitor = () => {
 
 const gateEnquiry = ({ panel }) => panel.enquiries.find((enquiry) => enquiry.id === 'wiata');
 
+const isPublic = new URL(origin).hostname === PUBLIC_HOST;
 for (const path of ['/', '/oferta', '/api/panel']) {
   const reply = await fetch(`${origin}${path}`);
-  assert.equal(reply.headers.get('X-Robots-Tag'), 'noindex', path);
+  assert.equal(reply.headers.get('X-Robots-Tag'), isPublic && path === '/' ? null : 'noindex', path);
   await reply.body.cancel();
 }
-console.log('noindex: ok');
+console.log(`${isPublic ? 'only the start page may be found' : 'nothing here may be found'} by a search engine: ok`);
 
 const owner = newVisitor();
 const stranger = newVisitor();

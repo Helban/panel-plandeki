@@ -62,7 +62,7 @@ export class VisitorCopy extends DurableObject {
     return { ok: true, isReserved };
   }
 
-  /** For a reading that was not made after all, because the day had none left. */
+  /** For a reading the visitor did not get: the day had none left, or the model did not answer. */
   async returnReading(secret) {
     const digest = await digestOf(secret);
     if (this.#opensWith(digest)) this.ctx.storage.sql.exec('UPDATE meta SET live_readings = live_readings - 1');

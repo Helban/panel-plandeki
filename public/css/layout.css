@@ -140,6 +140,14 @@ main {
   padding: 1.4rem 2rem 2rem;
 }
 
+/* Stays above the bar with the total, which sticks to the bottom of the window. */
+.about-demo {
+  padding: 1rem 2rem 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
 #notice:not(:empty) {
   display: flex;
   flex-wrap: wrap;
@@ -251,6 +259,10 @@ main {
 
   #page {
     padding: 0.25rem 1rem 1.5rem;
+  }
+
+  .about-demo {
+    padding: 0.9rem 1rem 1.1rem;
   }
 
   #notice:not(:empty),
