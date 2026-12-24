@@ -253,9 +253,4 @@
   [data-role="crew"]:not(.has-no-guide) .role-note {
     grid-column: 1 / -1;
   }
-
-  [data-role="crew"] .guide-count,
-  [data-role="crew"] .is-current .guide-title {
-    display: none;
-  }
 }
