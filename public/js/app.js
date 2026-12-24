@@ -2,6 +2,7 @@ import { addressOf, asksForStart, placeAt, startAddress } from './address.js';
 import * as api from './api.js';
 import { customerAddress } from './customer-api.js';
 import { announce, element } from './dom.js';
+import { currentStep, guideContent } from './guide.js';
 import { keepFocus } from './keep-focus.js';
 import { navigation } from './navigation.js';
 import { onReturn } from './on-return.js';
@@ -13,12 +14,16 @@ import { roleSwitch } from './role-switch.js';
 import { screenAt } from './screen.js';
 import { startAgainButton } from './start-again.js';
 import texts from './texts/pl.js';
+import { closeGuide, haveRolesAppeared, isGuideClosed, openGuide, rememberOwnerLooked, rememberRoles } from './visit-memory.js';
 
 const noticeArea = document.getElementById('notice');
 const ownCopyArea = document.getElementById('own-copy');
 const bellCount = document.getElementById('bell-count');
 const bellNews = document.getElementById('bell-news');
 const roleArea = document.getElementById('roles');
+const roleBlock = document.querySelector('.role-area');
+const guideArea = document.getElementById('guide');
+const guideOpener = document.getElementById('guide-open');
 const sectionArea = document.getElementById('sections');
 const listArea = document.getElementById('list');
 const pageArea = document.getElementById('page');
@@ -28,6 +33,22 @@ const barActions = document.getElementById('bar-actions');
 
 let panel = null;
 
+/** Three roles mean nothing to somebody who does not know yet what the panel does, so they wait for the step about them. */
+const areRolesDue = () =>
+  haveRolesAppeared() || isGuideClosed() || panel.role !== 'office' || !['read', 'fill', 'accept'].includes(currentStep(panel));
+
+const drawGuide = () => {
+  const { copy, role } = panel;
+  if (copy && role === 'owner' && placeAt(location.hash).screen === 'today') rememberOwnerLooked(copy);
+  if (areRolesDue()) rememberRoles();
+  roleBlock.hidden = !haveRolesAppeared();
+  const isClosed = isGuideClosed();
+  document.body.classList.toggle('has-no-guide', isClosed);
+  guideArea.hidden = isClosed;
+  guideOpener.hidden = !isClosed;
+  guideArea.replaceChildren(...(isClosed ? [] : guideContent(panel, { hash: location.hash, ...actions })));
+};
+
 const draw = () => {
   const { section, isList, list, page, bar } = screenAt(location.hash, panel, actions);
   document.body.classList.toggle('shows-list', isList);
@@ -35,6 +56,7 @@ const draw = () => {
   document.body.dataset.role = panel.role;
   roleArea.replaceChildren(...roleSwitch(panel.role, actions.onSwitchRole));
   const { unread } = panel.bell;
+  drawGuide();
   bellCount.textContent = unread || '';
   bellNews.textContent = unread ? texts.bell.unread(unread) : '';
   sectionArea.replaceChildren(...navigation(panel.role, section));
@@ -147,6 +169,16 @@ const actions = {
     bringFocusIntoView();
     announce(texts.roleSwitched(texts.actors[role]));
   },
+  onShowStep: async (role, address) => {
+    if (!await update(api.switchRole(role), 'page-title')) return;
+    goTo(address);
+    announce(texts.roleSwitched(texts.actors[role]));
+  },
+  onCloseGuide: () => {
+    closeGuide();
+    draw();
+    guideOpener.focus();
+  },
   onCompose: async (submission, sentFrom) => {
     // New enquiries are the office's work: prepared by the owner, a big quote would need nobody's consent.
     if (panel.role !== 'office' && !await update(api.switchRole('office'))) return false;
@@ -208,6 +240,8 @@ const asDesk = async (loaded) => {
 /** `?start=` picks the first screen and then leaves the address, so that a refresh stays where the person is. */
 const openStart = async (loaded) => {
   if (!asksForStart(location.search)) return loaded;
+  // Whoever comes to see the orders came for a panel with roles.
+  if (new URLSearchParams(location.search).get('start') === 'zlecenia') rememberRoles();
   const shown = await asDesk(loaded);
   const address = shown.role === 'crew' ? addressOf.orderList : startAddress(location.search, shown.enquiries);
   history.replaceState(null, '', `/${location.hash || address}`);
@@ -227,5 +261,10 @@ onReturn(() => {
   if (panel?.copy) update(api.fetchPanel());
 });
 
+guideOpener.addEventListener('click', () => {
+  openGuide();
+  draw();
+  document.getElementById('guide-close').focus();
+});
 ownCopyArea.append(startAgainButton(startAgain));
 update(api.fetchPanel().then(openStart));

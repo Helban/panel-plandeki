@@ -6,6 +6,49 @@ export default {
     enquiries: 'Zapytania',
     orders: 'Zlecenia',
   },
+  guide: {
+    title: 'Co tu się dzieje',
+    intro: 'Zmyślona firma szyje plandeki na wymiar. Klient pisze maila, a panel robi z niego wycenę, ofertę i zlecenie dla ekipy. Przejdź tę drogę w pięciu krokach.',
+    count: (step, all) => `Krok ${step} z ${all}`,
+    steps: {
+      read: {
+        title: 'Odczytaj mail od klienta',
+        hint: 'Naciśnij „Odczytaj zapytanie”. Z maila powstanie lista plandek.',
+      },
+      fill: {
+        title: 'Uzupełnij to, czego klient nie podał',
+        sample: 'Brakuje wysokości drugiej plandeki. Naciśnij „Pokaż, czego brakuje” i wybierz 3 m, a pojawi się cena.',
+        other: 'Naciśnij „Pokaż, czego brakuje” i uzupełnij oznaczone pola, a pojawi się cena.',
+      },
+      accept: {
+        title: 'Wyślij ofertę i przyjmij ją jako klient',
+        none: 'Naciśnij „Przygotuj ofertę”.',
+        draft: 'Naciśnij „Przekaż i zobacz jako klient”. Otworzy się strona, którą klient dostaje linkiem.',
+        waiting: 'Tak dużą ofertę najpierw zatwierdza właścicielka. Potem przekaż ją klientowi.',
+        sent: 'Naciśnij „Zobacz jako klient” i przyjmij ofertę.',
+      },
+      crew: {
+        title: 'Zobacz zlecenie oczami ekipy',
+        hint: 'Ekipa widzi na telefonie adres, wymiary i termin, bez cen.',
+        press: (stage) => `Naciśnij „${stage}”.`,
+        anyStage: 'Zmień etap dowolnego zlecenia.',
+      },
+      owner: {
+        title: 'Sprawdź dzień oczami właścicielki',
+        hint: 'Na jednym ekranie widać, co czeka na zgodę i co jest spóźnione.',
+      },
+    },
+    seeAs: {
+      office: 'Zobacz jako biuro',
+      crew: 'Zobacz jako ekipa',
+      owner: 'Zobacz jako właścicielka',
+    },
+    goThere: 'Przejdź tam',
+    done: ', zrobione',
+    ending: 'To cała droga od maila do zlecenia.',
+    invitation: 'Odpisz na wiadomość, z której masz ten link, i dołącz jedno typowe zapytanie bez danych klienta. Powiem, co da się z niego odczytać.',
+    close: 'Zamknij kroki',
+  },
   roleSwitched: (role) => `Rola: ${role}`,
   bell: {
     title: 'Powiadomienia',
@@ -270,7 +313,7 @@ export default {
     rejected: (day) => `Rezygnacja z oferty ${day}.`,
   },
   demoBar: {
-    sent: 'Oglądasz jako klient.',
+    sent: 'Oglądasz jako klient. Naciśnij „Przyjmuję ofertę”.',
     accepted: 'W panelu powstało zlecenie.',
     rejected: 'W panelu możesz poprawić pozycje i przygotować nową ofertę.',
     showOrder: 'Zobacz je',

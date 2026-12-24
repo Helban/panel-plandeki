@@ -206,8 +206,8 @@ export class VisitorCopy extends DurableObject {
   }
 
   #panel() {
-    const { role } = this.#meta();
-    return { ok: true, panel: panelView(loadPanelRecords(this.ctx.storage.sql), { role, now: Date.now() }) };
+    const { role, created_at: startedAt } = this.#meta();
+    return { ok: true, panel: panelView(loadPanelRecords(this.ctx.storage.sql), { role, now: Date.now(), startedAt }) };
   }
 
   #hasTables() {

@@ -62,6 +62,11 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
   the price.
 - A quote is a copy of the priced lines. While it lives, the enquiry behind it is locked. Taking the
   quote back or the customer's "no" opens the enquiry again; the old quote stays as it was.
+- Five steps lead a visitor from the message to the owner's day. The Worker reads from the events how far they have come
+  (`src/domain/guide.js`), with whatever enquiry they have taken; only the last step, a look at "Dziś", is remembered by
+  the browser. Whoever closes the steps can bring them back.
+- The switch of the roles waits for the fourth step. It is there at once after `?start=zlecenia`, after a big quote, or
+  when the steps are closed, and once seen it stays.
 - The role is kept in the copy and changed with a switch that stands in for signing in: there are no accounts here.
   `src/domain/roles.js` lists who may do what, and the copy checks it before every change.
 - The crew's answer is put together field by field without prices, quotes and enquiries (`src/domain/crew-view.js`).

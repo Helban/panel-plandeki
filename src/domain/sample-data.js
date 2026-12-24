@@ -166,4 +166,4 @@ export const sampleRecords = (now) => {
 };
 
 /** What somebody who has not changed anything yet is looking at. */
-export const samplePanel = (now, role = 'office') => panelView(sampleRecords(now), { role, now });
+export const samplePanel = (now, role = 'office') => panelView(sampleRecords(now), { role, now, startedAt: now });

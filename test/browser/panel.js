@@ -8,12 +8,16 @@ const engine = playwright.default[process.env.BROWSER ?? 'chromium'];
 const DESKTOP = { width: 1280, height: 800 };
 const TIMEOUT_MS = 5000;
 
-/** Registers the hooks of a test file: one server and browser, and a new visitor on the start page every time. */
-export const openPanelBeforeEach = () => {
+/**
+ * Registers the hooks of a test file: one server and browser, and a new visitor on the start page every time.
+ * The steps through the demo are closed, unless the test is about them.
+ */
+export const openPanelBeforeEach = ({ hasGuide = false } = {}) => {
   const panel = {
     newVisitorPage: async () => {
       const context = await panel.browser.newContext({ viewport: DESKTOP, locale: 'pl-PL', extraHTTPHeaders: { 'CF-Connecting-IP': nextAddress() } });
       context.setDefaultTimeout(TIMEOUT_MS);
+      if (!hasGuide) await context.addInitScript(() => localStorage.setItem('guide', 'closed'));
       return context.newPage();
     },
   };

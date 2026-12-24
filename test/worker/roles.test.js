@@ -106,7 +106,7 @@ test('the crew gets orders without a single price, whatever the Worker answers',
     assert.doesNotMatch(answer, /7770|price|cen[ay]|net"|vat|gross|total|quotes"|enquiries"|catalogue|secret/i);
   }
   const { answer: panel } = await visitor.open();
-  assert.deepEqual(Object.keys(panel).toSorted(), ['bell', 'copy', 'orders', 'role']);
+  assert.deepEqual(Object.keys(panel).toSorted(), ['bell', 'copy', 'guide', 'orders', 'role']);
   const { stage, address, lines, hasInstallation } = panel.orders.find(({ number }) => number === SAMPLE_ORDER);
   assert.deepEqual([stage, address, hasInstallation, lines[0].quantity, lines[0].isInstalled], ['ready', 'Rynek Zmyślony 4, 00-000 Zmyślin', true, 2, true]);
   assert.equal(panel.orders.find(({ number }) => number === 42).lines[0].isInstalled, false);

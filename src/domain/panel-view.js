@@ -2,6 +2,7 @@ import { SOLD_BY_SIZE } from './catalogue.js';
 import { bellView } from './bell.js';
 import { crewOrder } from './crew-view.js';
 import { customerCards } from './customers.js';
+import { guideView } from './guide.js';
 import { historyView } from './history.js';
 import { lineIssues } from './line-issues.js';
 import { orderView } from './orders.js';
@@ -127,14 +128,15 @@ export const enquiryViews = (records) => {
  * Shapes stored records into what the page shows to one role. The sample data and a copy go through the
  * same code. The crew gets no enquiries and no quotes, because both are about money.
  */
-export const panelView = (records, { role, now }) => {
+export const panelView = (records, { role, now, startedAt }) => {
   const customers = byId(records.customers);
   const enquiries = byId(records.enquiries);
   const quotes = quoteViews(records, { customers, enquiries });
   const orders = orderViews(records, { customers, enquiries, quotes, now });
-  const shared = { role, bell: bellView(records, role) };
+  const enquiriesShown = enquiryViews(records);
+  const shared = { role, bell: bellView(records, role), guide: guideView(records, { enquiries: enquiriesShown, startedAt }) };
   if (role === 'crew') return { ...shared, orders: orders.map(crewOrder) };
-  const desk = { enquiries: enquiryViews(records), quotes, orders };
+  const desk = { enquiries: enquiriesShown, quotes, orders };
   return {
     ...shared,
     ...desk,

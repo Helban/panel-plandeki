@@ -1,0 +1,238 @@
+#guide {
+  padding: 1.4rem 1.25rem;
+  background: var(--message);
+}
+
+#guide[hidden],
+.role-area[hidden] {
+  display: none;
+}
+
+.guide-intro {
+  margin: 0.35rem 0 1rem;
+}
+
+.guide-steps {
+  margin: 0 -0.6rem 1.25rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.guide-step {
+  position: relative;
+  padding: 0.6rem 0.6rem 0.6rem 2.2rem;
+  border-radius: var(--radius);
+  counter-increment: step;
+}
+
+.guide-step::before {
+  position: absolute;
+  left: 0.6rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+  content: counter(step) ".";
+}
+
+.guide-step.is-done::before {
+  color: #2b7a4b;
+  content: "✓";
+  content: "✓" / "";
+}
+
+.guide-step.is-done {
+  color: var(--ink-soft);
+}
+
+.guide-step.is-current {
+  background: var(--paper);
+}
+
+.is-current .guide-title {
+  font-weight: 700;
+}
+
+.guide-step button,
+.guide-step .button {
+  margin-top: 0.6rem;
+}
+
+#guide-ending {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+#guide-close {
+  background: none;
+}
+
+#guide-ending ~ #guide-close {
+  margin-top: 1rem;
+}
+
+#guide-open {
+  margin-top: 0.6rem;
+  background: none;
+}
+
+.phone-only {
+  display: none;
+}
+
+@media (min-width: 80rem) {
+  body:not(.has-no-guide) {
+    grid-template-columns: 19rem minmax(0, 1fr) 19rem;
+  }
+
+  .side,
+  main {
+    grid-row: 1;
+  }
+
+  #guide {
+    position: sticky;
+    top: 0;
+    grid-row: 1;
+    grid-column: 3;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  main {
+    grid-column: 2;
+  }
+
+  .guide-count {
+    display: none;
+  }
+}
+
+/* Too narrow for a third column: only the step to take now, above the page. */
+@media (max-width: 79.99rem) {
+  body {
+    grid-template-rows: auto 1fr;
+  }
+
+  .side {
+    grid-row: 1 / -1;
+  }
+
+  main {
+    grid-column: 2;
+  }
+
+  #guide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+    align-items: start;
+    padding: 0.75rem 2rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  #guide > h2,
+  .guide-intro,
+  .guide-step:not(.is-current) {
+    display: none;
+  }
+
+  .guide-count {
+    grid-column: 1;
+    color: var(--ink-soft);
+  }
+
+  .guide-steps {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  .guide-step,
+  .guide-step.is-current {
+    padding: 0;
+    background: none;
+  }
+
+  .guide-step::before {
+    content: none;
+  }
+
+  #guide #guide-close {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin: 0;
+  }
+
+  #guide-ending,
+  #guide-ending + p {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 52rem) {
+  .phone-only {
+    display: inline;
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  #guide {
+    padding: 0.25rem 1rem 0.75rem;
+  }
+
+  .guide-count {
+    align-self: center;
+  }
+
+  .guide-steps,
+  #guide-ending,
+  #guide-ending + p {
+    grid-column: 1 / -1;
+  }
+
+  #guide #guide-close {
+    grid-row: 1;
+    padding: 0;
+    border-color: transparent;
+    font-weight: 400;
+    text-decoration: underline;
+  }
+
+  /* After the first click the person knows what this is, and the page needs the room. */
+  .about:has(+ #own-copy:not([hidden])) .phone-only {
+    display: none;
+  }
+
+  #guide-open {
+    margin-top: 0;
+  }
+
+  /* The crew's big button has to stay on the first screen, so while it is the one to press the step is one line. */
+  [data-role="crew"] #guide:not(:has(.primary)) {
+    align-items: center;
+    padding-block: 0;
+
+    & .guide-count,
+    & .guide-title {
+      display: none;
+    }
+
+    & .guide-steps {
+      grid-column: 1;
+    }
+  }
+
+  [data-role="crew"]:not(.has-no-guide) #own-copy {
+    display: none;
+  }
+
+  [data-role="crew"]:not(.has-no-guide) .role-note {
+    grid-column: 1 / -1;
+  }
+
+  [data-role="crew"] .guide-count,
+  [data-role="crew"] .is-current .guide-title {
+    display: none;
+  }
+}
