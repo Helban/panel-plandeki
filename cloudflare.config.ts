@@ -37,7 +37,8 @@ export default defineConfig(({ mode }) => {
           readingsPerCopy: 5,
           readingsPerAddress: 20,
           readingsPerDay: isCheck ? 20 : 50,
-          copiesPerAddress: 50,
+          // One full check of a version makes about ten copies, all from the same address.
+          copiesPerAddress: isCheck ? 200 : 50,
           copiesPerDay: 500,
         }),
         // Fifteen items take about 11 s to read, an answer cut at the limit of tokens about 19 s.
