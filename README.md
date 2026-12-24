@@ -113,14 +113,14 @@ It ends with an error at the first thing that does not work, so the timer can ra
   the same way: the message stays next to an empty form, and the rest of the panel works without the model.
 - The weekly check is a program, and Turnstile is there to stop programs. The header `X-Check-Key` with the right key takes the
   place of that one check; every limit still holds. Without `CHECK_KEY` on the server nobody passes this way.
-- Search engines may list the start page of the public address only. A quote, the API, the scripts and every other address say `noindex`.
+- Search engines may list the start page of the public address only. A quote, the API, the scripts and the pages of every other address say `noindex`.
 - Every stage of an order keeps its place among the buttons, the present one too: a second press in the same spot must not
   take the order back.
 - The daily numbers live outside the visitors' copies, so starting again does not reset them. Addresses are kept only
   as an HMAC under a key that is thrown away at midnight. An IPv6 address counts by its /64 network.
 - A copy takes about 300 changes (switching the role counts as one), 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a
-  day, everybody together 500. Without these a script could write the 100 000 rows a day at which the free plan stops
-  every object on the account.
+  day, everybody together 500. They hold back ordinary load and simple scripts. They count changes, not rows, so they are no
+  guarantee against the limit of rows a day on the platform's free plan, which stops every object on the account.
 - A sample nobody has changed is answered from its stored reading, for free.
 - A thing we do not sell stays on the list without a price until a person matches it to the catalogue or removes it.
 - When a message gives two values for the same thing, the field stays empty, both stand beside it, and a person decides.

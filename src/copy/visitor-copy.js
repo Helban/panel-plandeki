@@ -12,7 +12,7 @@ import { Refusal } from './refusal.js';
 import { switchRole } from './role.js';
 import { COPY_VERSION, TABLES } from './schema.js';
 
-// With 50 copies a day one address then stays below the 100 000 rows the free plan lets the whole account write.
+// Far more than anybody trying the demo out needs. It counts changes, not the rows they write.
 const MAX_EVENTS = 350;
 const FIRST_ROLE = 'office';
 const ALARM_RETRY_MS = 60 * 60 * 1000;
