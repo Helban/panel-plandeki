@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { customerView, panelView } from '../domain/panel-view.js';
 import { sampleRecords } from '../domain/sample-data.js';
 import { correctLine, readEnquiry } from './enquiry-changes.js';
+import { moveOrder, setOrderDay } from './order-changes.js';
 import { answerQuote, numberBehindLink, prepareQuote, sendQuote, withdrawQuote } from './quote-changes.js';
 import { insertAll, loadPanelRecords } from './records.js';
 import { Refusal } from './refusal.js';
@@ -56,6 +57,14 @@ export class VisitorCopy extends DurableObject {
 
   withdrawQuote(secret, number) {
     return this.#change(secret, (sql) => withdrawQuote(sql, number));
+  }
+
+  moveOrder(secret, number, stage) {
+    return this.#change(secret, (sql) => moveOrder(sql, number, stage));
+  }
+
+  setOrderDay(secret, number, day) {
+    return this.#change(secret, (sql) => setOrderDay(sql, number, day));
   }
 
   /** What the customer's link opens: one quote, and nothing else of the panel. */

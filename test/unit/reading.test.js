@@ -69,8 +69,8 @@ test('sample readings quote their messages and miss only the height of the gate'
 });
 
 test('a correction takes only our fields and sensible values', () => {
-  assert.deepEqual(parseCorrection({ field: 'heightMm', value: 3000 }), { column: 'height_mm', stored: 3000 });
-  assert.deepEqual(parseCorrection({ field: 'installation', value: false }), { column: 'installation', stored: 0 });
+  assert.deepEqual(parseCorrection({ field: 'heightMm', value: 3000 }), { field: 'heightMm', column: 'height_mm', stored: 3000 });
+  assert.deepEqual(parseCorrection({ field: 'installation', value: false }), { field: 'installation', column: 'installation', stored: 0 });
   for (const value of [0, -1, 2.5, '3000', null, Infinity, 1_000_001]) {
     assert.equal(parseCorrection({ field: 'heightMm', value }), null, String(value));
   }

@@ -123,6 +123,12 @@ button.primary:hover,
   outline: none;
 }
 
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .soft {
   color: var(--ink-soft);
 }

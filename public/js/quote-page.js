@@ -1,4 +1,5 @@
 import { actionButton, actionLink } from './action.js';
+import { addressOf } from './address.js';
 import { customerAddress } from './customer-api.js';
 import { announce, element } from './dom.js';
 import { formatMoment } from './format.js';
@@ -48,7 +49,7 @@ const takeBack = ({ number, status }, onWithdraw) => {
 };
 
 const page = (quote, address, { onWithdraw }) => [
-  element('a', { className: 'back-link', href: `#zapytanie/${quote.enquiry.id}` }, texts.backToEnquiry(quote.enquiry.subject)),
+  element('a', { className: 'back-link', href: addressOf.enquiry(quote.enquiry.id) }, texts.backToEnquiry(quote.enquiry.subject)),
   element('h1', { id: 'page-title', tabIndex: -1 }, texts.quoteTitle(quote.number)),
   element('p', { className: 'soft' }, `${quote.customer.name}, ${quote.customer.person}, ${moment(quote)}`),
   element(
@@ -62,12 +63,14 @@ const page = (quote, address, { onWithdraw }) => [
   lockedLines(quote.lines),
 ];
 
-const barActions = ({ number, status }, address, { onSend }) => {
-  if (status === 'withdrawn') return [];
+const barActions = ({ number, status, linkSecret }, address, { onSend }) => {
   if (status === 'draft') {
     return [actionButton({ id: 'send-quote', label: texts.sendQuote, isPrimary: true }, () => onSend(number))];
   }
-  return [actionLink({ href: address, label: texts.viewAsCustomer, isPrimary: status === 'sent' })];
+  return [
+    ...(linkSecret ? [actionLink({ href: address, label: texts.viewAsCustomer, isPrimary: status === 'sent' })] : []),
+    ...(status === 'accepted' ? [actionLink({ href: addressOf.order(number), label: texts.showOrder, isPrimary: true })] : []),
+  ];
 };
 
 export const quoteScreen = (quote, copyId, actions) => {

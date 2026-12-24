@@ -12,10 +12,10 @@ const CORRECTABLE = {
   installation: { column: 'installation', accepts: (value) => typeof value === 'boolean' },
 };
 
-/** Returns the column and the stored value, or null when the correction makes no sense. */
+/** Returns the field, its column and the stored value, or null when the correction makes no sense. */
 export const parseCorrection = ({ field, value }) => {
   if (!Object.hasOwn(CORRECTABLE, field)) return null;
   const { column, accepts } = CORRECTABLE[field];
   if (!accepts(value)) return null;
-  return { column, stored: typeof value === 'boolean' ? Number(value) : value };
+  return { field, column, stored: typeof value === 'boolean' ? Number(value) : value };
 };

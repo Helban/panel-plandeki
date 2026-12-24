@@ -36,4 +36,8 @@ export const sendQuote = (number) => post(`/api/quotes/${number}/send`);
 
 export const withdrawQuote = (number) => post(`/api/quotes/${number}/withdraw`);
 
+export const moveOrder = (number, stage) => post(`/api/orders/${number}/stage`, { stage });
+
+export const setOrderDay = (number, day) => post(`/api/orders/${number}/day`, { day });
+
 export const startOver = () => post('/api/start-over');

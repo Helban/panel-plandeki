@@ -1,4 +1,6 @@
+import { historyView } from './history.js';
 import { lineIssues } from './line-issues.js';
+import { orderView } from './orders.js';
 import { priceLine, priceTotal } from './price.js';
 import { customerQuoteView } from './quote.js';
 
@@ -58,34 +60,56 @@ const quoteView = (quote, { enquiry, customer, lines }) => ({
   linkSecret: quote.link_secret,
 });
 
-/** Shapes stored records into what the page shows. The sample data and a copy go through the same code. */
-export const panelView = (records) => {
-  const customers = new Map(records.customers.map((customer) => [customer.id, customer]));
-  const enquiries = new Map(records.enquiries.map((enquiry) => [enquiry.id, enquiry]));
+const byId = (records) => new Map(records.map((record) => [record.id, record]));
+
+const quoteViews = (records, { customers, enquiries }) =>
+  records.quotes.map((quote) => {
+    const enquiry = enquiries.get(quote.enquiry_id);
+    return quoteView(quote, {
+      enquiry,
+      customer: customers.get(enquiry.customer_id),
+      lines: records.quote_lines.filter((line) => line.quote_number === quote.number),
+    });
+  });
+
+const orderViews = (records, { customers, enquiries, quotes }) =>
+  records.orders.map((order) => {
+    const quote = quotes.find(({ number }) => number === order.quote_number);
+    const enquiry = enquiries.get(quote.enquiry.id);
+    return orderView(order, {
+      quote,
+      enquiry,
+      customer: customers.get(enquiry.customer_id),
+      history: historyView(enquiry, records.events.filter((event) => event.enquiry_id === enquiry.id)),
+    });
+  });
+
+const enquiryViews = (records, { customers }) => {
   const readings = new Map(records.readings.map((reading) => [reading.enquiry_id, reading]));
   const catalogue = new Map(records.catalogue_items.map(({ code, name, unit, price_net: priceNet }) =>
     [code, { name, unit, priceNet }]));
+  return records.enquiries
+    .toSorted((a, b) => b.received_at - a.received_at)
+    .map((enquiry) => enquiryView(enquiry, {
+      customer: customers.get(enquiry.customer_id),
+      catalogue,
+      lines: records.enquiry_lines.filter((line) => line.enquiry_id === enquiry.id),
+      reading: readings.get(enquiry.id),
+      latestQuote: records.quotes
+        .filter((quote) => quote.enquiry_id === enquiry.id)
+        .toSorted((a, b) => b.number - a.number)[0],
+    }));
+};
 
+/** Shapes stored records into what the page shows. The sample data and a copy go through the same code. */
+export const panelView = (records) => {
+  const customers = byId(records.customers);
+  const enquiries = byId(records.enquiries);
+  const quotes = quoteViews(records, { customers, enquiries });
   return {
-    enquiries: records.enquiries
-      .toSorted((a, b) => b.received_at - a.received_at)
-      .map((enquiry) => enquiryView(enquiry, {
-        customer: customers.get(enquiry.customer_id),
-        catalogue,
-        lines: records.enquiry_lines.filter((line) => line.enquiry_id === enquiry.id),
-        reading: readings.get(enquiry.id),
-        latestQuote: records.quotes
-          .filter((quote) => quote.enquiry_id === enquiry.id)
-          .toSorted((a, b) => b.number - a.number)[0],
-      })),
-    quotes: records.quotes.map((quote) => {
-      const enquiry = enquiries.get(quote.enquiry_id);
-      return quoteView(quote, {
-        enquiry,
-        customer: customers.get(enquiry.customer_id),
-        lines: records.quote_lines.filter((line) => line.quote_number === quote.number),
-      });
-    }),
+    enquiries: enquiryViews(records, { customers }),
+    quotes,
+    orders: orderViews(records, { customers, enquiries, quotes }),
   };
 };
 

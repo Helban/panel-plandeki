@@ -11,6 +11,7 @@ const moneyFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency
 const decimalFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3 });
 const momentFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+const calendarFormat = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'long' });
 
 export const formatMoney = (grosze) => moneyFormat.format(grosze / GROSZE_IN_ZLOTY);
 
@@ -25,6 +26,15 @@ export const formatSpacing = (millimetres) =>
 export const formatMoment = (timestamp) => momentFormat.format(timestamp);
 
 export const formatDay = (timestamp) => dayFormat.format(timestamp);
+
+/** For a day kept as yyyy-mm-dd. Read at noon, or a time zone could turn it into the day before. */
+export const formatCalendarDay = (day) => calendarFormat.format(new Date(`${day}T12:00`));
+
+/** Today where the person is, as yyyy-mm-dd. */
+export const today = () => {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+};
 
 const withinLimit = (number, max) => (number > 0 && number <= max ? number : null);
 

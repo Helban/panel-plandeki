@@ -41,6 +41,8 @@ export const newVisitor = (server) => {
     correct: (lineId, field, value) => visitor.send('POST', `/api/lines/${lineId}`, { body: { field, value } }),
     prepare: (enquiryId) => visitor.send('POST', `/api/enquiries/${enquiryId}/quote`),
     sendQuote: (number) => visitor.send('POST', `/api/quotes/${number}/send`),
+    move: (number, stage) => visitor.send('POST', `/api/orders/${number}/stage`, { body: { stage } }),
+    setDay: (number, day) => visitor.send('POST', `/api/orders/${number}/day`, { body: { day } }),
     withdraw: (number) => visitor.send('POST', `/api/quotes/${number}/withdraw`),
   };
   return visitor;
@@ -65,6 +67,8 @@ export const openLink = (server, { copyId, secret, cookie }) => {
 export const quoteIn = ({ answer }, number) => answer.quotes.find((quote) => quote.number === number);
 
 export const enquiryIn = ({ answer }, id) => answer.enquiries.find((enquiry) => enquiry.id === id);
+
+export const orderIn = ({ answer }, number) => answer.orders.find((order) => order.number === number);
 
 export const statusOf = (opened, id) => enquiryIn(opened, id).status;
 

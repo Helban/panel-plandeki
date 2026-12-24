@@ -1,4 +1,5 @@
 import { actionButton, actionLink } from './action.js';
+import { addressOf } from './address.js';
 import { element } from './dom.js';
 import { enquiryLine, showFirstMissing } from './enquiry-line.js';
 import { formatMoment } from './format.js';
@@ -6,8 +7,6 @@ import { lockedLines } from './locked-line.js';
 import { message } from './message.js';
 import { sums } from './sums.js';
 import texts from './texts/pl.js';
-
-const quoteAddress = ({ number }) => `#oferta/${number}`;
 
 const readAction = (enquiry, onRead) =>
   element(
@@ -27,7 +26,7 @@ const editableLines = (lines, onCorrect) =>
 /** What happened to the last quote, when the enquiry is open for corrections again. */
 const lastQuote = ({ status, quote }) =>
   (status === 'read' && quote
-    ? [element('p', { className: 'last-quote' }, texts.lastQuote[quote.status], ' ', element('a', { href: quoteAddress(quote) }, texts.showQuote(quote.number)))]
+    ? [element('p', { className: 'last-quote' }, texts.lastQuote[quote.status], ' ', element('a', { href: addressOf.quote(quote.number) }, texts.showQuote(quote.number)))]
     : []);
 
 const lineList = (enquiry, onCorrect) => [
@@ -42,7 +41,7 @@ const lineList = (enquiry, onCorrect) => [
 ];
 
 const page = (enquiry, { onRead, onCorrect }) => [
-  element('a', { className: 'back', href: '#zapytania' }, texts.allEnquiries),
+  element('a', { className: 'back', href: addressOf.enquiryList }, texts.allEnquiries),
   element('h1', { id: 'page-title', tabIndex: -1 }, enquiry.subject),
   element('p', { className: 'soft' }, `${enquiry.customer.name}, ${enquiry.customer.person}, ${formatMoment(enquiry.receivedAt)}`),
   message(enquiry.body, enquiry.lines.map((line) => line.sourceText)),
@@ -61,7 +60,7 @@ const bar = ({ id, status, lines, total, quote }, { onPrepare }) => {
   return {
     text: [sums(total)],
     actions: [status === 'quoted'
-      ? actionLink({ href: quoteAddress(quote), label: texts.showQuote(quote.number), isPrimary: true })
+      ? actionLink({ href: addressOf.quote(quote.number), label: texts.showQuote(quote.number), isPrimary: true })
       : actionButton({ id: 'prepare-quote', label: texts.prepareQuote, isPrimary: true }, () => onPrepare(id))],
   };
 };

@@ -22,6 +22,53 @@ body {
   font-size: 0.95rem;
 }
 
+#own-copy {
+  margin-top: 0.6rem;
+}
+
+#start-again {
+  background: none;
+}
+
+dialog {
+  max-width: min(26rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(26 39 51 / 55%);
+}
+
+dialog .choices {
+  margin-top: 1.25rem;
+}
+
+#sections {
+  display: flex;
+  gap: 1.5rem;
+  min-height: 3.5rem;
+  padding: 0 1.25rem 0.75rem;
+}
+
+#sections a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+#sections a:hover {
+  text-decoration: underline;
+}
+
+#sections a[aria-current] {
+  box-shadow: inset 0 -3px var(--action);
+  font-weight: 700;
+}
+
 .list-entry {
   display: block;
   padding: 0.75rem 1.25rem;
@@ -64,7 +111,8 @@ body {
   background: var(--action);
 }
 
-.status.is-accepted::before {
+.status.is-accepted::before,
+.status.is-done::before {
   background: #2b7a4b;
 }
 
@@ -120,6 +168,10 @@ main {
   gap: 0.75rem;
 }
 
+#bar-actions:empty {
+  display: none;
+}
+
 #bar-actions > :not(.primary) {
   color: var(--ink);
 }
@@ -144,7 +196,33 @@ main {
   }
 
   .side header {
-    padding: 0.8rem 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+    align-items: center;
+    padding: 0.6rem 1rem;
+  }
+
+  .about {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  #own-copy {
+    margin-top: 0;
+  }
+
+  #start-again {
+    padding: 0 0.75rem;
+  }
+
+  #page > h1:first-child {
+    margin-top: 0.75rem;
+  }
+
+  #sections {
+    min-height: 2.75rem;
+    padding: 0 1rem;
   }
 
   .list-entry {

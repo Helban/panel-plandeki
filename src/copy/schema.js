@@ -2,7 +2,7 @@
  * Raise it with every change of the tables or of the sample data. A copy made by an older version is
  * treated as expired: demo data is not worth migrating.
  */
-export const COPY_VERSION = 3;
+export const COPY_VERSION = 4;
 
 export const TABLES = [
   `CREATE TABLE meta (
@@ -86,6 +86,20 @@ export const TABLES = [
   `CREATE TABLE orders (
     quote_number INTEGER PRIMARY KEY REFERENCES quotes (number),
     stage TEXT NOT NULL,
+    day TEXT NOT NULL,
+    address TEXT NOT NULL,
     created_at INTEGER NOT NULL
+  )`,
+  // The values have no type: they are what stood in the field, a number or a word.
+  `CREATE TABLE events (
+    id INTEGER PRIMARY KEY,
+    enquiry_id TEXT NOT NULL REFERENCES enquiries (id),
+    happened_at INTEGER NOT NULL,
+    actor TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    line_position INTEGER,
+    field TEXT,
+    old_value,
+    new_value
   )`,
 ];

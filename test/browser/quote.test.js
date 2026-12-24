@@ -6,6 +6,8 @@ const panel = openPanelBeforeEach();
 let page;
 beforeEach(() => { ({ page } = panel); });
 
+// The sample quotes are 41 to 44.
+const FIRST_OWN_NUMBER = 45;
 const PHONE = { width: 390, height: 600 };
 
 const isInSight = async (selector) => {
@@ -44,8 +46,8 @@ test('from the message to an accepted quote with the keyboard only', async () =>
   assert.match(await page.innerText('#demo-bar'), /powstało zlecenie/);
 
   await page.click('#demo-bar a');
-  await page.waitForSelector('.status.is-accepted');
-  assert.equal(await page.innerText('h1'), 'Oferta nr\u00a01');
+  await page.waitForSelector('#order-day');
+  assert.match(await page.innerText('.sources'), new RegExp(`Zlecenie nr\\s${FIRST_OWN_NUMBER}`));
 });
 
 test('a customer with the link sees the quote and no way into the panel', async () => {
@@ -61,7 +63,7 @@ test('a customer with the link sees the quote and no way into the panel', async 
   await customer.waitForSelector('#answer-given');
   await customer.goto(panel.address);
   await customer.waitForSelector('.list-entry');
-  assert.doesNotMatch(await customer.innerText('#list'), /oferta/);
+  assert.doesNotMatch(await customer.innerText('#list'), /oferta odrzucona/);
   await customer.context().close();
 
   await page.goto(`${panel.address}/#zapytanie/ogrodek`);
@@ -104,7 +106,7 @@ for (const answer of ['accept', 'reject']) {
 test('the owner whose link died in the meantime still has the way back', async () => {
   await sendQuote();
   const office = await page.context().newPage();
-  await office.goto(`${panel.address}/#oferta/1`);
+  await office.goto(`${panel.address}/#oferta/${FIRST_OWN_NUMBER}`);
   await office.click('#withdraw-quote');
   await office.waitForSelector('#ogrodek-1-quantity');
   await page.evaluate(RETURNS['switching tabs']);
@@ -151,9 +153,9 @@ test('another link pasted into the same tab opens the other quote', async () => 
   await sendQuote();
   const first = page.url();
   await sendQuote('naczepa');
-  assert.match(await page.innerText('h1'), /2$/);
+  assert.match(await page.innerText('h1'), /46$/);
   await page.goto(first);
-  await page.waitForFunction(() => document.querySelector('h1')?.textContent.endsWith('1'));
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent.endsWith('45'));
 });
 
 test('on paper there are no buttons, and the note about the invented company stays', async () => {

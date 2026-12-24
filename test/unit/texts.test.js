@@ -15,8 +15,15 @@ test('every status, reading origin and issue the Worker can send has a text', ()
     assert.ok(texts.statuses[status], status);
     if (readingOrigin) assert.ok(texts.readingOrigins[readingOrigin], readingOrigin);
   }
-  const kinds = [...sources('src').matchAll(/kind: '(\w+)'/g)].map((match) => match[1]);
+  const kinds = [...sources('src').matchAll(/issues\.push\({ kind: '(\w+)'|=> \({ kind: '(\w+)'/g)].map((match) => match[1] ?? match[2]);
   assert.deepEqual([...new Set(kinds)].toSorted(), Object.keys(texts.issues).toSorted());
+});
+
+test('every event the Worker can record has a sentence', () => {
+  const named = [...sources('src').matchAll(/'((?:enquiry|quote|draft|day|stage|line)[A-Z]\w+)'/g)].map((match) => match[1]);
+  const kinds = [...new Set(named)].filter((name) => !(name in texts.errors));
+  assert.ok(kinds.length >= 10, kinds.join(', '));
+  for (const kind of kinds) assert.ok(kind === 'lineCorrected' || texts.history[kind], kind);
 });
 
 test('every error code the Worker sends has a sentence, and no sentence is left over', () => {
@@ -36,5 +43,5 @@ test('every state of a quote has its texts', () => {
   for (const group of ['quoteStatuses', 'quoteOnList', 'quoteState']) assert.deepEqual(keysOf(texts[group]), statuses, group);
   assert.deepEqual(keysOf(texts.lastQuote), ['rejected', 'withdrawn']);
   assert.deepEqual(keysOf(texts.answerGiven), ['accepted', 'rejected']);
-  assert.deepEqual(keysOf(texts.demoBar), ['accepted', 'back', 'rejected', 'sent']);
+  assert.deepEqual(keysOf(texts.demoBar), ['accepted', 'back', 'rejected', 'sent', 'showOrder']);
 });

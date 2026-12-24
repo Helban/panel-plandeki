@@ -1,10 +1,11 @@
+import { addressOf } from './address.js';
 import { element } from './dom.js';
 import { enquiryStatus } from './status.js';
 
 const listEntry = (enquiry, isOpen) => {
   const link = element(
     'a',
-    { className: 'list-entry', href: `#zapytanie/${enquiry.id}` },
+    { className: 'list-entry', href: addressOf.enquiry(enquiry.id) },
     element('span', { className: 'subject' }, enquiry.subject),
     enquiry.customer.name,
     enquiryStatus(enquiry),

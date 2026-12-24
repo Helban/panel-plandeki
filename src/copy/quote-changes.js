@@ -1,5 +1,6 @@
 import { panelView } from '../domain/panel-view.js';
 import { quoteRecords } from '../domain/quote.js';
+import { recordEvent } from './events.js';
 import { insertAll, loadPanelRecords } from './records.js';
 import { Refusal } from './refusal.js';
 
@@ -21,13 +22,16 @@ export const prepareQuote = (sql, enquiryId) => {
   if (!enquiry.total) throw new Refusal('notPriced');
 
   const { last } = sql.exec('SELECT COALESCE(MAX(number), 0) AS last FROM quotes').one();
-  insertAll(sql, quoteRecords(enquiry, { number: last + 1, createdAt: Date.now() }));
+  const number = last + 1;
+  insertAll(sql, quoteRecords(enquiry, { number, createdAt: Date.now() }));
   setEnquiryStatus(sql, enquiryId, 'quoted');
+  recordEvent(sql, enquiryId, { actor: 'office', kind: 'quotePrepared', to: number });
 };
 
 export const sendQuote = (sql, number, linkSecret) => {
-  quoteWithStatus(sql, number, ['draft']);
+  const quote = quoteWithStatus(sql, number, ['draft']);
   sql.exec("UPDATE quotes SET status = 'sent', link_secret = ?, sent_at = ? WHERE number = ?", linkSecret, Date.now(), number);
+  recordEvent(sql, quote.enquiry_id, { actor: 'office', kind: 'quoteSent', to: number });
 };
 
 const deleteQuote = (sql, number) => {
@@ -44,6 +48,17 @@ export const withdrawQuote = (sql, number) => {
   if (quote.status === 'draft') deleteQuote(sql, number);
   else sql.exec("UPDATE quotes SET status = 'withdrawn', link_secret = NULL WHERE number = ?", number);
   setEnquiryStatus(sql, quote.enquiry_id, 'read');
+  recordEvent(sql, quote.enquiry_id, {
+    actor: 'office', kind: quote.status === 'draft' ? 'draftDeleted' : 'quoteWithdrawn', to: number,
+  });
+};
+
+const createOrder = (sql, { number, enquiry_id: enquiryId }) => {
+  const { address } = sql.exec(
+    'SELECT address FROM customers WHERE id = (SELECT customer_id FROM enquiries WHERE id = ?)',
+    enquiryId,
+  ).one();
+  insertAll(sql, { orders: [{ quote_number: number, stage: 'toSew', day: '', address, created_at: Date.now() }] });
 };
 
 /** Drafts and withdrawn quotes have no secret, so no link can lead to them. */
@@ -59,9 +74,11 @@ export const answerQuote = (sql, number, answer) => {
   if (quote.status === answer) return false;
   if (quote.status !== 'sent') throw new Refusal('alreadyAnswered');
 
-  const now = Date.now();
-  sql.exec('UPDATE quotes SET status = ?, answered_at = ? WHERE number = ?', answer, now, number);
-  if (answer === 'accepted') insertAll(sql, { orders: [{ quote_number: number, stage: 'toSew', created_at: now }] });
+  sql.exec('UPDATE quotes SET status = ?, answered_at = ? WHERE number = ?', answer, Date.now(), number);
+  if (answer === 'accepted') createOrder(sql, quote);
   else setEnquiryStatus(sql, quote.enquiry_id, 'read');
+  recordEvent(sql, quote.enquiry_id, {
+    actor: 'customer', kind: answer === 'accepted' ? 'quoteAccepted' : 'quoteRejected', to: number,
+  });
   return true;
 };

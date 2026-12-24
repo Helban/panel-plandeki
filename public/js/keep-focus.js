@@ -3,12 +3,15 @@ let redrawing = false;
 /** Browsers report a blur when a redraw removes the focused field; the person has not left it. */
 export const isRedrawing = () => redrawing;
 
-const textInputs = () => [...document.querySelectorAll('input[type="text"]')];
+const inputs = () => [...document.querySelectorAll('input[type="text"], input[type="date"]')];
 
-/** Text that is not saved anywhere: what is being typed right now and what was refused as not a number. */
+/**
+ * What is not saved anywhere: a number being typed right now, one that was refused, and a date that still
+ * waits for its button.
+ */
 const unsavedTexts = (focused) =>
-  textInputs()
-    .filter((input) => (input === focused && input.value !== input.defaultValue)
+  inputs()
+    .filter((input) => (input.value !== input.defaultValue && (input === focused || input.type === 'date'))
       || input.getAttribute('aria-invalid') === 'true')
     .map(({ id, value }) => ({ id, value }));
 

@@ -2,7 +2,8 @@
 
 A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and
 installs them. Built so far: enquiries turned into items, corrected by a person, priced by code and
-sent as a quote the customer accepts by link. The readings are typed in by hand for now; the model that will read them comes later. Every visitor gets a private copy that disappears seven days after the last change.
+sent as a quote the customer accepts by link, then followed as an order through its stages, with a day
+and a history. The readings are typed in by hand for now; the model that will read them comes later. Every visitor gets a private copy that disappears seven days after the last change.
 
 ## Run
 
@@ -50,6 +51,13 @@ TypeScript support and cannot load `cloudflare.config.ts`.
 - A draft taken back is deleted, a quote already sent stays on record as withdrawn.
 - After the answer the link still shows the quote, without buttons, so the customer can come back to it.
 - The first answer of the customer counts, and one quote makes at most one order.
+- An order takes its lines from the accepted quote and has the quote's number. Any stage can follow any
+  other: things go back for repair, and a wrong click has to be undone.
+- Every change goes into `events` in the same transaction. A change that changes nothing is not an event
+  and does not prolong the life of the copy.
+- An order without installation is "collected", never "installed".
+- `/?start=zapytanie` opens the unread enquiry, `/?start=zlecenia` the orders. The parameter leaves the
+  address at once, so a refresh stays where the person is.
 - A reading may only name codes from the catalogue. Any other code counts as no match.
 - All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong
   check digit, a town that does not exist.

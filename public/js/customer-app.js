@@ -1,4 +1,5 @@
 import { actionButton } from './action.js';
+import { addressOf } from './address.js';
 import { acceptQuote, fetchCustomerQuote, rejectQuote } from './customer-api.js';
 import { element } from './dom.js';
 import { formatDay } from './format.js';
@@ -48,7 +49,9 @@ const quotePage = (quote) => {
 /** Shown only to the owner of the copy: a customer with the link must not learn about the panel. */
 const demoBarContent = ({ number, status }) => [
   element('p', {}, texts.demoBar[status]),
-  element('a', { href: `/#oferta/${number}` }, texts.demoBar.back),
+  status === 'accepted'
+    ? element('a', { id: 'show-order', href: `/${addressOf.order(number)}` }, texts.demoBar.showOrder)
+    : element('a', { href: `/${addressOf.quote(number)}` }, texts.demoBar.back),
 ];
 
 const draw = () => {

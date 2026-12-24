@@ -8,7 +8,11 @@ let server;
 before(async () => { server = await startServer(); });
 after(() => server.close());
 
-const ordersOf = async ({ shownCopy }) => (await storageOf(server, shownCopy)).exec('SELECT * FROM orders');
+const LAST_SAMPLE_NUMBER = 44;
+
+/** Orders made by the test, without the sample ones. */
+const ordersOf = async ({ shownCopy }) =>
+  (await storageOf(server, shownCopy)).exec('SELECT * FROM orders WHERE quote_number > ?', LAST_SAMPLE_NUMBER);
 
 const pricedEnquiry = async () => {
   const visitor = newVisitor(server);
@@ -50,7 +54,7 @@ test('an enquiry without a full price gets no quote', async () => {
   assert.deepEqual((await visitor.prepare('wiata')).answer, { error: 'notPriced' });
   await visitor.read('wiata');
   assert.deepEqual((await visitor.prepare('wiata')).answer, { error: 'notPriced' });
-  assert.deepEqual((await visitor.open()).answer.quotes, []);
+  assert.equal((await visitor.open()).answer.quotes.at(-1).number, LAST_SAMPLE_NUMBER);
 });
 
 test('two clicks on "accept" at the same time make one order', async () => {
@@ -94,7 +98,7 @@ test('a draft taken back leaves no trace and no gap in the numbers', async () =>
   const visitor = await pricedEnquiry();
   const { number } = enquiryIn(await visitor.prepare('wiata'), 'wiata').quote;
   const panel = await visitor.withdraw(number);
-  assert.deepEqual([panel.answer.quotes, enquiryIn(panel, 'wiata').quote, enquiryIn(panel, 'wiata').status], [[], null, 'read']);
+  assert.deepEqual([quoteIn(panel, number), enquiryIn(panel, 'wiata').quote, enquiryIn(panel, 'wiata').status], [undefined, null, 'read']);
   assert.equal(enquiryIn(await visitor.prepare('wiata'), 'wiata').quote.number, number);
 });
 

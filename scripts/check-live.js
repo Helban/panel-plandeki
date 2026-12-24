@@ -51,7 +51,8 @@ const newVisitor = () => {
     open: () => send('/api/panel'),
     readEnquiry: () => send('/api/enquiries/wiata/read', { method: 'POST', body: '{}' }),
     prepareQuote: () => send('/api/enquiries/wiata/quote', { method: 'POST' }),
-    sendQuote: () => send('/api/quotes/1/send', { method: 'POST' }),
+    sendQuote: (number) => send(`/api/quotes/${number}/send`, { method: 'POST' }),
+    move: (number, stage) => send(`/api/orders/${number}/stage`, { method: 'POST', body: JSON.stringify({ stage }) }),
     openLink: (link) => send('/api/customer-quote', { headers: { Authorization: `Bearer ${link}` } }),
     accept: (link) => send('/api/customer-quote/accept', { method: 'POST', headers: { Authorization: `Bearer ${link}` } }),
     chooseHeight: () => send('/api/lines/wiata-2', { method: 'POST', body: '{"field":"heightMm","value":3000}' }),
@@ -75,9 +76,9 @@ assert.deepEqual(gateEnquiry(await owner.open()).total, { net: 475500, vat: 1093
 assert.equal(gateEnquiry(await stranger.open()).status, 'new');
 console.log('4 755,00 / 1 093,65 / 5 848,65 after a refresh, and only for its owner: ok');
 
-assert.equal((await owner.prepareQuote()).status, 200);
-const { panel: sent } = await owner.sendQuote();
-const link = `${sent.copy}.${sent.quotes[0].linkSecret}`;
+const { number } = gateEnquiry(await owner.prepareQuote()).quote;
+const { panel: sent } = await owner.sendQuote(number);
+const link = `${sent.copy}.${sent.quotes.at(-1).linkSecret}`;
 const wrongLink = `${sent.copy}.${'0'.repeat(64)}`;
 assert.equal((await stranger.openLink(wrongLink)).status, 410);
 assert.equal((await stranger.accept(wrongLink)).status, 410);
@@ -85,8 +86,15 @@ assert.equal((await stranger.openLink(link)).panel.isOwner, false);
 const answers = await Promise.all([stranger.accept(link), stranger.accept(link)]);
 assert.deepEqual(answers.map(({ status, panel }) => [status, panel.quote.status]), [[200, 'accepted'], [200, 'accepted']]);
 assert.equal(gateEnquiry(await stranger.open()).status, 'new');
-assert.equal((await owner.open()).panel.quotes[0].status, 'accepted');
+assert.equal((await owner.open()).panel.quotes.at(-1).status, 'accepted');
 console.log('a stranger accepts by link, a wrong secret is refused: ok');
+
+const { panel: moved } = await owner.move(number, 'done');
+const order = moved.orders.find((candidate) => candidate.number === number);
+assert.deepEqual([order.stage, order.history.at(-1).kind], ['done', 'stageMoved']);
+assert.ok(order.history.some(({ kind, from, to }) => kind === 'lineCorrected' && from === null && to === 3000));
+assert.equal((await stranger.move(number, 'ready')).status, 422);
+console.log('the order moves for its owner only, and the history tells the whole way: ok');
 
 if (lifetimeSeconds) {
   await sleep((Number(lifetimeSeconds) + EXPIRY_MARGIN_SECONDS) * 1000);

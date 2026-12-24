@@ -1,5 +1,7 @@
+import { eventRecord } from './history.js';
 import { panelView } from './panel-view.js';
 import { linesFromReading } from './reading.js';
+import { PAST_ENQUIRIES, pastOrderRecords } from './sample-orders.js';
 import { SAMPLE_READINGS } from './sample-readings.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -55,7 +57,7 @@ export const CATALOGUE = [
 
 const CATALOGUE_CODES = CATALOGUE.map((item) => item.code);
 
-const enquiries = (now) => [
+const openEnquiries = (now) => [
   {
     id: 'wiata',
     customer_id: 'siedem-sekow',
@@ -104,20 +106,41 @@ export const storedReadingOf = (enquiryId, now) => {
   };
 };
 
-/** Every date is counted from `now`, so the panel never looks abandoned. */
-export const sampleRecords = (now) => {
-  const sampleEnquiries = enquiries(now);
-  const alreadyRead = sampleEnquiries
+const pastEnquiries = (now) =>
+  PAST_ENQUIRIES.map(({ id, customer_id: customerId, subject, body, receivedDaysAgo }) =>
+    ({ id, customer_id: customerId, subject, body, status: 'quoted', received_at: now - receivedDaysAgo * DAY_MS }));
+
+const enquiryRecords = (now) => {
+  const enquiries = [...openEnquiries(now), ...pastEnquiries(now)];
+  const read = enquiries
     .filter((enquiry) => enquiry.status !== 'new')
     .map((enquiry) => storedReadingOf(enquiry.id, enquiry.received_at + HOUR_MS));
   return {
     customers: CUSTOMERS,
     catalogue_items: CATALOGUE,
-    enquiries: sampleEnquiries,
-    readings: alreadyRead.flatMap(({ readings }) => readings),
-    enquiry_lines: alreadyRead.flatMap(({ enquiry_lines: lines }) => lines),
-    quotes: [],
-    quote_lines: [],
+    enquiries,
+    readings: read.flatMap(({ readings }) => readings),
+    enquiry_lines: read.flatMap(({ enquiry_lines: lines }) => lines),
+    events: read.map(({ readings: [reading], enquiry_lines: lines }) => eventRecord({
+      enquiryId: reading.enquiry_id, at: reading.read_at, actor: 'office', kind: 'enquiryRead', to: lines.length,
+    })),
+  };
+};
+
+/** Every date is counted from `now`, so the panel never looks abandoned. */
+export const sampleRecords = (now) => {
+  const records = enquiryRecords(now);
+  // The sample quotes are priced by the same code as the ones a visitor makes.
+  const priced = panelView({ ...records, quotes: [], quote_lines: [], orders: [] }).enquiries;
+  const { events, ...past } = pastOrderRecords({
+    enquiryOf: (id) => priced.find((enquiry) => enquiry.id === id),
+    addressOf: (id) => CUSTOMERS.find((customer) => customer.id === id).address,
+    now,
+  });
+  return {
+    ...records,
+    ...past,
+    events: [...records.events, ...events].map((event, index) => ({ id: index + 1, ...event })),
   };
 };
 

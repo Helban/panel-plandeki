@@ -1,4 +1,5 @@
 import { parseCorrection } from '../domain/corrections.js';
+import { parseDay, parseStage } from '../domain/orders.js';
 import { answerCustomerQuote, readCustomerQuote } from './customer-quote.js';
 import { ApiError, json } from './responses.js';
 import { clearedSessionCookie, createSecret, sessionCookie } from './session.js';
@@ -46,6 +47,18 @@ const sendQuote = (call) =>
 
 const withdrawQuote = (call) => change(call, (copy, secret) => copy.withdrawQuote(secret, Number(call.params.number)));
 
+const moveOrder = async (call) => {
+  const stage = parseStage((await readBody(call.request)).stage);
+  if (!stage) throw new ApiError(422, 'badRequest');
+  return change(call, (copy, secret) => copy.moveOrder(secret, Number(call.params.number), stage));
+};
+
+const setOrderDay = async (call) => {
+  const day = parseDay((await readBody(call.request)).day, Date.now());
+  if (day === null) throw new ApiError(422, 'badDay');
+  return change(call, (copy, secret) => copy.setOrderDay(secret, Number(call.params.number), day));
+};
+
 const showCustomerQuote = async ({ request, env }) => json(await readCustomerQuote(request, env));
 
 const acceptQuote = async ({ request, env }) => json(await answerCustomerQuote(request, env, 'accepted'));
@@ -66,6 +79,8 @@ const ROUTES = [
   route('POST', '/api/lines/:id', correctLine),
   route('POST', '/api/quotes/:number(\\d+)/send', sendQuote),
   route('POST', '/api/quotes/:number(\\d+)/withdraw', withdrawQuote),
+  route('POST', '/api/orders/:number(\\d+)/stage', moveOrder),
+  route('POST', '/api/orders/:number(\\d+)/day', setOrderDay),
   route('GET', '/api/customer-quote', showCustomerQuote),
   route('POST', '/api/customer-quote/accept', acceptQuote),
   route('POST', '/api/customer-quote/reject', rejectQuote),

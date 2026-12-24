@@ -1,20 +1,20 @@
-import { correctLine, fetchPanel, prepareQuote, readEnquiry, sendQuote, startOver, withdrawQuote } from './api.js';
+import { addressOf, startAddress } from './address.js';
+import * as api from './api.js';
 import { customerAddress } from './customer-api.js';
-import { element } from './dom.js';
-import { enquiryList } from './enquiry-list.js';
-import { enquiryScreen } from './enquiry-page.js';
+import { announce, element } from './dom.js';
 import { keepFocus } from './keep-focus.js';
+import { navigation } from './navigation.js';
 import { onReturn } from './on-return.js';
+import { stageName } from './order-facts.js';
 import { pointerReleased } from './pointer.js';
-import { quoteScreen } from './quote-page.js';
 import { PanelError } from './request.js';
+import { screenAt } from './screen.js';
+import { startAgainButton } from './start-again.js';
 import texts from './texts/pl.js';
 
-const LIST_ADDRESS = '#zapytania';
-const ENQUIRY_ADDRESS = /^#zapytanie\/(.+)$/;
-const QUOTE_ADDRESS = /^#oferta\/(\d+)$/;
-
 const noticeArea = document.getElementById('notice');
+const ownCopyArea = document.getElementById('own-copy');
+const sectionArea = document.getElementById('sections');
 const listArea = document.getElementById('list');
 const pageArea = document.getElementById('page');
 const barArea = document.getElementById('bar');
@@ -23,27 +23,12 @@ const barActions = document.getElementById('bar-actions');
 
 let panel = null;
 
-const quoteNumbered = (number) => panel.quotes.find((quote) => quote.number === number);
-
-const quoteInAddress = () => {
-  const [, number] = location.hash.match(QUOTE_ADDRESS) ?? [];
-  return quoteNumbered(Number(number));
-};
-
-const enquiryInAddress = () => {
-  const [, id] = location.hash.match(ENQUIRY_ADDRESS) ?? [];
-  return panel.enquiries.find((enquiry) => enquiry.id === id) ?? panel.enquiries[0];
-};
-
 const draw = () => {
-  const quote = quoteInAddress();
-  const enquiry = quote ? null : enquiryInAddress();
-  const { page, bar } = quote
-    ? quoteScreen(quote, panel.copy, { onSend: send, onWithdraw: withdraw })
-    : enquiryScreen(enquiry, { onRead: read, onCorrect: correct, onPrepare: prepare });
-
-  document.body.classList.toggle('shows-list', location.hash === LIST_ADDRESS);
-  listArea.replaceChildren(...enquiryList(panel.enquiries, quote?.enquiry.id ?? enquiry.id));
+  const { section, isList, list, page, bar } = screenAt(location.hash, panel, actions);
+  document.body.classList.toggle('shows-list', isList);
+  sectionArea.replaceChildren(...navigation(section));
+  ownCopyArea.hidden = !panel.copy;
+  listArea.replaceChildren(...list);
   pageArea.replaceChildren(...page);
   barText.replaceChildren(...bar.text);
   barActions.replaceChildren(...bar.actions);
@@ -69,60 +54,93 @@ const showError = (code) => {
   noticeArea.replaceChildren(
     element('p', {}, texts.errors[code] ?? texts.errors.unavailable),
     code === 'copyExpired'
-      ? noticeButton(texts.startOver, () => update(startOver()))
+      ? noticeButton(texts.startOver, startAgain)
       : noticeButton(texts.closeNotice),
   );
 };
 
-/** Shows the panel that comes back. Returns whether the change went through. */
-const update = async (pendingPanel) => {
+/**
+ * Shows the panel that comes back. Returns whether the change went through. `fallbackId` takes the keyboard
+ * when the pressed control is gone.
+ */
+const update = async (pendingPanel, fallbackId = 'lines') => {
   try {
     panel = await pendingPanel;
     await pointerReleased();
-    keepFocus(draw, 'lines');
+    keepFocus(draw, fallbackId);
     return true;
   } catch (error) {
     if (!(error instanceof PanelError)) throw error;
     await pointerReleased();
     // Back to what is saved, so a refused number does not look as if it were kept. Only the field the person
     // is still in keeps its text, next to the notice.
-    if (panel) keepFocus(draw, 'lines');
+    if (panel) keepFocus(draw, fallbackId);
     else pageArea.replaceChildren();
     showError(error.code);
     return false;
   }
 };
 
-const read = (enquiryId) => update(readEnquiry(enquiryId));
-
-const correct = (lineId, field, value) => update(correctLine(lineId, field, value));
-
-const prepare = async (enquiryId) => {
-  if (!await update(prepareQuote(enquiryId))) return;
-  const { quote } = panel.enquiries.find(({ id }) => id === enquiryId);
-  location.hash = `#oferta/${quote.number}`;
+const focusOpened = () => {
+  const opened = document.body.classList.contains('shows-list') ? listArea : document.getElementById('page-title');
+  opened.focus({ preventScroll: true });
 };
 
-const send = async (number) => {
-  if (await update(sendQuote(number))) location.assign(customerAddress(panel.copy, quoteNumbered(number).linkSecret));
+const goTo = (address) => {
+  if (location.hash === address) focusOpened();
+  else location.hash = address;
 };
 
-const withdraw = async (number) => {
-  const enquiryId = quoteNumbered(number).enquiry.id;
-  if (await update(withdrawQuote(number))) location.hash = `#zapytanie/${enquiryId}`;
+const startAgain = async () => {
+  if (await update(api.startOver())) goTo(addressOf.enquiry(panel.enquiries[0].id));
+};
+
+const quoteNumbered = (number) => panel.quotes.find((quote) => quote.number === number);
+
+/** What the screens can do. */
+const actions = {
+  onRead: (enquiryId) => update(api.readEnquiry(enquiryId)),
+  onCorrect: (lineId, field, value) => update(api.correctLine(lineId, field, value)),
+  onPrepare: async (enquiryId) => {
+    if (!await update(api.prepareQuote(enquiryId))) return;
+    goTo(addressOf.quote(panel.enquiries.find(({ id }) => id === enquiryId).quote.number));
+  },
+  onSend: async (number) => {
+    if (await update(api.sendQuote(number))) location.assign(customerAddress(panel.copy, quoteNumbered(number).linkSecret));
+  },
+  onWithdraw: async (number) => {
+    const { enquiry } = quoteNumbered(number);
+    if (await update(api.withdrawQuote(number))) goTo(addressOf.enquiry(enquiry.id));
+  },
+  onMove: async (number, stage) => {
+    // On the list the order keeps its own control, on its page the focus goes to the new stage.
+    const isOnList = document.getElementById(`move-${number}`) !== null;
+    if (!await update(api.moveOrder(number, stage), isOnList ? `move-${number}` : 'order-stage')) return;
+    announce(texts.orderMoved(number, stageName(stage, panel.orders.find((order) => order.number === number))));
+  },
+  onSetDay: async (number, day) => {
+    if (await update(api.setOrderDay(number, day))) announce(texts.daySaved);
+  },
+};
+
+/** `?start=` picks the first screen and then leaves the address, so that a refresh stays where the person is. */
+const openStart = (loaded) => {
+  const address = startAddress(location.search, loaded.enquiries);
+  if (address && !location.hash) history.replaceState(null, '', `/${address}`);
+  return loaded;
 };
 
 window.addEventListener('hashchange', () => {
   if (!panel) return;
   draw();
   window.scrollTo(0, 0);
-  const opened = location.hash === LIST_ADDRESS ? listArea : document.getElementById('page-title');
-  opened.focus({ preventScroll: true });
+  focusOpened();
 });
 
 // The customer may have answered in the meantime.
 onReturn(() => {
-  if (panel?.copy) update(fetchPanel());
+  if (panel?.copy) update(api.fetchPanel());
 });
 
-update(fetchPanel());
+ownCopyArea.append(startAgainButton(startAgain));
+update(api.fetchPanel().then(openStart));

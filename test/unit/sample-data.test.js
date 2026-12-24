@@ -25,5 +25,5 @@ test('sample customers cannot be mistaken for real ones', () => {
 test('enquiries are dated from the day the copy was made, newest first', () => {
   const dates = samplePanel(NOW).enquiries.map((enquiry) => enquiry.receivedAt);
   assert.deepEqual(dates, dates.toSorted((a, b) => b - a));
-  assert.ok(dates.every((date) => date < NOW && date > NOW - 7 * 24 * 60 * 60 * 1000));
+  assert.ok(dates.every((date) => date < NOW && date > NOW - 30 * 24 * 60 * 60 * 1000));
 });
