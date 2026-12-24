@@ -2,8 +2,8 @@
 export const SAMPLE_READINGS = {
   "wiata": {
     "model": "claude-sonnet-5-6",
-    "request": "3c6bd3833ebeeb4867341f2802a8c992c64893c94326831902794dc11a32c243",
-    "raw": "{\"subject\":\"Plandeki na wiatę magazynową\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"u nas na placu\",\"deadline\":\"najlepiej w ciągu trzech tygodni\",\"items\":[{\"sourceText\":\"6 sztuk 4 x 3 m, szare, oczka co 50 cm\",\"name\":\"Plandeka na wiatę magazynową\",\"catalogueCode\":\"PL-650\",\"quantity\":6,\"quantityUnit\":\"szt.\",\"width\":4,\"widthUnit\":\"m\",\"height\":3,\"heightUnit\":\"m\",\"color\":\"szary\",\"eyeletSpacing\":50,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":true},{\"sourceText\":\"jedna większa na wjazd, szerokość 5 m, też szara\",\"name\":\"Plandeka na wjazd\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":5,\"widthUnit\":\"m\",\"height\":null,\"heightUnit\":\"BRAK\",\"color\":\"szary\",\"eyeletSpacing\":null,\"eyeletUnit\":\"BRAK\",\"conflict\":\"\",\"installation\":true}]}"
+    "request": "e0122fe12695ee436ba836ee699936f8145c0cec953c8dd1ba97783893e19544",
+    "raw": "{\"subject\":\"Plandeki na wiatę magazynową\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"u nas na placu\",\"deadline\":\"najlepiej w ciągu trzech tygodni\",\"items\":[{\"sourceText\":\"6 sztuk 4 x 3 m, szare, oczka co 50 cm\",\"name\":\"Plandeka\",\"catalogueCode\":\"PL-650\",\"quantity\":6,\"quantityUnit\":\"szt.\",\"width\":4,\"widthUnit\":\"m\",\"height\":3,\"heightUnit\":\"m\",\"color\":\"szary\",\"eyeletSpacing\":50,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":true},{\"sourceText\":\"jedna większa na wjazd, szerokość 5 m, zielona\",\"name\":\"Plandeka na wjazd\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":5,\"widthUnit\":\"m\",\"height\":null,\"heightUnit\":\"BRAK\",\"color\":\"zielony\",\"eyeletSpacing\":null,\"eyeletUnit\":\"BRAK\",\"conflict\":\"\",\"installation\":true}]}"
   },
   "ogrodek": {
     "model": "claude-sonnet-5-6",

@@ -1,7 +1,7 @@
 /** What the invented customers wrote, by the id of the enquiry. */
 export const SAMPLE_MESSAGES = {
   wiata: 'Dzień dobry, potrzebujemy plandek na wiatę magazynową. 6 sztuk 4 x 3 m, szare, oczka co 50 cm, '
-    + 'i jedna większa na wjazd, szerokość 5 m, też szara. Montaż u nas na placu, najlepiej w ciągu trzech '
+    + 'i jedna większa na wjazd, szerokość 5 m, zielona. Montaż u nas na placu, najlepiej w ciągu trzech '
     + 'tygodni. Ile to wyjdzie?',
   ogrodek: 'Hej, chcemy zasłonić ogródek od wiatru. Dwie plandeki przezroczyste 3,5 m na 2,2 m, oczka co 30 cm. '
     + 'Zawiesimy sami.',
