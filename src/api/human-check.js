@@ -1,5 +1,9 @@
 import { ApiError } from './responses.js';
 
+const CHECK_KEY_HEADER = 'X-Check-Key';
+
+const digest = (text) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+
 /** Thrown when Turnstile itself gives no answer: nobody has failed the check, but nobody has passed it either. */
 export class CheckUnavailableError extends Error {
   name = 'CheckUnavailableError';
@@ -22,6 +26,16 @@ const askTurnstile = async (env, answer) => {
 
 // The other codes of a refusal mean that our own call was wrong or that Turnstile is down.
 const VISITOR_CODES = ['missing-input-response', 'invalid-input-response', 'timeout-or-duplicate'];
+
+/**
+ * The weekly check of the live address is a program, and Turnstile is there to stop programs. It shows a key instead.
+ * Without a key set on the server nobody passes this way.
+ */
+export const isOwnCheck = async (request, env) => {
+  const shownKey = request.headers.get(CHECK_KEY_HEADER);
+  if (!shownKey || !env.CHECK_KEY) return false;
+  return crypto.subtle.timingSafeEqual(await digest(shownKey), await digest(env.CHECK_KEY));
+};
 
 /** A token works once and for five minutes, so every live reading needs a new one. */
 export const requireHuman = async (env, { token, address }) => {

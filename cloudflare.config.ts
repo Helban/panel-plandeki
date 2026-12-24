@@ -1,6 +1,7 @@
 import { bindings, defineConfig, exports } from 'cf/config';
 
 const SEVEN_DAYS_IN_SECONDS = '604800';
+const PUBLIC_HOST = 'panel.helban.dev';
 // Turnstile's public test key: every visitor passes, automated ones too.
 const ALWAYS_PASSES_SITE_KEY = '1x00000000000000000000AA';
 
@@ -20,6 +21,7 @@ export default defineConfig(({ mode }) => {
       // The pages go through the Worker, which sends plain http to https. Other files are served directly.
       assets: { runWorkerFirst: ['/', '/oferta'] },
       observability: { enabled: true, logs: { enabled: true } },
+      ...(isCheck ? {} : { domains: [PUBLIC_HOST], workersDev: false }),
       env: {
         ASSETS: bindings.assets(),
         COPIES: bindings.durableObject({ worker: name, exportName: 'VisitorCopy' }),
@@ -32,6 +34,7 @@ export default defineConfig(({ mode }) => {
           namespace: isCheck ? '4104' : '4103',
           simple: { limit: 5, period: 60 },
         }),
+        PUBLIC_HOST: bindings.text(PUBLIC_HOST),
         COPY_LIFETIME_SECONDS: bindings.text(isCheck ? '30' : SEVEN_DAYS_IN_SECONDS),
         LIMITS: bindings.json({
           readingsPerCopy: 5,
@@ -46,6 +49,8 @@ export default defineConfig(({ mode }) => {
         TURNSTILE_SITE_KEY: bindings.text(isCheck ? ALWAYS_PASSES_SITE_KEY : '0x4AAAAAAG_kTVQ3Enxx_3M0'),
         TURNSTILE_SECRET: bindings.secret(),
         TURNSTILE_URL: bindings.text('https://challenges.cloudflare.com/turnstile/v0/siteverify'),
+        // Lets the weekly check past Turnstile, see src/api/human-check.js.
+        CHECK_KEY: bindings.secret(),
         ANTHROPIC_API_KEY: bindings.secret(),
         ANTHROPIC_URL: bindings.text('https://api.anthropic.com'),
       },

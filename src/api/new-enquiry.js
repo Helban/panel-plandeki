@@ -4,7 +4,7 @@ import { parseMessage } from '../domain/submissions.js';
 import { visitorAddress } from '../limits/address.js';
 import { READING_MODEL } from '../reader/model.js';
 import { ReadingError, readMessage } from '../reader/read-message.js';
-import { CheckUnavailableError, requireHuman } from './human-check.js';
+import { CheckUnavailableError, isOwnCheck, requireHuman } from './human-check.js';
 import { ApiError } from './responses.js';
 
 const typedByHand = (problem = null) => ({ origin: 'manual', raw: null, model: null, problem });
@@ -57,6 +57,7 @@ const readingWithoutModel = async ({ request, env }, { message, isByHand, token 
   if (isByHand) return typedByHand();
   const stored = storedReadingFor(message);
   if (stored) return { origin: 'stored', ...stored, problem: null };
+  if (await isOwnCheck(request, env)) return null;
   try {
     await requireHuman(env, { token, address: request.headers.get('CF-Connecting-IP') ?? undefined });
     return null;

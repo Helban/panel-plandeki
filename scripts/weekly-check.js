@@ -1,0 +1,73 @@
+// Checks once a week that the public panel still works for a visitor, with one paid reading (about one cent).
+// Usage: CHECK_KEY=… node scripts/weekly-check.js [address]. Ends with an error at the first thing that does not work.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const PUBLIC_ADDRESS = 'https://panel.helban.dev';
+const TIMEOUT_MS = 20_000;
+const LIVE_READING_TIMEOUT_MS = 45_000;
+
+const { CHECK_KEY } = process.env;
+if (!CHECK_KEY) throw new Error('CHECK_KEY is not set');
+const { origin } = new URL(process.argv[2] ?? PUBLIC_ADDRESS);
+
+/** The way of a visitor from the message to a price, on the stored reading of the sample. Returns the message. */
+const walkToPrice = async (page) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  page.setDefaultTimeout(TIMEOUT_MS);
+  await page.goto(`${origin}/?start=zapytanie`);
+  await page.click('#read-enquiry');
+  await page.click('#wiata-2-heightMm-3000');
+  await page.waitForSelector('#prepare-quote');
+  assert.match(await page.innerText('#bar'), /4\s755,00/, 'the price of the sample');
+  const message = await page.innerText('.message');
+  await startOver(page);
+  assert.deepEqual(pageErrors, [], 'errors on the page');
+  return message;
+};
+
+/** Leaves no copy behind. */
+const startOver = async (page) => {
+  await page.click('#start-again');
+  await page.click('#confirm-start-again');
+  await page.waitForSelector('#read-enquiry');
+};
+
+const post = (path, { body, headers }) => fetch(`${origin}${path}`, {
+  method: 'POST',
+  headers: { Origin: origin, ...headers },
+  body: JSON.stringify(body),
+  signal: AbortSignal.timeout(LIVE_READING_TIMEOUT_MS),
+});
+
+const checkRefusals = async (message) => {
+  for (const headers of [{}, { 'X-Check-Key': 'not the key' }]) {
+    const reply = await post('/api/enquiries', { body: { message }, headers });
+    assert.deepEqual([reply.status, await reply.json()], [403, { error: 'notVerified' }], 'a program without the key');
+  }
+};
+
+const checkLiveReading = async (message) => {
+  const reply = await post('/api/enquiries', { body: { message }, headers: { 'X-Check-Key': CHECK_KEY } });
+  const panel = await reply.json();
+  assert.equal(reply.status, 200, `live reading: ${JSON.stringify(panel)}`);
+  const [enquiry] = panel.enquiries;
+  const session = reply.headers.get('Set-Cookie').split(';')[0];
+  await post('/api/start-over', { body: {}, headers: { Cookie: session, 'X-Panel-Copy': panel.copy } });
+  assert.deepEqual([enquiry.readingOrigin, enquiry.readingProblem], ['live', null], 'live reading');
+  assert.deepEqual(enquiry.lines.map(({ quantity }) => quantity), [12, 1], 'quantities of the live reading');
+};
+
+const browser = await chromium.launch();
+try {
+  const sample = await walkToPrice(await browser.newPage({ locale: 'pl-PL' }));
+  // A sample as it stands is answered from its stored reading, a changed one goes to the model.
+  const changed = sample.replace('6 sztuk', '12 sztuk');
+  assert.notEqual(changed, sample, 'the sample with another number');
+  await checkRefusals(changed);
+  await checkLiveReading(changed);
+} finally {
+  await browser.close();
+}
+console.log(`${origin}: price of the sample, refusal without the key and a live reading: ok`);
