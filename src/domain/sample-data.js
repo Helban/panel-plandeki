@@ -133,9 +133,12 @@ const enquiryRecords = (now) => {
   };
 };
 
-/** What each role has already looked at. The new message and the quote waiting for the owner are still news. */
+/**
+ * What each role has already looked at. The quote waiting for the owner is still news. The office starts with a quiet
+ * bell: somebody only looking around has no copy that could remember the news as seen.
+ */
 const bellRecords = ({ now, waitingSince }) => [
-  { role: 'office', seen_at: now - UNREAD_FOR_MS - 1 },
+  { role: 'office', seen_at: now },
   { role: 'owner', seen_at: waitingSince - 1 },
   { role: 'crew', seen_at: now },
 ];

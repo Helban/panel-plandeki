@@ -27,7 +27,6 @@ const barText = document.getElementById('bar-text');
 const barActions = document.getElementById('bar-actions');
 
 let panel = null;
-let hasSeenSampleNews = false;
 
 const draw = () => {
   const { section, isList, list, page, bar } = screenAt(location.hash, panel, actions);
@@ -35,7 +34,7 @@ const draw = () => {
   api.rememberShownRole(panel.role);
   document.body.dataset.role = panel.role;
   roleArea.replaceChildren(...roleSwitch(panel.role, actions.onSwitchRole));
-  const unread = !panel.copy && hasSeenSampleNews ? 0 : panel.bell.unread;
+  const { unread } = panel.bell;
   bellCount.textContent = unread || '';
   bellNews.textContent = unread ? texts.bell.unread(unread) : '';
   sectionArea.replaceChildren(...navigation(panel.role, section));
@@ -108,22 +107,10 @@ const update = async (pendingPanel, fallbackId = 'lines') => {
   }
 };
 
-/**
- * Looking at the news makes the bell quiet. Looking around the sample data writes nothing, so until there is a copy
- * only this page remembers it, and tells the copy as soon as the first change has made one.
- */
+/** Looking at the news makes the bell quiet. Without a copy there is no news: the sample data starts with a quiet bell. */
 const quietBell = () => {
-  const { copy, role, bell } = panel;
-  const isLooking = placeAt(location.hash).screen === 'bell';
-  if (!copy) {
-    if (!isLooking || hasSeenSampleNews) return;
-    hasSeenSampleNews = true;
-    keepFocus(draw, 'page-title');
-    return;
-  }
-  const isSeen = isLooking || (hasSeenSampleNews && role === 'office');
-  hasSeenSampleNews = false;
-  if (isSeen && bell.unread > 0) update(api.markSeen(bell.items[0].at), 'page-title');
+  const { bell } = panel;
+  if (bell.unread > 0 && placeAt(location.hash).screen === 'bell') update(api.markSeen(bell.items[0].at), 'page-title');
 };
 
 const focusOpened = () => {

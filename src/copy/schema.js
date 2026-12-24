@@ -2,7 +2,7 @@
  * Raise it with every change of the tables or of the sample data. A copy made by an older version is
  * treated as expired: demo data is not worth migrating.
  */
-export const COPY_VERSION = 9;
+export const COPY_VERSION = 10;
 
 export const TABLES = [
   `CREATE TABLE meta (

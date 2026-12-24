@@ -150,18 +150,32 @@ test('a start link still opens something when the copy takes no more changes', a
   assert.ok(await page.isVisible('#start-again'));
 });
 
-test('somebody only looking around makes the bell quiet too, and it stays quiet after their first change', async () => {
-  assert.equal(await page.innerText('#bell-count'), '1');
-  await page.click('#bell');
-  await page.waitForSelector('.history .is-new');
-  await page.waitForFunction(() => document.getElementById('bell-count').textContent === '');
+test('somebody only looking around has a quiet bell and still finds the new message behind it', async () => {
+  for (const visit of ['first', 'after a refresh']) {
+    assert.equal(await page.innerText('#bell-count'), '', visit);
+    await page.click('#bell');
+    await page.waitForSelector('.history');
+    assert.match(await page.innerText('.history li >> nth=0'), /Przyszło zapytanie/);
+    assert.equal(await page.locator('.history .is-new').count(), 0);
+    await page.reload();
+    await page.waitForSelector('.history');
+  }
   assert.equal(await page.isVisible('#start-again'), false, 'looking creates no copy');
-  await open('#zapytanie/ogrodek', '#ogrodek-1-quantity');
-  await page.fill('#ogrodek-1-quantity', '3');
-  const marked = page.waitForResponse('**/api/bell');
-  await page.keyboard.press('Enter');
-  await marked;
-  await page.waitForFunction(() => document.getElementById('bell-count').textContent === '');
+});
+
+test('the next click after a switch of the role is not refused on a slow connection', async () => {
+  await page.route('**/api/role', async (route) => {
+    const reply = await route.fetch();
+    await clicked;
+    await route.fulfill({ response: reply });
+  });
+  const { promise: clicked, resolve: release } = Promise.withResolvers();
+  await page.click('#role-owner');
+  await page.click('#read-enquiry');
+  release();
+  await page.waitForSelector('#wiata-1-quantity');
+  assert.equal(await page.innerText('#notice'), '');
+  assert.equal(await page.getAttribute('#role-owner', 'aria-pressed'), 'true');
 });
 
 test('a click that began while the page still showed the office is not done as the owner', async () => {

@@ -15,18 +15,25 @@ const inTurn = (send) => enqueue(async () => {
   return answer;
 });
 
-/** Called with every redraw: until then the person sees, and means, the role from before. */
+/**
+ * Called with every redraw: until a switch made in another tab is drawn, the person sees, and means, the role from
+ * before. What this tab has changed itself counts at once, or the next click would be refused on a slow connection.
+ */
 export const rememberShownRole = (role) => { shownRole = role; };
 
 /** The copy this tab is showing: the Worker refuses to show or change any other one in its place. */
 const shownCopyHeader = () => (shownCopy ? { 'X-Panel-Copy': shownCopy } : {});
 
 const post = (path, body = {}) =>
-  inTurn(() => request(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...shownCopyHeader(), ...(shownRole && { 'X-Panel-Role': shownRole }) },
-    body: JSON.stringify(body),
-  }));
+  inTurn(async () => {
+    const answer = await request(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...shownCopyHeader(), ...(shownRole && { 'X-Panel-Role': shownRole }) },
+      body: JSON.stringify(body),
+    });
+    rememberShownRole(answer.role);
+    return answer;
+  });
 
 /** Not a view of the panel, so it needs no turn. */
 export const fetchSiteKey = () => request('/api/human-check');

@@ -67,9 +67,9 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 - The crew's answer is put together field by field without prices, quotes and enquiries (`src/domain/crew-view.js`).
 - A quote above 5 000 zł net waits for the owner before it can be sent. One she prepares herself needs nobody else.
   Sent back by her, it is deleted and the enquiry opens for corrections.
-- Somebody without a copy makes the bell quiet on their page only, and the copy hears about it with the first change.
+- The office starts with a quiet bell, because looking around writes nothing and could not make it quiet.
 - The bell shows what other roles and customers did, and counts what came since that role last looked at it.
-- Every change says which role the tab was showing when it was drawn last. A tab left behind by a switch in another one is refused and shown
+- Every change says which role the tab was showing. A tab left behind by a switch in another one is refused and shown
   the real role, or it would act with rights its screen does not show.
 - The number of a quote is never used twice, not even after a draft was deleted.
 - New enquiries go in as the office: the page changes the role when the owner sends one.

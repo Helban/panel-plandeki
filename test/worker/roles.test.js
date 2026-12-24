@@ -163,7 +163,7 @@ test('the bell counts what others did since the role last looked', async () => {
   assert.deepEqual([crew.unread, crew.items[0].kind, crew.items[0].orderNumber], [1, 'stageMoved', SAMPLE_ORDER]);
   await visitor.move(SAMPLE_ORDER, 'done');
   assert.equal((await visitor.as('owner')).answer.bell.unread, 1);
-  assert.equal((await visitor.as('office')).answer.bell.unread, 3, 'the new message and two moves');
+  assert.equal((await visitor.as('office')).answer.bell.unread, 2, 'the two moves');
 });
 
 test('news that came after the person looked stays news, and looking twice writes nothing', async () => {
