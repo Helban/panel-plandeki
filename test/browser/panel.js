@@ -22,7 +22,8 @@ export const openPanelBeforeEach = () => {
     panel.browser = await engine.launch();
   });
   after(async () => {
-    await panel.browser.close();
+    // The browser is missing when its engine is not installed; the server must stop all the same.
+    await panel.browser?.close();
     await panel.server.close();
   });
   beforeEach(async () => {
@@ -30,7 +31,7 @@ export const openPanelBeforeEach = () => {
     await panel.page.goto(panel.address);
     await panel.page.waitForSelector('h1');
   });
-  afterEach(() => panel.page.context().close());
+  afterEach(() => panel.page?.context().close());
   return panel;
 };
 
