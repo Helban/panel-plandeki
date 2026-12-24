@@ -180,6 +180,7 @@ for (const width of [320, 390, 834, 1024, 1280, 1920]) {
 const assertStepCanBeDone = async (where) => {
   const step = page.locator('.is-current');
   const words = await step.innerText();
+  assert.doesNotMatch(words, /undefined/, where);
   if (await step.locator('a, button').count() > 0) return;
   for (const [, label] of words.matchAll(/„([^”]+)”/g)) {
     assert.ok(await page.locator('main :is(button, a, summary):visible', { hasText: label }).count() > 0, `${where}: „${label}” is not there`);
@@ -226,6 +227,8 @@ test('whatever state the quote is in and wherever it is looked at, the step name
   await page.click('#withdraw-quote');
   await page.waitForSelector('#prepare-quote');
   await everywhere('withdrawn');
+  await page.goto(`${panel.address}/#zapytanie/wiata`);
+  await page.locator('.is-current', { hasText: 'Naciśnij „Przygotuj ofertę”' }).waitFor();
 });
 
 test('from the crew the step about a waiting quote leads to that quote', async () => {
