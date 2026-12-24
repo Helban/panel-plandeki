@@ -1,4 +1,5 @@
 import { addressOf } from './address.js';
+import { countMark } from './count-mark.js';
 import { customerLink } from './customer-link.js';
 import { exportButton } from './export-orders.js';
 import { orderedArea, piecesOf } from './order-amounts.js';
@@ -27,8 +28,8 @@ const orderRow = (order, { role, onMove }) =>
     element(
       'div',
       {},
-      element('a', { className: 'subject', href: addressOf.order(order.number) }, order.enquiry.subject),
-      element('p', {}, role === 'crew' ? order.customer.name || texts.unnamedCustomer : customerLink(order.customer)),
+      element('a', { id: `open-${order.number}`, className: 'subject', href: addressOf.order(order.number) }, order.enquiry.subject),
+      element('p', {}, role === 'crew' ? order.customer.name || texts.unnamedCustomer : customerLink(order.customer, order.number)),
       ...(role === 'crew' ? [element('p', {}, order.address || texts.noAddress)] : []),
     ),
     element('p', { className: 'soft' }, amountOf(order)),
@@ -44,7 +45,7 @@ const stageGroup = (stage, orders, viewer) => {
   return element(
     'section',
     {},
-    element('h2', {}, texts.stageGroups[stage], element('span', { className: 'count' }, String(inStage.length))),
+    element('h2', {}, texts.stageGroups[stage], ...countMark(inStage.length)),
     inStage.length > 0
       ? element('ul', { className: 'orders' }, ...inStage.map((order) => orderRow(order, viewer)))
       : element('p', { className: 'soft empty-stage' }, texts.emptyStage),

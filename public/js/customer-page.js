@@ -1,4 +1,5 @@
 import { addressOf } from './address.js';
+import { countMark } from './count-mark.js';
 import { element } from './dom.js';
 import { historyList, historyRowOf } from './history-list.js';
 import { recordListOfOne } from './record-rows.js';
@@ -17,13 +18,17 @@ const contact = (customer) =>
 const recordsOf = (customer, kind, records) => {
   const own = records.filter((record) => record.customer.id === customer.id);
   return [
-    element('h2', { id: `customer-${kind}` }, words[kind], element('span', { className: 'count' }, String(own.length))),
+    element('h2', { id: `customer-${kind}` }, words[kind], ...countMark(own.length)),
     own.length > 0 ? recordListOfOne(kind, own) : element('p', { className: 'soft empty-stage' }, words.none),
   ];
 };
 
 export const customerScreen = (customer, { enquiries, quotes, orders }) => {
-  const orderOf = (event) => orders.find((order) => order.enquiry.id === event.enquiry.id);
+  const toldOf = (event) => historyRowOf(event, {
+    href: addressOf.enquiry(event.enquiryId),
+    subject: enquiries.find(({ id }) => id === event.enquiryId).subject,
+    order: orders.find((order) => order.enquiry.id === event.enquiryId),
+  });
   return {
     page: [
       element('a', { className: 'back', href: addressOf.enquiryList }, texts.allEnquiries),
@@ -34,7 +39,7 @@ export const customerScreen = (customer, { enquiries, quotes, orders }) => {
       ...recordsOf(customer, 'quotes', quotes),
       ...recordsOf(customer, 'orders', orders),
       element('h2', { className: 'history-title' }, words.history),
-      historyList(customer.history.map((event) => historyRowOf(event, { href: addressOf.enquiry(event.enquiry.id), order: orderOf(event) }))),
+      historyList(customer.history.map(toldOf)),
     ],
     bar: { text: [], actions: [] },
   };

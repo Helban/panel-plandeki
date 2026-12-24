@@ -6,11 +6,11 @@ import { enquiryStatus, quoteStatus } from './status.js';
 import texts from './texts/pl.js';
 
 /** One line of a list: what it is, whose, how it is doing, and a day or an amount. `customer` stays out on the customer's own card. */
-const recordRow = ({ href, title, customer, status, detail, isLate = false }) =>
+const recordRow = ({ id, href, title, customer, status, detail, isLate = false }) =>
   element(
     'li',
     { className: 'record' },
-    element('span', {}, element('a', { className: 'subject', href }, title), ...(customer ? [element('span', { className: 'whose' }, customer)] : [])),
+    element('span', {}, element('a', { id, className: 'subject', href }, title), ...(customer ? [element('span', { className: 'whose' }, customer)] : [])),
     status,
     element('span', { className: isLate ? 'detail late' : 'detail' }, detail),
   );
@@ -18,6 +18,7 @@ const recordRow = ({ href, title, customer, status, detail, isLate = false }) =>
 const nameOf = ({ name }) => name || texts.unnamedCustomer;
 
 const enquiryRow = (enquiry) => ({
+  id: `record-enquiry-${enquiry.id}`,
   href: addressOf.enquiry(enquiry.id),
   title: enquiry.subject,
   customer: nameOf(enquiry.customer),
@@ -26,6 +27,7 @@ const enquiryRow = (enquiry) => ({
 });
 
 const quoteRow = (quote) => ({
+  id: `record-quote-${quote.number}`,
   href: addressOf.quote(quote.number),
   title: `${texts.quoteTitle(quote.number)}, ${quote.enquiry.subject}`,
   customer: nameOf(quote.customer),
@@ -34,6 +36,7 @@ const quoteRow = (quote) => ({
 });
 
 const orderRow = (order) => ({
+  id: `record-order-${order.number}`,
   href: addressOf.order(order.number),
   title: `${texts.orderTitle(order.number)}, ${order.enquiry.subject}`,
   customer: nameOf(order.customer),

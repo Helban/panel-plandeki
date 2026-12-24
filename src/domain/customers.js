@@ -29,7 +29,7 @@ const customerHistory = (customerId, { enquiries, events }) =>
     .filter((enquiry) => enquiry.customer_id === customerId)
     .flatMap((enquiry) =>
       historyView(enquiry, events.filter((event) => event.enquiry_id === enquiry.id))
-        .map((event) => ({ ...event, enquiry: { id: enquiry.id, subject: enquiry.subject } })))
+        .map((event) => ({ ...event, enquiryId: enquiry.id })))
     .toReversed()
     .toSorted((a, b) => b.at - a.at);
 

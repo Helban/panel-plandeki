@@ -16,19 +16,32 @@ test('the file starts with the mark of UTF-8 and has a row for every order', () 
   assert.deepEqual(rows.map(([number]) => number), ['Numer', '41', '42', '43', '44']);
   assert.deepEqual(rows[1], [
     '41', 'Plandeka na pryzmę', 'Gospodarstwo Siedem Stogów', 'Halina', 'Zmyślin Dolny 12, 00-000 Zmyślin', 'tak', 'Zamontowane',
-    '18 gru 2026', '1', '96,00', '4440,00', '1021,20', '5461,20',
+    '18 gru 2026', '1', '96', '4440,00', '1021,20', '5461,20',
   ]);
-  assert.deepEqual([rows[2][5], rows[2][6], rows[2][9]], ['nie', 'Gotowe', '20,80']);
+  assert.deepEqual([rows[2][5], rows[2][6], rows[2][9]], ['nie', 'Gotowe', '20,8']);
 });
 
-test('what customers wrote stays one harmless cell', () => {
-  const cellFor = (subject) => ordersCsv([{ ...sample, enquiry: { subject } }]).split('\r\n').slice(1, -1).join('\r\n').split(`${sample.number};`)[1];
-  assert.ok(cellFor('Plandeka; druga').startsWith('"Plandeka; druga";'));
-  assert.ok(cellFor('Na "już"').startsWith('"Na ""już""";'));
-  assert.ok(cellFor('dwie\nlinie').startsWith('"dwie\nlinie";'));
-  for (const formula of ['=1+1', '+48 000', '-5', '@SUM(A1)', '\t=1']) assert.ok(cellFor(formula).startsWith(`'${formula};`), formula);
-  assert.ok(cellFor('=HYPERLINK("a";"b")').startsWith('"\'=HYPERLINK(""a"";""b"")";'));
-});
+const WRITTEN_BY_CUSTOMERS = {
+  subject: (text) => ({ enquiry: { subject: text } }),
+  name: (text) => ({ customer: { name: text, person: '' } }),
+  person: (text) => ({ customer: { name: 'Firma', person: text } }),
+  address: (text) => ({ address: text }),
+};
+const LIKE_FORMULAS_AND_NUMBERS = ['=1+1', '+48 000', '-5', '@SUM(A1)', '\t=1', '0012', '1/2', '12.01.2027', '1E5', '12-13'];
+const CELLS = new Map([
+  ['Plandeka; druga', '"Plandeka; druga"'],
+  ['Na "już"', '"Na ""już"""'],
+  ['dwie\nlinie', '"dwie\nlinie"'],
+  ['=HYPERLINK("a";"b")', '"\'=HYPERLINK(""a"";""b"")"'],
+  ['4 plandeki', '4 plandeki'],
+  ...LIKE_FORMULAS_AND_NUMBERS.map((text) => [text, `'${text}`]),
+]);
+
+for (const [field, change] of Object.entries(WRITTEN_BY_CUSTOMERS)) {
+  test(`what customers wrote as the ${field} stays one harmless cell`, () => {
+    for (const [text, cell] of CELLS) assert.ok(ordersCsv([{ ...sample, ...change(text) }]).includes(`;${cell};`), text);
+  });
+}
 
 test('a day is written the way a Polish Excel reads it, in every month', () => {
   const months = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];

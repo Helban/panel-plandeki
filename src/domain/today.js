@@ -18,18 +18,16 @@ export const weekOf = (now) => {
 const numbersOf = (records) => records.map(({ number }) => number);
 
 /**
- * What the owner looks at in the morning. Only what belongs to each list is given, never a count beside it:
- * the page counts the list it shows, so the two cannot differ.
+ * What the owner looks at in the morning. Only what belongs to each list is given, never a count or a
+ * sum beside it: the page counts what it shows, so the two cannot differ.
  */
 export const todayView = ({ enquiries, quotes, orders }, now) => {
   const week = weekOf(now);
-  const accepted = quotes.filter(({ status, answeredAt }) => status === 'accepted' && answeredAt >= now - RECENT_DAYS * DAY_MS);
   return {
     unanswered: enquiries.filter(({ quote }) => !ANSWERED.includes(quote?.status)).map(({ id }) => id),
     toApprove: numbersOf(quotes.filter(({ status }) => status === 'waiting')),
     thisWeek: numbersOf(orders.filter(({ day }) => day >= week.from && day <= week.to)),
     late: numbersOf(orders.filter(({ isLate }) => isLate)),
-    accepted: numbersOf(accepted),
-    acceptedNet: accepted.reduce((sum, { total }) => sum + total.net, 0),
+    accepted: numbersOf(quotes.filter(({ status, answeredAt }) => status === 'accepted' && answeredAt >= now - RECENT_DAYS * DAY_MS)),
   };
 };

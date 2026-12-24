@@ -25,9 +25,10 @@ export default {
       toApprove: 'Oferty do zatwierdzenia',
       thisWeek: 'Zlecenia z terminem w tym tygodniu',
       late: 'Zlecenia po terminie',
-      accepted: 'Oferty przyjęte w ostatnich 30 dniach, netto',
+      accepted: 'Wartość ofert przyjętych w ostatnich 30 dniach, netto',
     },
-    empty: 'Nic tu teraz nie czeka.',
+    titles: { accepted: 'Oferty przyjęte w ostatnich 30 dniach' },
+    empty: 'Ta lista jest teraz pusta.',
     total: 'Razem netto',
   },
   customerCard: {
@@ -45,7 +46,7 @@ export default {
     notGiven: 'nie podano',
   },
   exportOrders: 'Pobierz zlecenia do Excela (CSV)',
-  ordersExported: (count) => `Pobrano plik, liczba zleceń: ${count}`,
+  ordersExported: (count) => `Przygotowano plik, liczba zleceń: ${count}`,
   csv: {
     fileName: (day) => `zlecenia-${day}.csv`,
     columns: ['Numer', 'Temat', 'Klient', 'Osoba', 'Adres', 'Montaż', 'Etap', 'Termin', 'Sztuk', 'Metry kwadratowe', 'Netto zł', 'VAT zł', 'Brutto zł'],

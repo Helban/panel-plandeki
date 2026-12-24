@@ -27,14 +27,14 @@ test('the numbers follow what happens to a quote', async () => {
   const before = await today();
   const { number } = enquiryIn(await visitor.prepare('ogrodek'), 'ogrodek').quote;
   assert.ok((await today()).unanswered.includes('ogrodek'), 'a draft is no answer yet');
-  const { linkSecret, total } = quoteIn(await visitor.sendQuote(number), number);
+  const { linkSecret } = quoteIn(await visitor.sendQuote(number), number);
   const sent = await today();
   assert.ok(!sent.unanswered.includes('ogrodek'));
   assert.equal(sent.unanswered.length, before.unanswered.length - 1);
-  assert.equal(sent.acceptedNet, before.acceptedNet);
+  assert.deepEqual(sent.accepted, before.accepted);
   await openLink(server, { copyId: visitor.shownCopy, secret: linkSecret }).accept();
   const accepted = await today();
-  assert.deepEqual([accepted.accepted.length, accepted.acceptedNet], [before.accepted.length + 1, before.acceptedNet + total.net]);
+  assert.deepEqual(accepted.accepted, [...before.accepted, number]);
 });
 
 test('an order moved to its last stage is no longer late', async () => {
@@ -50,7 +50,7 @@ test('the card of a customer tells about all their enquiries, the latest first',
   await visitor.read('wiata');
   const card = cardOf(await visitor.open(), 'siedem-sekow');
   assert.deepEqual([card.name, card.phone, card.taxId], ['Skład Drewna Siedem Sęków', '000 000 001', '0000000001']);
-  assert.deepEqual([...new Set(card.history.map(({ enquiry }) => enquiry.id))], ['wiata', 'brama-hali']);
+  assert.deepEqual([...new Set(card.history.map(({ enquiryId }) => enquiryId))], ['wiata', 'brama-hali']);
   assert.deepEqual([card.history[0].kind, card.history.at(-1).kind], ['enquiryRead', 'enquiryReceived']);
   const times = card.history.map(({ at }) => at);
   assert.deepEqual(times, times.toSorted((a, b) => b - a));

@@ -14,12 +14,12 @@ test('the week runs from Monday to Sunday, by the calendar in Poland', () => {
   assert.deepEqual(weekOf(Date.parse('2027-03-28T12:00Z')), { from: '2027-03-22', to: '2027-03-28' });
 });
 
-const quote = (number, status, change) => ({ number, status, answeredAt: null, total: { net: number * 100 }, ...change });
+const quote = (number, status, change) => ({ number, status, answeredAt: null, ...change });
 const order = (number, day, isLate = false) => ({ number, day, isLate });
 
 test('every list takes in exactly what its name says', () => {
   const statuses = [null, 'draft', 'waiting', 'withdrawn', 'sent', 'accepted', 'rejected'];
-  const { unanswered, toApprove, thisWeek, late, accepted, acceptedNet } = todayView({
+  const { unanswered, toApprove, thisWeek, late, accepted } = todayView({
     enquiries: statuses.map((status) => ({ id: String(status), quote: status && { status } })),
     quotes: [
       quote(1, 'waiting'),
@@ -33,17 +33,15 @@ test('every list takes in exactly what its name says', () => {
   }, NOW);
   assert.deepEqual(unanswered, ['null', 'draft', 'waiting', 'withdrawn']);
   assert.deepEqual([toApprove, thisWeek, late], [[1], [2, 3], [1, 2]]);
-  assert.deepEqual([accepted, acceptedNet], [[3, 5], 800]);
+  assert.deepEqual(accepted, [3, 5]);
 });
 
 test('the sample data gives the owner something to look at, whatever day it is', () => {
   const HALF_DAYS_IN_TWO_YEARS = 4 * 365;
   for (let shift = 0; shift < HALF_DAYS_IN_TWO_YEARS; shift++) {
     const now = NOW + shift * (DAY_MS / 2);
-    const { today, quotes } = samplePanel(now, 'owner');
+    const { today } = samplePanel(now, 'owner');
     assert.deepEqual([today.unanswered.length, today.toApprove, today.late.length], [5, [45], 1], new Date(now).toISOString());
-    const inList = quotes.filter(({ number }) => today.accepted.includes(number));
-    assert.equal(today.acceptedNet, inList.reduce((sum, { total }) => sum + total.net, 0));
     assert.equal(today.accepted.length, 4, new Date(now).toISOString());
   }
 });

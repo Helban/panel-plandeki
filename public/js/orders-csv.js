@@ -9,19 +9,21 @@ const LINE_END = '\r\n';
 const UTF8_MARK = '\ufeff';
 const NEEDS_QUOTES = /[";\r\n]/;
 const STARTS_A_FORMULA = /^[=+\-@\t\r]/;
+// "1/2" would turn into a date and "0012" into 12.
+const LOOKS_LIKE_A_NUMBER = /^\d[\d\s.,:/e-]*$/i;
 const GROSZE_IN_ZLOTY = 100;
 // Excel takes "18 gru 2026" for a date and shows it whole. One in digits only does not fit a new column: ########.
 const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
-const decimal = (number, digits) => number.toFixed(digits).replace('.', ',');
+const amount = (grosze) => (grosze / GROSZE_IN_ZLOTY).toFixed(2).replace('.', ',');
 
-const amount = (grosze) => decimal(grosze / GROSZE_IN_ZLOTY, 2);
+const squareMetres = (area) => String(Number(area.toFixed(6))).replace('.', ',');
 
 const calendarDay = (day) => (day ? dayFormat.format(new Date(`${day}T12:00`)) : '');
 
-/** Customers write their own names and subjects: nothing they wrote may start working as a formula. */
+/** Customers write their own names and subjects: nothing they wrote may turn into a formula or a number. */
 const words = (text) => {
-  const harmless = STARTS_A_FORMULA.test(text) ? `'${text}` : text;
+  const harmless = STARTS_A_FORMULA.test(text) || LOOKS_LIKE_A_NUMBER.test(text) ? `'${text}` : text;
   return NEEDS_QUOTES.test(harmless) ? `"${harmless.replaceAll('"', '""')}"` : harmless;
 };
 
@@ -35,7 +37,7 @@ const cellsOf = (order) => [
   stageName(order.stage, order),
   calendarDay(order.day),
   piecesOf(order),
-  decimal(orderedArea(order), 2),
+  squareMetres(orderedArea(order)),
   amount(order.total.net),
   amount(order.total.vat),
   amount(order.total.gross),

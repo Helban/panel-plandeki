@@ -6,7 +6,7 @@ import texts from './texts/pl.js';
 const listEntry = (enquiry, isOpen) => {
   const link = element(
     'a',
-    { className: 'list-entry', href: addressOf.enquiry(enquiry.id) },
+    { id: `entry-${enquiry.id}`, className: 'list-entry', href: addressOf.enquiry(enquiry.id) },
     element('span', { className: 'subject' }, enquiry.subject),
     enquiry.customer.name || texts.unnamedCustomer,
     enquiryStatus(enquiry),

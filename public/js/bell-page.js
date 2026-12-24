@@ -22,7 +22,7 @@ const placeOf = ({ enquiry, quoteNumber, orderNumber }) => {
 const newsItem = (news, { orders, isNew }) => {
   const order = orders.find(({ number }) => number === news.orderNumber);
   const mark = isNew ? [element('span', { className: 'status is-new' }, texts.unread)] : [];
-  const row = historyRowOf(news, { href: placeOf(news), order }, ...mark);
+  const row = historyRowOf(news, { href: placeOf(news), subject: news.enquiry.subject, order }, ...mark);
   row.classList.toggle('is-new', isNew);
   return row;
 };

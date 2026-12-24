@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
+import { modelReply, readingOf, tarpaulin } from '../worker/stand-ins.js';
 import { focusedId, openPanelBeforeEach, tabTo } from './panel.js';
 
 const panel = openPanelBeforeEach();
@@ -51,7 +52,7 @@ test('the late order is reached from its number with the keyboard', async () => 
   await page.click('#section-today');
   await page.click('#today-late');
   await page.waitForSelector('.empty-stage');
-  assert.match(await page.innerText('#page'), /Nic tu teraz nie czeka/);
+  assert.match(await page.innerText('#page'), /Ta lista jest teraz pusta/);
 });
 
 test('the office has no "Dziś", not even by its address', async () => {
@@ -101,3 +102,43 @@ for (const width of [320, 390, 834]) {
     }
   });
 }
+
+test('coming back to a tab left open keeps the keyboard on the link it was on', async () => {
+  await page.click('#role-owner');
+  await page.waitForSelector('#section-today');
+  const places = [
+    ['#dzis/przyjete', 'record-quote-42'], ['#klient/siedem-sekow', 'record-order-43'], ['#zapytanie/ogrodek', 'customer-of-page'], ['#zlecenia', 'customer-of-43'],
+  ];
+  for (const [address, id] of places) {
+    await page.goto(`${panel.address}/${address}`);
+    await page.locator(`#${id}`).focus();
+    const link = await page.$(`#${id}`);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForFunction((old) => !old.isConnected, link);
+    assert.equal(await focusedId(page), id, address);
+  }
+});
+
+test('long words of a customer fit the lists of the day and the card on a narrow phone', async () => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const word = 'Bezspacji'.repeat(8);
+  await page.route('https://challenges.cloudflare.com/**', (route) => route.fulfill({
+    contentType: 'text/javascript',
+    body: "window.turnstile = { render: (area, { callback }) => { setTimeout(() => callback('human')); return 'widget'; }, remove() {} };",
+  }));
+  panel.standIns.replies.anthropic = () => modelReply(readingOf([{ ...tarpaulin, name: word }], {
+    subject: word, address: word, customer: { company: word, person: word, email: '', phone: word, taxId: '' },
+  }));
+  await page.goto(`${panel.address}/#nowe-zapytanie`);
+  await page.fill('#message-text', '12 sztuk 4 x 3 m');
+  await page.click('#read-message');
+  await page.click('#nowe-1-1-remove');
+  await page.waitForSelector('.enquiry-line', { state: 'detached' });
+  await page.click('#role-owner');
+  await page.waitForSelector('#section-today');
+  for (const [address, sign] of [['#dzis/bez-odpowiedzi', '.whose'], ['#klient/klient-1', '.told']]) {
+    await page.goto(`${panel.address}/${address}`);
+    await page.locator(sign, { hasText: word }).first().waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), address);
+  }
+});
