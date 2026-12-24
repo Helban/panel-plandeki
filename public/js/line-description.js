@@ -18,6 +18,12 @@ const priceExplanation = (line) => {
   return `${material}, ${texts.installationPrice({ quantity: line.quantity, price: perPiece })}`;
 };
 
+/** Whoever sees no price has to be told about the installation in words. */
+const installationOf = ({ isInstalled }) => {
+  if (isInstalled === undefined) return '';
+  return isInstalled ? texts.installationAnswers.yes : texts.installationAnswers.no;
+};
+
 const paragraph = (text, className = '') => (text ? [element('p', { className }, text)] : []);
 
 const eyeletsOf = ({ eyeletSpacingMm, eyeletsStated }, unknownEyelets) => {
@@ -42,6 +48,7 @@ export const lineDescription = (line, { unknownEyelets, source }) => {
       ...paragraph(details.filter(Boolean).join(', ')),
       ...(source ? [element('blockquote', { className: 'soft' }, `„${source}”`)] : []),
       ...paragraph(priceExplanation(line), 'soft'),
+      ...paragraph(installationOf(line)),
     ),
   );
 };

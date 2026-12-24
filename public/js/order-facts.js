@@ -1,6 +1,6 @@
 import { actionButton } from './action.js';
 import { element } from './dom.js';
-import { formatCalendarDay, today } from './format.js';
+import { formatCalendarDay } from './format.js';
 import texts from './texts/pl.js';
 
 export const STAGES = ['toSew', 'inSewing', 'ready', 'done'];
@@ -9,11 +9,9 @@ export const STAGES = ['toSew', 'inSewing', 'ready', 'done'];
 export const stageName = (stage, { hasInstallation }) =>
   (stage === 'done' && !hasInstallation ? texts.collected : texts.stages[stage]);
 
-export const isLate = ({ day, stage }) => day !== '' && stage !== 'done' && day < today();
-
 export const dayText = (order) => {
   if (!order.day) return texts.noDay;
-  return isLate(order) ? texts.lateDay(formatCalendarDay(order.day)) : formatCalendarDay(order.day);
+  return order.isLate ? texts.lateDay(formatCalendarDay(order.day)) : formatCalendarDay(order.day);
 };
 
 /** One button for every other stage: no list to scroll through, and one press is enough. */
@@ -24,6 +22,7 @@ export const moveButtons = (order, onMove) =>
       const name = stageName(stage, order);
       const button = actionButton({ id: `move-${order.number}-${stage}`, label: name }, () => onMove(order.number, stage));
       button.setAttribute('aria-label', texts.moveTo(name));
+      if (STAGES.indexOf(stage) === STAGES.indexOf(order.stage) + 1) button.classList.add('is-next');
       return button;
     });
 

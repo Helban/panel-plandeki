@@ -15,7 +15,7 @@ export const moveOrder = (sql, number, stage) => {
   const order = orderNumbered(sql, number);
   if (order.stage === stage) return false;
   sql.exec('UPDATE orders SET stage = ? WHERE quote_number = ?', stage, number);
-  recordEvent(sql, order.enquiry_id, { actor: 'office', kind: 'stageMoved', from: order.stage, to: stage });
+  recordEvent(sql, order.enquiry_id, { kind: 'stageMoved', from: order.stage, to: stage });
   return true;
 };
 
@@ -24,6 +24,6 @@ export const setOrderDay = (sql, number, day) => {
   const order = orderNumbered(sql, number);
   if (order.day === day) return false;
   sql.exec('UPDATE orders SET day = ? WHERE quote_number = ?', day, number);
-  recordEvent(sql, order.enquiry_id, { actor: 'office', kind: 'daySet', from: order.day, to: day });
+  recordEvent(sql, order.enquiry_id, { kind: 'daySet', from: order.day, to: day });
   return true;
 };

@@ -58,6 +58,8 @@ const newVisitor = () => {
     prepareQuote: () => send('/api/enquiries/wiata/quote', { method: 'POST' }),
     sendQuote: (number) => send(`/api/quotes/${number}/send`, { method: 'POST' }),
     move: (number, stage) => send(`/api/orders/${number}/stage`, { method: 'POST', body: JSON.stringify({ stage }) }),
+    as: (role) => send('/api/role', { method: 'POST', body: JSON.stringify({ role }) }),
+    approve: (number) => send(`/api/quotes/${number}/approve`, { method: 'POST' }),
     openLink: (link) => send('/api/customer-quote', { headers: { Authorization: `Bearer ${link}` } }),
     submit: (submission) => send('/api/enquiries', { method: 'POST', body: JSON.stringify(submission) }),
     accept: (link) => send('/api/customer-quote/accept', { method: 'POST', headers: { Authorization: `Bearer ${link}` } }),
@@ -101,6 +103,22 @@ assert.deepEqual([order.stage, order.history.at(-1).kind], ['done', 'stageMoved'
 assert.ok(order.history.some(({ kind, from, to }) => kind === 'lineCorrected' && from === null && to === 3000));
 assert.equal((await stranger.move(number, 'ready')).status, 422);
 console.log('the order moves for its owner only, and the history tells the whole way: ok');
+
+const WAITING_SAMPLE = 45;
+const clerk = newVisitor();
+assert.deepEqual(await clerk.approve(WAITING_SAMPLE), { status: 403, panel: { error: 'notYourRole' } });
+assert.deepEqual(await clerk.sendQuote(WAITING_SAMPLE), { status: 422, panel: { error: 'needsApproval' } });
+await clerk.as('owner');
+assert.equal((await clerk.approve(WAITING_SAMPLE)).panel.quotes.at(-1).status, 'draft');
+console.log('a big quote waits for the owner, and only she can let it out: ok');
+
+const PRICES = /price|net"|vat|gross|total|quotes"|enquiries"/i;
+assert.match(JSON.stringify((await clerk.open()).panel), PRICES);
+const { panel: crewPanel } = await clerk.as('crew');
+assert.doesNotMatch(JSON.stringify(crewPanel), PRICES);
+assert.equal(crewPanel.orders.length, 4);
+assert.equal((await clerk.prepareQuote()).status, 403);
+console.log('the crew gets the orders without a price: ok');
 
 const TWELVE = gateEnquiry(await stranger.open()).body.replace('6 sztuk', '12 sztuk');
 const intruder = newVisitor();

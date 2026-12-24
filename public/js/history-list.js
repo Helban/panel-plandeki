@@ -24,7 +24,8 @@ const dayChange = ({ from, to }) => {
   return from ? texts.history.dayMoved(formatCalendarDay(from), formatCalendarDay(to)) : texts.history.daySet(formatCalendarDay(to));
 };
 
-const sentence = (event, order) => {
+/** `order` tells whether the last stage is an installation; without one nothing has been moved yet. */
+export const eventSentence = (event, order) => {
   if (event.kind === 'lineCorrected') return correction(event);
   if (['lineAdded', 'lineRemoved', 'lineMatched'].includes(event.kind)) return texts.history[event.kind](event.linePosition, event.to);
   if (event.kind === 'daySet') return dayChange(event);
@@ -41,6 +42,6 @@ export const historyList = (order) =>
       {},
       element('time', { className: 'soft', dateTime: new Date(event.at).toISOString() }, formatMoment(event.at)),
       element('span', { className: 'actor' }, texts.actors[event.actor]),
-      element('span', {}, sentence(event, order)),
+      element('span', {}, eventSentence(event, order)),
     )),
   );

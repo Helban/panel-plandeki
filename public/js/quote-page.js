@@ -36,6 +36,11 @@ const linkField = (address) => {
   );
 };
 
+const APPROVED = 'approved';
+
+/** A draft the owner has agreed to is still a draft, but the office has to see that it may go out. */
+const stateText = ({ status, approvedAt }) => texts.quoteState[status === 'draft' && approvedAt ? APPROVED : status];
+
 const moment = ({ status, createdAt, sentAt, answeredAt }) => {
   if (status === 'sent') return texts.sentOn(formatMoment(sentAt));
   if (answeredAt) return texts.answeredOn(formatMoment(answeredAt));
@@ -43,29 +48,39 @@ const moment = ({ status, createdAt, sentAt, answeredAt }) => {
 };
 
 /** Only a quote without an answer can be taken back. */
-const takeBack = ({ number, status }, onWithdraw) => {
-  const label = { draft: texts.backToCorrections, sent: texts.withdrawQuote }[status];
+const takeBack = ({ number, status }, role, onWithdraw) => {
+  const label = {
+    draft: texts.backToCorrections,
+    waiting: role === 'owner' ? texts.returnQuote : texts.backToCorrections,
+    sent: texts.withdrawQuote,
+  }[status];
   return label ? [actionButton({ id: 'withdraw-quote', label }, () => onWithdraw(number))] : [];
 };
 
-const page = (quote, address, { onWithdraw }) => [
+const page = (quote, { role, address }, { onWithdraw }) => [
   element('a', { className: 'back-link', href: addressOf.enquiry(quote.enquiry.id) }, texts.backToEnquiry(quote.enquiry.subject)),
   element('h1', { id: 'page-title', tabIndex: -1 }, texts.quoteTitle(quote.number)),
   element('p', { className: 'soft' }, [quote.customer.name || texts.unnamedCustomer, quote.customer.person, moment(quote)].filter(Boolean).join(', ')),
   element(
     'div',
-    { className: 'quote-state' },
-    element('p', {}, quoteStatus(quote.status), texts.quoteState[quote.status]),
-    ...takeBack(quote, onWithdraw),
+    { id: 'quote-state', className: 'quote-state', tabIndex: -1 },
+    element('p', {}, quoteStatus(quote.status), stateText(quote)),
+    ...takeBack(quote, role, onWithdraw),
   ),
   ...(quote.status === 'sent' ? [linkField(new URL(address, location.href).href)] : []),
   element('h2', { id: 'lines', tabIndex: -1 }, texts.lines),
   lockedLines(quote.lines),
 ];
 
-const barActions = ({ number, status, linkSecret }, address, { onSend }) => {
+const approvalAction = (number, role, { onApprove, onSwitchRole }) =>
+  (role === 'owner'
+    ? actionButton({ id: 'approve-quote', label: texts.approveQuote, isPrimary: true }, () => onApprove(number))
+    : actionButton({ id: 'see-as-owner', label: texts.seeAsOwner, isPrimary: true }, () => onSwitchRole('owner')));
+
+const barActions = ({ number, status, linkSecret }, { role, address }, actions) => {
+  if (status === 'waiting') return [approvalAction(number, role, actions)];
   if (status === 'draft') {
-    return [actionButton({ id: 'send-quote', label: texts.sendQuote, isPrimary: true }, () => onSend(number))];
+    return [actionButton({ id: 'send-quote', label: texts.sendQuote, isPrimary: true }, () => actions.onSend(number))];
   }
   return [
     ...(linkSecret ? [actionLink({ href: address, label: texts.viewAsCustomer, isPrimary: status === 'sent' })] : []),
@@ -73,10 +88,10 @@ const barActions = ({ number, status, linkSecret }, address, { onSend }) => {
   ];
 };
 
-export const quoteScreen = (quote, copyId, actions) => {
-  const address = customerAddress(copyId, quote.linkSecret);
+export const quoteScreen = (quote, { copy, role }, actions) => {
+  const viewer = { role, address: customerAddress(copy, quote.linkSecret) };
   return {
-    page: page(quote, address, actions),
-    bar: { text: [sums(quote.total)], actions: barActions(quote, address, actions) },
+    page: page(quote, viewer, actions),
+    bar: { text: [sums(quote.total)], actions: barActions(quote, viewer, actions) },
   };
 };

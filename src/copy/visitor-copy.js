@@ -1,16 +1,20 @@
 import { DurableObject } from 'cloudflare:workers';
 import { customerView, panelView } from '../domain/panel-view.js';
+import { may } from '../domain/roles.js';
 import { sampleRecords } from '../domain/sample-data.js';
+import { markSeen } from './bell-changes.js';
 import { addLine, correctLine, matchLine, readEnquiry, removeLine } from './enquiry-changes.js';
 import { addEnquiry, hasAllOwnEnquiries } from './new-enquiries.js';
 import { moveOrder, setOrderDay } from './order-changes.js';
-import { answerQuote, numberBehindLink, prepareQuote, sendQuote, withdrawQuote } from './quote-changes.js';
+import { answerQuote, approveQuote, numberBehindLink, prepareQuote, sendQuote, withdrawQuote } from './quote-changes.js';
 import { insertAll, loadPanelRecords } from './records.js';
 import { Refusal } from './refusal.js';
+import { switchRole } from './role.js';
 import { COPY_VERSION, TABLES } from './schema.js';
 
 // With 50 copies a day one address then stays below the 100 000 rows the free plan lets the whole account write.
 const MAX_EVENTS = 350;
+const FIRST_ROLE = 'office';
 const ALARM_RETRY_MS = 60 * 60 * 1000;
 
 const digestOf = (secret) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
@@ -30,31 +34,27 @@ export class VisitorCopy extends DurableObject {
     const now = Date.now();
     const { sql } = this.ctx.storage;
     for (const table of TABLES) sql.exec(table);
-    sql.exec('INSERT INTO meta VALUES (?, ?, ?, ?, 0)', COPY_VERSION, digest, now, now);
+    sql.exec('INSERT INTO meta VALUES (?, ?, ?, ?, 0, ?, 0)', COPY_VERSION, digest, now, now, FIRST_ROLE);
     insertAll(sql, sampleRecords(now));
     await this.#scheduleRemoval(now);
   }
 
   async read(secret) {
-    const digest = await digestOf(secret);
-    if (!this.#opensWith(digest)) return refused('no-copy');
-    if (this.#isOutdated()) return this.#expire();
-    return this.#panel();
+    return await this.#refusal(secret, 'look') ?? this.#panel();
   }
 
   readEnquiry(secret, enquiryId) {
-    return this.#change(secret, (sql) => readEnquiry(sql, enquiryId));
+    return this.#change(secret, 'workOnEnquiries', (sql) => readEnquiry(sql, enquiryId));
   }
 
   addEnquiry(secret, submission) {
-    return this.#change(secret, (sql) => addEnquiry(sql, submission));
+    return this.#change(secret, 'workOnEnquiries', (sql) => addEnquiry(sql, submission));
   }
 
   /** Takes one of the live readings a copy may have. Starting over gives a new copy, but not a new day. */
   async reserveReading(secret, limit) {
-    const digest = await digestOf(secret);
-    if (!this.#opensWith(digest)) return refused('no-copy');
-    if (this.#isOutdated()) return this.#expire();
+    const refusal = await this.#refusal(secret, 'workOnEnquiries');
+    if (refusal) return refusal;
     const { sql } = this.ctx.storage;
     if (hasAllOwnEnquiries(sql)) return refused('tooManyEnquiries');
     const isReserved = this.#meta().live_readings < limit;
@@ -69,39 +69,52 @@ export class VisitorCopy extends DurableObject {
   }
 
   addLine(secret, enquiryId) {
-    return this.#change(secret, (sql) => addLine(sql, enquiryId));
+    return this.#change(secret, 'workOnEnquiries', (sql) => addLine(sql, enquiryId));
   }
 
   removeLine(secret, lineId) {
-    return this.#change(secret, (sql) => removeLine(sql, lineId));
+    return this.#change(secret, 'workOnEnquiries', (sql) => removeLine(sql, lineId));
   }
 
   matchLine(secret, lineId, code) {
-    return this.#change(secret, (sql) => matchLine(sql, lineId, code));
+    return this.#change(secret, 'workOnEnquiries', (sql) => matchLine(sql, lineId, code));
   }
 
   correctLine(secret, lineId, correction) {
-    return this.#change(secret, (sql) => correctLine(sql, lineId, correction));
+    return this.#change(secret, 'workOnEnquiries', (sql) => correctLine(sql, lineId, correction));
   }
 
   prepareQuote(secret, enquiryId) {
-    return this.#change(secret, (sql) => prepareQuote(sql, enquiryId));
+    return this.#change(secret, 'workOnQuotes', (sql) => prepareQuote(sql, enquiryId));
+  }
+
+  approveQuote(secret, number) {
+    return this.#change(secret, 'approveQuotes', (sql) => approveQuote(sql, number));
   }
 
   sendQuote(secret, number, linkSecret) {
-    return this.#change(secret, (sql) => sendQuote(sql, number, linkSecret));
+    return this.#change(secret, 'workOnQuotes', (sql) => sendQuote(sql, number, linkSecret));
   }
 
   withdrawQuote(secret, number) {
-    return this.#change(secret, (sql) => withdrawQuote(sql, number));
+    return this.#change(secret, 'workOnQuotes', (sql) => withdrawQuote(sql, number));
   }
 
   moveOrder(secret, number, stage) {
-    return this.#change(secret, (sql) => moveOrder(sql, number, stage));
+    return this.#change(secret, 'moveOrders', (sql) => moveOrder(sql, number, stage));
   }
 
   setOrderDay(secret, number, day) {
-    return this.#change(secret, (sql) => setOrderDay(sql, number, day));
+    return this.#change(secret, 'planOrders', (sql) => setOrderDay(sql, number, day));
+  }
+
+  switchRole(secret, role) {
+    return this.#change(secret, 'switchRole', (sql) => switchRole(sql, role));
+  }
+
+  /** Works in a worn out copy too: looking at the news must not end in a refusal. */
+  async markSeen(secret, upTo) {
+    return await this.#refusal(secret, 'look') ?? await this.#apply((sql) => markSeen(sql, upTo)) ?? this.#panel();
   }
 
   /** What the customer's link opens: one quote, and nothing else of the panel. */
@@ -140,10 +153,17 @@ export class VisitorCopy extends DurableObject {
     }
   }
 
-  async #change(secret, change) {
+  /** Why this secret may not do this now, or null when it may. The page hides what a role cannot do, but this decides. */
+  async #refusal(secret, action) {
     const digest = await digestOf(secret);
     if (!this.#opensWith(digest)) return refused('no-copy');
     if (this.#isOutdated()) return this.#expire();
+    return may(this.#meta().role, action) ? null : refused('notYourRole');
+  }
+
+  async #change(secret, action, change) {
+    const refusal = await this.#refusal(secret, action);
+    if (refusal) return refusal;
     if (this.#isWornOut()) return refused('tooManyChanges');
     return await this.#apply(change) ?? this.#panel();
   }
@@ -181,7 +201,8 @@ export class VisitorCopy extends DurableObject {
   }
 
   #panel() {
-    return { ok: true, panel: panelView(loadPanelRecords(this.ctx.storage.sql)) };
+    const { role } = this.#meta();
+    return { ok: true, panel: panelView(loadPanelRecords(this.ctx.storage.sql), { role, now: Date.now() }) };
   }
 
   #hasTables() {
@@ -203,9 +224,13 @@ export class VisitorCopy extends DurableObject {
     return version !== COPY_VERSION || Date.now() >= updatedAt + this.#lifetimeMs();
   }
 
-  /** Every change leaves an event. Nobody trying the demo out makes this many, a script writing without end would. */
+  /**
+   * Every change leaves an event, and a change of the role is counted. Nobody trying the demo out makes this
+   * many, a script writing without end would.
+   */
   #isWornOut() {
-    return this.ctx.storage.sql.exec('SELECT MAX(id) AS last FROM events').one().last >= MAX_EVENTS;
+    const { last } = this.ctx.storage.sql.exec('SELECT MAX(id) AS last FROM events').one();
+    return last + this.#meta().role_switches >= MAX_EVENTS;
   }
 
   async #expire() {

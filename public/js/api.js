@@ -43,6 +43,8 @@ export const correctLine = (lineId, field, value) => post(`/api/lines/${encodeUR
 
 export const prepareQuote = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/quote`);
 
+export const approveQuote = (number) => post(`/api/quotes/${number}/approve`);
+
 export const sendQuote = (number) => post(`/api/quotes/${number}/send`);
 
 export const withdrawQuote = (number) => post(`/api/quotes/${number}/withdraw`);
@@ -50,5 +52,9 @@ export const withdrawQuote = (number) => post(`/api/quotes/${number}/withdraw`);
 export const moveOrder = (number, stage) => post(`/api/orders/${number}/stage`, { stage });
 
 export const setOrderDay = (number, day) => post(`/api/orders/${number}/day`, { day });
+
+export const switchRole = (role) => post('/api/role', { role });
+
+export const markSeen = (upTo) => post('/api/bell', { upTo });
 
 export const startOver = () => post('/api/start-over');

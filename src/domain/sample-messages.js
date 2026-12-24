@@ -14,5 +14,7 @@ export const SAMPLE_MESSAGES = {
   burty: 'Zamawiam 1 plandekę 8 m na 2,6 m, czerwona, oczka co 40 cm. Odbierze kierowca.',
   'brama-hali': 'Dzień dobry, do hali potrzebne są 3 zasłony 4 x 4 m, niebieskie, oczka co 50 cm. Montaż po Waszej '
     + 'stronie.',
+  rampa: 'Dzień dobry, chcemy osłonić rampę załadunkową. Potrzebne 5 plandek 6 x 4 m, granatowe, oczka co 50 cm. '
+    + 'Prosimy z montażem.',
   taras: 'Hej, tym razem taras: 2 sztuki 5 x 2,5 m, beżowe, oczka co 50 cm. Prosimy z montażem.',
 };

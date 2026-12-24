@@ -1,3 +1,8 @@
+const APPROVAL_LIMIT_NET = 500_000;
+
+/** Only above the limit: a quote for exactly 5 000 zł goes out without asking the owner. */
+export const needsApproval = ({ net }) => net > APPROVAL_LIMIT_NET;
+
 const quoteLine = (line, number) => ({
   quote_number: number,
   position: line.position,
@@ -17,14 +22,15 @@ const quoteLine = (line, number) => ({
  * A quote is a copy of the priced lines: a later change of the catalogue or of the enquiry must not
  * reach a quote the customer has already seen.
  */
-export const quoteRecords = (enquiry, { number, createdAt }) => ({
+export const quoteRecords = (enquiry, { number, createdAt, status = 'draft', approvedAt = null }) => ({
   quotes: [{
     number,
     enquiry_id: enquiry.id,
-    status: 'draft',
+    status,
     link_secret: null,
     ...enquiry.total,
     created_at: createdAt,
+    approved_at: approvedAt,
     sent_at: null,
     answered_at: null,
   }],

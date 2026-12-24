@@ -7,6 +7,7 @@ export const addressOf = {
   quote: (number) => `#oferta/${number}`,
   orderList: '#zlecenia',
   order: (number) => `#zlecenie/${number}`,
+  bell: '#powiadomienia',
 };
 
 const PLACES = [
@@ -16,6 +17,7 @@ const PLACES = [
   { screen: 'quote', pattern: /^#oferta\/(.*)$/ },
   { screen: 'orderList', pattern: /^#zlecenia\/?$/ },
   { screen: 'order', pattern: /^#zlecenie\/(.*)$/ },
+  { screen: 'bell', pattern: /^#powiadomienia\/?$/ },
 ];
 
 export const placeAt = (hash) => {
@@ -26,8 +28,17 @@ export const placeAt = (hash) => {
   return { screen: 'enquiry' };
 };
 
-/** The two ways into the demo: `?start=zapytanie` and `?start=zlecenia`. Returns null for any other. */
-export const startAddress = (search, enquiries) => {
-  const unread = enquiries.find(({ status }) => status === 'new') ?? enquiries[0];
-  return { zapytanie: addressOf.enquiry(unread.id), zlecenia: addressOf.orderList }[new URLSearchParams(search).get('start')] ?? null;
+const STARTS = {
+  zapytanie: (enquiries) => addressOf.enquiry((enquiries.find(({ status }) => status === 'new') ?? enquiries[0]).id),
+  zlecenia: () => addressOf.orderList,
 };
+
+const startIn = (search) => {
+  const start = new URLSearchParams(search).get('start');
+  return Object.hasOwn(STARTS, start ?? '') ? STARTS[start] : null;
+};
+
+export const asksForStart = (search) => startIn(search) !== null;
+
+/** The two ways into the demo: `?start=zapytanie` and `?start=zlecenia`. Returns null for any other. */
+export const startAddress = (search, enquiries) => startIn(search)?.(enquiries) ?? null;

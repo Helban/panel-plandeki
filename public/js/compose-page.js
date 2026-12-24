@@ -74,6 +74,7 @@ const formFor = (original, onCompose) => {
   const field = messageField(original);
   const read = element('button', { type: 'submit', id: 'read-message', className: 'primary' }, texts.readEnquiry);
   const byHand = element('button', { type: 'button', id: 'type-by-hand' }, compose.byHand);
+  const roleNote = element('p', { id: 'compose-role' }, compose.officeOnly);
   const progress = element('p', { className: 'soft', role: 'status' });
   const checkArea = element('div', { className: 'human-check' });
   const problem = element('p', { className: 'field-error', id: 'message-problem' });
@@ -84,6 +85,7 @@ const formFor = (original, onCompose) => {
     field,
     counter(field),
     element('p', { id: 'message-privacy' }, compose.privacy),
+    roleNote,
     problem,
     checkArea,
     element('div', { className: 'choices' }, read, byHand),
@@ -95,20 +97,22 @@ const formFor = (original, onCompose) => {
     send({ byHand: false });
   });
   byHand.addEventListener('click', () => send({ byHand: true }));
-  return [
+  const page = [
     element('a', { className: 'back-link', href: original ? addressOf.enquiry(original.id) : addressOf.enquiryList }, original ? texts.backToEnquiry(original.subject) : texts.allEnquiries),
     element('h1', { id: 'page-title', tabIndex: -1 }, words.title),
     element('p', { className: 'soft' }, words.hint(original?.body)),
     form,
   ];
+  return { page, roleNote };
 };
 
 /**
  * The form of a message to read. The same nodes come back at every redraw, so nothing typed is lost,
  * also after a look at another screen.
  */
-export const composeScreen = (original, { onCompose }) => {
+export const composeScreen = (original, role, { onCompose }) => {
   const key = original?.id ?? null;
-  if (draft?.key !== key) draft = { key, page: formFor(original, onCompose) };
+  if (draft?.key !== key) draft = { key, ...formFor(original, onCompose) };
+  draft.roleNote.hidden = role === 'office';
   return { page: draft.page, bar: { text: [], actions: [] } };
 };

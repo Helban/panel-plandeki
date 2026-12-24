@@ -37,7 +37,12 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     await press('wiata-2-heightMm-3000');
     await page.waitForSelector('#prepare-quote');
     await press('prepare-quote');
+    await page.waitForSelector('#see-as-owner');
+    await press('see-as-owner');
+    await page.waitForSelector('#approve-quote');
+    await press('approve-quote');
     await page.waitForSelector('#send-quote');
+    assert.ok(await isFocusInSight(page), 'after the approval');
     await press('send-quote');
     await page.waitForSelector('#accept-quote');
     await press('accept-quote');
@@ -52,15 +57,15 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => !/Bez terminu/.test(document.querySelector('#saved-day').textContent));
     for (const stage of ['inSewing', 'ready', 'done']) {
-      await press(`move-45-${stage}`);
+      await press(`move-46-${stage}`);
       await page.waitForSelector(`.facts .is-${stage}`);
       assert.equal(await focusedId(page), 'order-stage');
       assert.ok(await isFocusInSight(page), stage);
     }
     const history = await historyText();
-    assert.match(history, /Biuro Pozycja 1, liczba sztuk: odczytano 6, biuro poprawiło na 12/);
-    assert.match(history, /Biuro Pozycja 2, wysokość: było puste, biuro wpisało 3 m/);
-    assert.match(history, /Klient Przyjęto ofertę nr 45, powstało zlecenie .*Ustawiono termin.*było „Gotowe”, jest „Zamontowane”$/);
+    assert.match(history, /Biuro Pozycja 1, liczba sztuk: odczytano 6, poprawiono na 12/);
+    assert.match(history, /Biuro Pozycja 2, wysokość: było puste, wpisano 3 m/);
+    assert.match(history, /Klient Przyjęto ofertę nr 46, powstało zlecenie .*Ustawiono termin.*było „Gotowe”, jest „Zamontowane”$/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   });
 }

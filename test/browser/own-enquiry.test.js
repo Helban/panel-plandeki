@@ -250,6 +250,8 @@ for (const width of [320, 390, 834, 1280]) {
     await page.waitForSelector('#prepare-quote');
     await widthIsKept('enquiry');
     await page.click('#prepare-quote');
+    await page.click('#see-as-owner');
+    await page.click('#approve-quote');
     await page.waitForSelector('#send-quote');
     await widthIsKept('quote');
     await page.click('#send-quote');
@@ -262,5 +264,14 @@ for (const width of [320, 390, 834, 1280]) {
     await page.click('#section-orders');
     await page.waitForSelector('.stages');
     await widthIsKept('orders');
+    await page.click('#role-crew');
+    await page.waitForSelector('[data-role=crew] .stages');
+    await widthIsKept('orders of the crew');
+    await page.click('.order-row .subject');
+    await page.waitForSelector('.stage-choices');
+    await widthIsKept('order of the crew');
+    await page.click('#bell');
+    await page.waitForSelector('.history');
+    await widthIsKept('bell');
   });
 }

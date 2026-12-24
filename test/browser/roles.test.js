@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { focusedId, isFocusInSight, openPanelBeforeEach, tabTo } from './panel.js';
+
+const PHONE = { width: 390, height: 700 };
+const SAMPLE_ORDER = 44;
+const WAITING_SAMPLE = 45;
+
+const panel = openPanelBeforeEach();
+let page;
+beforeEach(() => { ({ page } = panel); });
+
+const open = async (hash, selector) => {
+  await page.goto(`${panel.address}/${hash}`);
+  await page.waitForSelector(selector);
+};
+
+const switchTo = async (role) => {
+  await page.click(`#role-${role}`);
+  await page.waitForSelector(`#role-${role}[aria-pressed=true]`);
+};
+
+test('the switch says that it stands in for signing in', async () => {
+  assert.match(await page.innerText('.role-area'), /zastępuje logowanie.*każdy loguje się na swoje konto/);
+  assert.deepEqual(await page.locator('#roles [aria-pressed=true]').allInnerTexts(), ['Biuro']);
+});
+
+test('on a phone the crew finishes an order with big buttons and sees no money anywhere', async () => {
+  await page.setViewportSize(PHONE);
+  await switchTo('crew');
+  await page.waitForSelector('.order-row');
+  assert.match(await page.innerText('#order-44'), /Rynek Zmyślony 4/);
+  await page.click(`#order-${SAMPLE_ORDER} .subject`);
+  for (const stage of ['inSewing', 'ready', 'done']) {
+    const next = page.locator('.stage-choices .is-next');
+    assert.equal(await next.getAttribute('id'), `move-${SAMPLE_ORDER}-${stage}`);
+    const { height, width } = await next.boundingBox();
+    assert.ok(height >= 56 && width >= PHONE.width * 0.8, `${width} x ${height}`);
+    await next.click();
+    await page.waitForSelector(`#order-stage .is-${stage}`);
+    assert.equal(await focusedId(page), 'order-stage');
+  }
+  assert.equal(await page.locator('.stage-choices .is-next').count(), 0);
+  assert.equal(await page.locator('.drawing').count(), 1);
+  const text = await page.innerText('body');
+  assert.match(text, /5 × 2,5\sm/);
+  assert.match(text, /Z montażem/);
+  assert.doesNotMatch(text, /zł|[Nn]etto|cen[ay]|undefined|NaN/);
+});
+
+test('the first screen of a phone shows the crew when, where and what to press', async () => {
+  await page.setViewportSize(PHONE);
+  await open(`#zlecenie/${SAMPLE_ORDER}`, '#order-day');
+  await switchTo('crew');
+  const { y, height } = await page.locator('.stage-choices .is-next').boundingBox();
+  assert.ok(y + height <= PHONE.height, String(y + height));
+});
+
+test('the crew stays among the orders whatever the address says, and the office comes back to where it was', async () => {
+  await open('#zapytanie/ogrodek', '#ogrodek-1-quantity');
+  await switchTo('crew');
+  await page.waitForSelector('.order-row');
+  assert.deepEqual(await page.locator('#sections a').allInnerTexts(), ['Zlecenia']);
+  assert.equal(await page.locator('#list a').count(), 0);
+  await switchTo('office');
+  await page.waitForSelector('#ogrodek-1-quantity');
+});
+
+test('the owner finds the waiting quote by the bell and approves it', async () => {
+  await switchTo('owner');
+  await page.waitForFunction(() => document.getElementById('bell-count').textContent === '1');
+  await page.click('#bell');
+  await page.waitForSelector('.history .is-new');
+  await page.waitForFunction(() => document.getElementById('bell-count').textContent === '');
+  assert.equal(await page.locator('.history li.is-new').count(), 1, 'still marked while the person is looking');
+  assert.match(await page.innerText('.history li.is-new'), /Biuro\s+Osłony rampy\s+Przygotowano ofertę nr\s45, czeka na zgodę właścicielki/);
+
+  await page.click('.history li.is-new a');
+  await page.click('#approve-quote');
+  await page.waitForSelector('#send-quote');
+  assert.equal(await focusedId(page), 'quote-state');
+  assert.match(await page.innerText('#quote-state'), /Właścicielka zgodziła się/);
+  await switchTo('office');
+  await page.click('#bell');
+  assert.match(await page.innerText('.history li.is-new >> nth=0'), /Właścicielka\s+Osłony rampy\s+Zatwierdzono/);
+});
+
+test('the office sees who has to decide and can only show it as the owner', async () => {
+  await open(`#oferta/${WAITING_SAMPLE}`, '#see-as-owner');
+  assert.equal(await page.locator('#approve-quote, #send-quote, #customer-link').count(), 0);
+  assert.match(await page.innerText('#quote-state'), /Czeka na zgodę\s+Oferty powyżej 5\s000 zł netto/);
+  await tabTo(page, 'see-as-owner');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#approve-quote');
+  assert.equal(await focusedId(page), 'page-title', 'a key held a moment too long must not approve anything');
+  assert.ok(await isFocusInSight(page));
+});
+
+test('an enquiry changed by the owner goes in as the office, and the form says so', async () => {
+  await switchTo('owner');
+  await open('#nowe-zapytanie', '#message-text');
+  assert.match(await page.innerText('#compose-role'), /rola zmieni się na „Biuro”/);
+  await page.fill('#message-text', 'Prosimy o plandekę');
+  await page.click('#type-by-hand');
+  await page.waitForSelector('#nowe-1-1-quantity');
+  assert.equal(await page.getAttribute('#role-office', 'aria-pressed'), 'true');
+  await open('#nowe-zapytanie', '#message-text');
+  assert.equal(await page.isVisible('#compose-role'), false);
+});
+
+test('a link to one of the two starts opens the office again after a visit that ended as the crew', async () => {
+  await switchTo('crew');
+  await open('?start=zapytanie', '#read-enquiry');
+  assert.equal(await page.getAttribute('#role-office', 'aria-pressed'), 'true');
+});
+
+test('a tab left open as the office explains a change refused to the crew', async () => {
+  await open('#zapytanie/ogrodek', '#ogrodek-1-quantity');
+  await page.fill('#ogrodek-1-quantity', '3');
+  await page.keyboard.press('Enter');
+  const other = await page.context().newPage();
+  await other.goto(panel.address);
+  await other.click('#role-crew');
+  await other.waitForSelector('.order-row');
+  await page.click('#prepare-quote');
+  await page.waitForSelector('#notice p');
+  assert.match(await page.innerText('#notice'), /Ta rola nie może tego zrobić/);
+});
+
+test('"start again" pressed by the crew brings the office and its first enquiry back', async () => {
+  await switchTo('crew');
+  await page.click('#start-again');
+  await page.click('#confirm-start-again');
+  await page.waitForSelector('#read-enquiry');
+  assert.equal(await page.isVisible('#start-again'), false);
+});

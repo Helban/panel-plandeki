@@ -120,6 +120,10 @@ dialog .choices {
   background: var(--warning);
 }
 
+.status.is-waiting::before {
+  background: #9a6700;
+}
+
 main {
   display: flex;
   flex-direction: column;
@@ -203,9 +207,8 @@ main {
     padding: 0.6rem 1rem;
   }
 
-  .about {
+  .about:has(+ #own-copy[hidden]) {
     grid-column: 1 / -1;
-    grid-row: 2;
   }
 
   #own-copy {

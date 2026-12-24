@@ -38,12 +38,6 @@ export const formatCalendarDay = (day) => {
   return (date.getFullYear() === new Date().getFullYear() ? calendarFormat : calendarFormatWithYear).format(date);
 };
 
-/** Today where the person is, as yyyy-mm-dd. */
-export const today = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
-};
-
 const withinLimit = (number, max) => (number > 0 && number <= max ? number : null);
 
 /** Both parsers return null for anything that is not a plain positive number within the limit. */

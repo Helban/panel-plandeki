@@ -1,8 +1,10 @@
-import { panelView } from '../domain/panel-view.js';
-import { quoteRecords } from '../domain/quote.js';
+import { enquiryViews } from '../domain/panel-view.js';
+import { may } from '../domain/roles.js';
+import { needsApproval, quoteRecords } from '../domain/quote.js';
 import { recordEvent } from './events.js';
 import { insertAll, loadPanelRecords } from './records.js';
 import { Refusal } from './refusal.js';
+import { currentRole } from './role.js';
 
 const setEnquiryStatus = (sql, enquiryId, status) =>
   sql.exec('UPDATE enquiries SET status = ? WHERE id = ?', status, enquiryId);
@@ -14,24 +16,40 @@ const quoteWithStatus = (sql, number, statuses) => {
   return quote;
 };
 
+/** A big quote waits for the owner, unless it is the owner who prepares it. */
+const approvalOf = (sql, total, now) => {
+  if (!needsApproval(total)) return { status: 'draft', approvedAt: null };
+  return may(currentRole(sql), 'approveQuotes') ? { status: 'draft', approvedAt: now } : { status: 'waiting', approvedAt: null };
+};
+
 /** Copies the lines and their prices, and locks the enquiry they came from. */
 export const prepareQuote = (sql, enquiryId) => {
-  const enquiry = panelView(loadPanelRecords(sql)).enquiries.find(({ id }) => id === enquiryId);
+  const enquiry = enquiryViews(loadPanelRecords(sql)).find(({ id }) => id === enquiryId);
   if (!enquiry) throw new Refusal('badRequest');
   if (enquiry.status === 'quoted') throw new Refusal('lockedByQuote');
   if (!enquiry.total) throw new Refusal('notPriced');
 
   const { last } = sql.exec('SELECT COALESCE(MAX(number), 0) AS last FROM quotes').one();
   const number = last + 1;
-  insertAll(sql, quoteRecords(enquiry, { number, createdAt: Date.now() }));
+  const now = Date.now();
+  const { status, approvedAt } = approvalOf(sql, enquiry.total, now);
+  insertAll(sql, quoteRecords(enquiry, { number, createdAt: now, status, approvedAt }));
   setEnquiryStatus(sql, enquiryId, 'quoted');
-  recordEvent(sql, enquiryId, { actor: 'office', kind: 'quotePrepared', to: number });
+  recordEvent(sql, enquiryId, { kind: status === 'waiting' ? 'quoteWaiting' : 'quotePrepared', to: number });
+};
+
+/** The owner's consent: from now on the quote is an ordinary draft that the office can send. */
+export const approveQuote = (sql, number) => {
+  const quote = quoteWithStatus(sql, number, ['waiting']);
+  sql.exec("UPDATE quotes SET status = 'draft', approved_at = ? WHERE number = ?", Date.now(), number);
+  recordEvent(sql, quote.enquiry_id, { kind: 'quoteApproved', to: number });
 };
 
 export const sendQuote = (sql, number, linkSecret) => {
-  const quote = quoteWithStatus(sql, number, ['draft']);
+  const quote = quoteWithStatus(sql, number, ['draft', 'waiting']);
+  if (quote.status === 'waiting') throw new Refusal('needsApproval');
   sql.exec("UPDATE quotes SET status = 'sent', link_secret = ?, sent_at = ? WHERE number = ?", linkSecret, Date.now(), number);
-  recordEvent(sql, quote.enquiry_id, { actor: 'office', kind: 'quoteSent', to: number });
+  recordEvent(sql, quote.enquiry_id, { kind: 'quoteSent', to: number });
 };
 
 const deleteQuote = (sql, number) => {
@@ -39,18 +57,22 @@ const deleteQuote = (sql, number) => {
   sql.exec('DELETE FROM quotes WHERE number = ?', number);
 };
 
+const takenBack = (sql, { status }) => {
+  if (status === 'sent') return 'quoteWithdrawn';
+  // The office changing its mind is no news. The owner sending a quote back is an answer the office waits for.
+  return status === 'waiting' && may(currentRole(sql), 'approveQuotes') ? 'quoteReturned' : 'draftDeleted';
+};
+
 /**
  * The enquiry can be corrected and priced again. A draft nobody has seen just disappears; a quote the
  * customer has seen stays on record, and its link dies.
  */
 export const withdrawQuote = (sql, number) => {
-  const quote = quoteWithStatus(sql, number, ['draft', 'sent']);
-  if (quote.status === 'draft') deleteQuote(sql, number);
-  else sql.exec("UPDATE quotes SET status = 'withdrawn', link_secret = NULL WHERE number = ?", number);
+  const quote = quoteWithStatus(sql, number, ['draft', 'waiting', 'sent']);
+  if (quote.status === 'sent') sql.exec("UPDATE quotes SET status = 'withdrawn', link_secret = NULL WHERE number = ?", number);
+  else deleteQuote(sql, number);
   setEnquiryStatus(sql, quote.enquiry_id, 'read');
-  recordEvent(sql, quote.enquiry_id, {
-    actor: 'office', kind: quote.status === 'draft' ? 'draftDeleted' : 'quoteWithdrawn', to: number,
-  });
+  recordEvent(sql, quote.enquiry_id, { kind: takenBack(sql, quote), to: number });
 };
 
 const createOrder = (sql, { number, enquiry_id: enquiryId }) => {

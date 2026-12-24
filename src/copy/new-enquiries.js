@@ -69,6 +69,6 @@ export const addEnquiry = (sql, submission) => {
     readings: [{ enquiry_id: id, ...reading, read_at: now }],
     enquiry_lines: lines,
   });
-  if (read) recordEvent(sql, id, { actor: 'office', kind: 'enquiryRead', to: lines.length });
+  if (read) recordEvent(sql, id, { kind: 'enquiryRead', to: lines.length });
   else addLine(sql, id);
 };

@@ -19,7 +19,7 @@ export const readEnquiry = (sql, enquiryId) => {
 
   insertAll(sql, stored);
   sql.exec("UPDATE enquiries SET status = 'read' WHERE id = ?", enquiryId);
-  recordEvent(sql, enquiryId, { actor: 'office', kind: 'enquiryRead', to: stored.enquiry_lines.length });
+  recordEvent(sql, enquiryId, { kind: 'enquiryRead', to: stored.enquiry_lines.length });
 };
 
 const unlockedLine = (sql, lineId) => {
@@ -36,7 +36,7 @@ export const correctLine = (sql, lineId, { field, column, stored }) => {
 
   sql.exec(`UPDATE enquiry_lines SET ${column} = ? WHERE id = ?`, stored, lineId);
   recordEvent(sql, line.enquiry_id, {
-    actor: 'office', kind: 'lineCorrected', linePosition: line.position, field, from: line[column], to: stored,
+    kind: 'lineCorrected', linePosition: line.position, field, from: line[column], to: stored,
   });
   return true;
 };
@@ -48,14 +48,14 @@ export const matchLine = (sql, lineId, code) => {
   const quantity = line.quantity_unit === '' && isQuantity(line.quantity) ? line.quantity : null;
   sql.exec("UPDATE enquiry_lines SET catalogue_code = ?, quantity = ?, quantity_unit = '' WHERE id = ?", code, quantity, lineId);
   const { name } = sql.exec('SELECT name FROM catalogue_items WHERE code = ?', code).one();
-  recordEvent(sql, line.enquiry_id, { actor: 'office', kind: 'lineMatched', linePosition: line.position, to: name });
+  recordEvent(sql, line.enquiry_id, { kind: 'lineMatched', linePosition: line.position, to: name });
   return true;
 };
 
 export const removeLine = (sql, lineId) => {
   const line = unlockedLine(sql, lineId);
   sql.exec('DELETE FROM enquiry_lines WHERE id = ?', lineId);
-  recordEvent(sql, line.enquiry_id, { actor: 'office', kind: 'lineRemoved', linePosition: line.position, to: line.name });
+  recordEvent(sql, line.enquiry_id, { kind: 'lineRemoved', linePosition: line.position, to: line.name });
 };
 
 /** Positions are never used twice: the history and the reading both point at a line by its position. */
@@ -80,5 +80,5 @@ export const addLine = (sql, enquiryId) => {
 
   const position = nextPosition(sql, enquiryId);
   insertAll(sql, { enquiry_lines: [emptyLine(enquiryId, position)] });
-  recordEvent(sql, enquiryId, { actor: 'office', kind: 'lineAdded', linePosition: position });
+  recordEvent(sql, enquiryId, { kind: 'lineAdded', linePosition: position });
 };

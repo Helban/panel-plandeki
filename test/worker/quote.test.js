@@ -8,7 +8,7 @@ let server;
 before(async () => { server = await startServer(); });
 after(() => server.close());
 
-const LAST_SAMPLE_NUMBER = 44;
+const LAST_SAMPLE_NUMBER = 45;
 
 /** Orders made by the test, without the sample ones. */
 const ordersOf = async ({ shownCopy }) =>

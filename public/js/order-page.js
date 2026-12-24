@@ -3,7 +3,7 @@ import { addressOf } from './address.js';
 import { element } from './dom.js';
 import { historyList } from './history-list.js';
 import { lockedLines } from './locked-line.js';
-import { dayText, isLate, moveButtons, orderStatus } from './order-facts.js';
+import { dayText, moveButtons, orderStatus } from './order-facts.js';
 import { sums } from './sums.js';
 import texts from './texts/pl.js';
 
@@ -36,7 +36,7 @@ const dayFact = (order, onSetDay) => {
   });
   return [
     element('h2', {}, element('label', { htmlFor: field.id }, label)),
-    element('p', { id: 'saved-day', className: isLate(order) ? 'late' : '' }, dayText(order)),
+    element('p', { id: 'saved-day', className: order.isLate ? 'late' : '' }, dayText(order)),
     form,
     unsaved,
   ];

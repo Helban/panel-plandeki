@@ -9,7 +9,7 @@ const SHOWN_COPY_HEADER = 'X-Panel-Copy';
 const unwrap = (outcome) => {
   if (outcome.ok) return outcome.panel;
   if (outcome.reason === 'no-copy') throw new ApiError(410, 'copyExpired');
-  throw new ApiError(422, outcome.reason);
+  throw new ApiError(outcome.reason === 'notYourRole' ? 403 : 422, outcome.reason);
 };
 
 /** A tab says which copy it is showing: if that copy is gone, neither a view nor a change may switch it to another. */

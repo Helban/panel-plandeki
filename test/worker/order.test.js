@@ -19,11 +19,16 @@ test('the history tells the whole way from the message to the installation', asy
   await visitor.correct('wiata-2', 'heightMm', 3000);
   await visitor.correct('wiata-1', 'installation', false);
   const { number } = enquiryIn(await visitor.prepare('wiata'), 'wiata').quote;
+  await visitor.as('owner');
+  await visitor.approve(number);
+  await visitor.as('office');
   const { linkSecret } = quoteIn(await visitor.sendQuote(number), number);
   await openLink(server, { copyId: visitor.shownCopy, secret: linkSecret }).accept();
   await visitor.setDay(number, day(10));
   await visitor.setDay(number, day(12));
-  const moved = orderIn(await visitor.move(number, 'done'), number);
+  await visitor.as('crew');
+  await visitor.move(number, 'done');
+  const moved = orderIn(await visitor.as('office'), number);
 
   assert.deepEqual([moved.stage, moved.day, moved.address], ['done', day(12), 'ul. Zmyślona 7, 00-000 Zmyślin']);
   assert.deepEqual(told(moved), [
@@ -32,12 +37,13 @@ test('the history tells the whole way from the message to the installation', asy
     ['office', 'lineCorrected', '1 quantity', 6, 12],
     ['office', 'lineCorrected', '2 heightMm', 3000],
     ['office', 'lineCorrected', '1 installation', 1, 0],
-    ['office', 'quotePrepared', number],
+    ['office', 'quoteWaiting', number],
+    ['owner', 'quoteApproved', number],
     ['office', 'quoteSent', number],
     ['customer', 'quoteAccepted', number],
     ['office', 'daySet', '', day(10)],
     ['office', 'daySet', day(10), day(12)],
-    ['office', 'stageMoved', 'toSew', 'done'],
+    ['crew', 'stageMoved', 'toSew', 'done'],
   ]);
   assert.deepEqual(orderIn(await visitor.open(), number), moved);
 });

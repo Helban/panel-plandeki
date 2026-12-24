@@ -13,14 +13,27 @@
   <link rel="stylesheet" href="/css/compose.css">
   <link rel="stylesheet" href="/css/quote.css">
   <link rel="stylesheet" href="/css/order.css">
+  <link rel="stylesheet" href="/css/roles.css">
   <script type="module" src="/js/app.js"></script>
 </head>
 <body>
   <div class="side">
     <header>
-      <p class="brand">Plandeki Wichura</p>
+      <div class="brand-row">
+        <p class="brand">Plandeki Wichura</p>
+        <a id="bell" href="#powiadomienia">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4"/></svg>
+          <span class="visually-hidden">Powiadomienia</span>
+          <span id="bell-count" aria-hidden="true"></span>
+          <span id="bell-news" class="visually-hidden"></span>
+        </a>
+      </div>
       <p class="about">Firma jest zmyślona, panel działa. To Twoja prywatna kopia, klikaj śmiało.</p>
       <div id="own-copy" hidden></div>
+      <div class="role-area">
+        <div id="roles" role="group" aria-label="Rola" aria-describedby="role-note"></div>
+        <p id="role-note" class="role-note">Ten przełącznik zastępuje logowanie. W prawdziwym systemie każdy loguje się na swoje konto.</p>
+      </div>
     </header>
     <nav id="sections" aria-label="Działy"></nav>
     <nav id="list" aria-label="Zapytania" tabindex="-1"></nav>

@@ -35,6 +35,11 @@ export const SAMPLE_READINGS = {
     "request": "127b0c6ab578faa2a05f319f8213c55affe5f69d88cb95bbe613fa84977d719c",
     "raw": "{\"subject\":\"Zasłony do hali\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"3 zasłony 4 x 4 m, niebieskie, oczka co 50 cm\",\"name\":\"Zasłona\",\"catalogueCode\":\"PL-650\",\"quantity\":3,\"quantityUnit\":\"szt.\",\"width\":4,\"widthUnit\":\"m\",\"height\":4,\"heightUnit\":\"m\",\"color\":\"niebieski\",\"eyeletSpacing\":50,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":true}]}"
   },
+  "rampa": {
+    "model": "claude-sonnet-5-6",
+    "request": "0dca3711503d7a502ff8ba30908c066de3bc5a0836dc6c0cfe2d78223350b576",
+    "raw": "{\"subject\":\"Plandeki na rampę załadunkową\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"5 plandek 6 x 4 m, granatowe, oczka co 50 cm\",\"name\":\"Plandeka\",\"catalogueCode\":\"PL-650\",\"quantity\":5,\"quantityUnit\":\"szt.\",\"width\":6,\"widthUnit\":\"m\",\"height\":4,\"heightUnit\":\"m\",\"color\":\"granatowy\",\"eyeletSpacing\":50,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":true}]}"
+  },
   "taras": {
     "model": "claude-sonnet-5-6",
     "request": "1b0d2d3c0e93ed72c678ddf60debf7192cbd044b795e4f65ae4914fd76dba8f4",

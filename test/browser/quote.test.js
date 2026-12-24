@@ -6,8 +6,8 @@ const panel = openPanelBeforeEach();
 let page;
 beforeEach(() => { ({ page } = panel); });
 
-// The sample quotes are 41 to 44.
-const FIRST_OWN_NUMBER = 45;
+// The sample quotes are 41 to 45.
+const FIRST_OWN_NUMBER = 46;
 const PHONE = { width: 390, height: 600 };
 
 const isInSight = async (selector) => {
@@ -153,9 +153,9 @@ test('another link pasted into the same tab opens the other quote', async () => 
   await sendQuote();
   const first = page.url();
   await sendQuote('naczepa');
-  assert.match(await page.innerText('h1'), /46$/);
+  assert.match(await page.innerText('h1'), /47$/);
   await page.goto(first);
-  await page.waitForFunction(() => document.querySelector('h1')?.textContent.endsWith('45'));
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent.endsWith('46'));
 });
 
 test('the largest amounts there can be do not run into the sizes on the narrowest phone', async () => {

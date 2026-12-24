@@ -1,4 +1,6 @@
 import { SOLD_BY_SIZE } from './catalogue.js';
+import { bellView } from './bell.js';
+import { crewOrder } from './crew-view.js';
 import { historyView } from './history.js';
 import { lineIssues } from './line-issues.js';
 import { orderView } from './orders.js';
@@ -68,6 +70,7 @@ const quoteView = (quote, { enquiry, customer, lines }) => ({
   ...customerQuoteView(quote, { customer, lines }),
   enquiry: { id: enquiry.id, subject: enquiry.subject },
   createdAt: quote.created_at,
+  approvedAt: quote.approved_at,
   linkSecret: quote.link_secret,
 });
 
@@ -83,7 +86,7 @@ const quoteViews = (records, { customers, enquiries }) =>
     });
   });
 
-const orderViews = (records, { customers, enquiries, quotes }) =>
+const orderViews = (records, { customers, enquiries, quotes, now }) =>
   records.orders.map((order) => {
     const quote = quotes.find(({ number }) => number === order.quote_number);
     const enquiry = enquiries.get(quote.enquiry.id);
@@ -91,11 +94,14 @@ const orderViews = (records, { customers, enquiries, quotes }) =>
       quote,
       enquiry,
       customer: customers.get(enquiry.customer_id),
+      now,
       history: historyView(enquiry, records.events.filter((event) => event.enquiry_id === enquiry.id)),
     });
   });
 
-const enquiryViews = (records, { customers }) => {
+/** Every enquiry with its lines priced, the newest first. */
+export const enquiryViews = (records) => {
+  const customers = byId(records.customers);
   const readings = new Map(records.readings.map((reading) => [reading.enquiry_id, reading]));
   const catalogue = new Map(records.catalogue_items.map(({ code, name, unit, price_net: priceNet }) =>
     [code, { name, unit, priceNet }]));
@@ -113,16 +119,23 @@ const enquiryViews = (records, { customers }) => {
     }));
 };
 
-/** Shapes stored records into what the page shows. The sample data and a copy go through the same code. */
-export const panelView = (records) => {
+/**
+ * Shapes stored records into what the page shows to one role. The sample data and a copy go through the
+ * same code. The crew gets no enquiries and no quotes, because both are about money.
+ */
+export const panelView = (records, { role, now }) => {
   const customers = byId(records.customers);
   const enquiries = byId(records.enquiries);
   const quotes = quoteViews(records, { customers, enquiries });
+  const orders = orderViews(records, { customers, enquiries, quotes, now });
+  const shared = { role, bell: bellView(records, role) };
+  if (role === 'crew') return { ...shared, orders: orders.map(crewOrder) };
   return {
+    ...shared,
     catalogue: SOLD_BY_SIZE.map(({ code, name }) => ({ code, name })),
-    enquiries: enquiryViews(records, { customers }),
+    enquiries: enquiryViews(records),
     quotes,
-    orders: orderViews(records, { customers, enquiries, quotes }),
+    orders,
   };
 };
 

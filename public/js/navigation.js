@@ -3,12 +3,12 @@ import { element } from './dom.js';
 import texts from './texts/pl.js';
 
 const SECTIONS = [
-  { name: 'enquiries', address: addressOf.enquiryList },
-  { name: 'orders', address: addressOf.orderList },
+  { name: 'enquiries', address: addressOf.enquiryList, roles: ['office', 'owner'] },
+  { name: 'orders', address: addressOf.orderList, roles: ['office', 'owner', 'crew'] },
 ];
 
-export const navigation = (openSection) =>
-  SECTIONS.map(({ name, address }) => {
+export const navigation = (role, openSection) =>
+  SECTIONS.filter(({ roles }) => roles.includes(role)).map(({ name, address }) => {
     const link = element('a', { href: address, id: `section-${name}` }, texts.sections[name]);
     if (name === openSection) link.setAttribute('aria-current', 'true');
     return link;

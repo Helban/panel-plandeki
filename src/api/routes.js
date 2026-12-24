@@ -1,5 +1,6 @@
 import { parseCorrection } from '../domain/corrections.js';
 import { parseDay, parseStage } from '../domain/orders.js';
+import { parseRole } from '../domain/roles.js';
 import { parseCatalogueCode } from '../domain/catalogue.js';
 import { answerCustomerQuote, readCustomerQuote } from './customer-quote.js';
 import { addingEnquiry } from './new-enquiry.js';
@@ -62,6 +63,8 @@ const correctLine = async (call) => {
 
 const prepareQuote = (call) => change(call, (copy, secret) => copy.prepareQuote(secret, call.params.id));
 
+const approveQuote = (call) => change(call, (copy, secret) => copy.approveQuote(secret, Number(call.params.number)));
+
 const sendQuote = (call) =>
   change(call, (copy, secret) => copy.sendQuote(secret, Number(call.params.number), createSecret()));
 
@@ -77,6 +80,18 @@ const setOrderDay = async (call) => {
   const day = parseDay((await readBody(call.request)).day, Date.now());
   if (day === null) throw new ApiError(422, 'badDay');
   return change(call, (copy, secret) => copy.setOrderDay(secret, Number(call.params.number), day));
+};
+
+const switchRole = async (call) => {
+  const role = parseRole((await readBody(call.request)).role);
+  if (!role) throw new ApiError(422, 'badRequest');
+  return change(call, (copy, secret) => copy.switchRole(secret, role));
+};
+
+const markSeen = async (call) => {
+  const { upTo } = await readBody(call.request);
+  if (!Number.isSafeInteger(upTo)) throw new ApiError(422, 'badRequest');
+  return change(call, (copy, secret) => copy.markSeen(secret, upTo));
 };
 
 const showCustomerQuote = async ({ request, env }) => json(await readCustomerQuote(request, env));
@@ -102,10 +117,13 @@ const ROUTES = [
   route('POST', '/api/lines/:id', correctLine),
   route('POST', '/api/lines/:id/remove', removeLine),
   route('POST', '/api/lines/:id/catalogue', matchLine),
+  route('POST', '/api/quotes/:number(\\d+)/approve', approveQuote),
   route('POST', '/api/quotes/:number(\\d+)/send', sendQuote),
   route('POST', '/api/quotes/:number(\\d+)/withdraw', withdrawQuote),
   route('POST', '/api/orders/:number(\\d+)/stage', moveOrder),
   route('POST', '/api/orders/:number(\\d+)/day', setOrderDay),
+  route('POST', '/api/role', switchRole),
+  route('POST', '/api/bell', markSeen),
   route('GET', '/api/customer-quote', showCustomerQuote),
   route('POST', '/api/customer-quote/accept', acceptQuote),
   route('POST', '/api/customer-quote/reject', rejectQuote),

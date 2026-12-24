@@ -8,6 +8,7 @@ const ANSWERED_AT_MINUTES = 8 * 60 + 40;
 const MOVED_AT_MINUTES = 11 * 60 + 15;
 const INSTALLED_AT_MS = 13 * 60 * MINUTE_MS;
 const FIRST_NUMBER = 41;
+export const NEXT_NUMBER = 45;
 
 /** Enquiries that have already become orders. Days are counted from the day the copy is made. */
 export const PAST_ENQUIRIES = [
@@ -60,7 +61,7 @@ const eventsOf = (enquiry, { number, day, stage, times }) => {
     event(times.accepted, 'customer', 'quoteAccepted', { to: number }),
     event(times.planned, 'office', 'daySet', { to: day }),
     ...stageMoves({ stage, day, acceptedAt: times.accepted })
-      .map(({ at, from, to }) => event(at, 'office', 'stageMoved', { from, to })),
+      .map(({ at, from, to }) => event(at, 'crew', 'stageMoved', { from, to })),
   ];
 };
 

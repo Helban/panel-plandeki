@@ -3,7 +3,8 @@
 A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and
 installs them. Built so far: enquiries turned into items, corrected by a person, priced by code and
 sent as a quote the customer accepts by link, then followed as an order through its stages, with a day
-and a history. The sample messages were read by Claude beforehand; a changed or pasted message is read live.
+and a history. Three roles share the panel: the office, the owner who approves big quotes, and the crew, whose
+view for a phone has no prices. The sample messages were read by Claude beforehand; a changed or pasted message is read live.
 Every visitor gets a private copy that disappears seven days after the last change.
 
 ## Run
@@ -60,6 +61,13 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
   the price.
 - A quote is a copy of the priced lines. While it lives, the enquiry behind it is locked. Taking the
   quote back or the customer's "no" opens the enquiry again; the old quote stays as it was.
+- The role is kept in the copy and changed with a switch that stands in for signing in: there are no accounts here.
+  `src/domain/roles.js` lists who may do what, and the copy checks it before every change.
+- The crew's answer is put together field by field without prices, quotes and enquiries (`src/domain/crew-view.js`).
+- A quote above 5 000 zł net waits for the owner before it can be sent. One she prepares herself needs nobody else.
+  Sent back by her, it is deleted and the enquiry opens for corrections.
+- The bell shows what other roles and customers did, and counts what came since that role last looked at it.
+- New enquiries go in as the office: the page changes the role when the owner sends one.
 - The customer's link opens one quote and nothing else. Its secret stands after the `#`, which browsers
   do not send, so it stays out of logs and link previews. A withdrawn quote loses its secret.
 - A draft taken back is deleted, a quote already sent stays on record as withdrawn.
@@ -69,6 +77,7 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
   other: things go back for repair, and a wrong click has to be undone.
 - Every change goes into `events` in the same transaction. A change that changes nothing is not an event
   and does not prolong the life of the copy.
+- An order is late from the first midnight in Poland after its day, whatever the clock of the browser says.
 - An order without installation is "collected", never "installed".
 - `/?start=zapytanie` opens the unread enquiry, `/?start=zlecenia` the orders. The parameter leaves the
   address with the first screen, so a refresh stays where the person is.
@@ -79,7 +88,7 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
   the same way: the message stays next to an empty form, and the rest of the panel works without the model.
 - The daily numbers live outside the visitors' copies, so starting again does not reset them. Addresses are kept only
   as an HMAC under a key that is thrown away at midnight. An IPv6 address counts by its /64 network.
-- A copy takes about 300 changes, 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a
+- A copy takes about 300 changes (switching the role counts as one), 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a
   day, everybody together 500. Without these a script could write the 100 000 rows a day at which the free plan stops
   every object on the account.
 - A sample nobody has changed is answered from its stored reading, for free.

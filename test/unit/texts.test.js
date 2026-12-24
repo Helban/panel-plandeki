@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ROLES as SHOWN_ROLES } from '../../public/js/role-switch.js';
 import texts from '../../public/js/texts/pl.js';
+import { needsApproval } from '../../src/domain/quote.js';
+import { ROLES } from '../../src/domain/roles.js';
 import { samplePanel } from '../../src/domain/sample-data.js';
 
 const sources = (directory) => readdirSync(directory, { recursive: true })
@@ -47,9 +50,19 @@ test('every error code the Worker sends has a sentence, and no sentence is left 
 
 test('every state of a quote has its texts', () => {
   const keysOf = (group) => Object.keys(group).toSorted();
-  const statuses = ['accepted', 'draft', 'rejected', 'sent', 'withdrawn'];
-  for (const group of ['quoteStatuses', 'quoteOnList', 'quoteState']) assert.deepEqual(keysOf(texts[group]), statuses, group);
+  const statuses = ['accepted', 'draft', 'rejected', 'sent', 'waiting', 'withdrawn'];
+  assert.deepEqual(keysOf(texts.quoteState), [...statuses, 'approved'].toSorted());
+  for (const group of ['quoteStatuses', 'quoteOnList']) assert.deepEqual(keysOf(texts[group]), statuses, group);
   assert.deepEqual(keysOf(texts.lastQuote), ['rejected', 'withdrawn']);
   assert.deepEqual(keysOf(texts.answerGiven), ['accepted', 'rejected']);
   assert.deepEqual(keysOf(texts.demoBar), ['accepted', 'back', 'rejected', 'sent', 'showOrder']);
+});
+
+test('every role has its name and its bell, and the sentences name the real limit', () => {
+  assert.deepEqual(SHOWN_ROLES, ROLES);
+  assert.deepEqual(Object.keys(texts.actors).toSorted(), [...ROLES, 'customer'].toSorted());
+  assert.deepEqual(Object.keys(texts.bell.about).toSorted(), ROLES.toSorted());
+  const LIMIT = 500_000;
+  assert.deepEqual([needsApproval({ net: LIMIT }), needsApproval({ net: LIMIT + 1 })], [false, true]);
+  for (const sentence of [texts.quoteState.waiting, texts.errors.needsApproval]) assert.match(sentence, /5\u00a0000 zł netto/);
 });

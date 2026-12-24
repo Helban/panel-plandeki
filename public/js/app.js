@@ -1,4 +1,4 @@
-import { addressOf, startAddress } from './address.js';
+import { addressOf, asksForStart, placeAt, startAddress } from './address.js';
 import * as api from './api.js';
 import { customerAddress } from './customer-api.js';
 import { announce, element } from './dom.js';
@@ -9,12 +9,16 @@ import { stageName } from './order-facts.js';
 import { showMoved } from './order-list-page.js';
 import { pointerReleased } from './pointer.js';
 import { PanelError } from './request.js';
+import { roleSwitch } from './role-switch.js';
 import { screenAt } from './screen.js';
 import { startAgainButton } from './start-again.js';
 import texts from './texts/pl.js';
 
 const noticeArea = document.getElementById('notice');
 const ownCopyArea = document.getElementById('own-copy');
+const bellCount = document.getElementById('bell-count');
+const bellNews = document.getElementById('bell-news');
+const roleArea = document.getElementById('roles');
 const sectionArea = document.getElementById('sections');
 const listArea = document.getElementById('list');
 const pageArea = document.getElementById('page');
@@ -27,7 +31,11 @@ let panel = null;
 const draw = () => {
   const { section, isList, list, page, bar } = screenAt(location.hash, panel, actions);
   document.body.classList.toggle('shows-list', isList);
-  sectionArea.replaceChildren(...navigation(section));
+  document.body.dataset.role = panel.role;
+  roleArea.replaceChildren(...roleSwitch(panel.role, actions.onSwitchRole));
+  bellCount.textContent = panel.bell.unread || '';
+  bellNews.textContent = panel.bell.unread ? texts.bell.unread(panel.bell.unread) : '';
+  sectionArea.replaceChildren(...navigation(panel.role, section));
   ownCopyArea.hidden = !panel.copy;
   listArea.replaceChildren(...list);
   // Taking the form out of the page and putting it back would drop the focus and restart the check inside it.
@@ -71,6 +79,7 @@ const update = async (pendingPanel, fallbackId = 'lines') => {
     panel = await pendingPanel;
     await pointerReleased();
     keepFocus(draw, fallbackId);
+    quietBell();
     return true;
   } catch (error) {
     if (!(error instanceof PanelError)) throw error;
@@ -82,6 +91,12 @@ const update = async (pendingPanel, fallbackId = 'lines') => {
     showError(error.code);
     return false;
   }
+};
+
+/** Looking at the news makes the bell quiet, but only in a copy: looking around the sample data writes nothing. */
+const quietBell = () => {
+  const { copy, bell } = panel;
+  if (copy && bell.unread > 0 && placeAt(location.hash).screen === 'bell') update(api.markSeen(bell.items[0].at), 'page-title');
 };
 
 const focusOpened = () => {
@@ -97,17 +112,30 @@ const goTo = (address) => {
 /** Goes to the screen the address asks for with `?start=`, if it still does: an expired copy never got that far. */
 const startAgain = async () => {
   if (!await update(api.startOver())) return;
-  const address = startAddress(location.search, panel.enquiries) ?? addressOf.enquiry(panel.enquiries[0].id);
+  // A copy started in another tab can come back in the role of the crew.
+  const address = panel.role === 'crew'
+    ? addressOf.orderList
+    : startAddress(location.search, panel.enquiries) ?? addressOf.enquiry(panel.enquiries[0].id);
   if (location.search) history.replaceState(null, '', `/${location.hash}`);
   goTo(address);
 };
 
 const quoteNumbered = (number) => panel.quotes.find((quote) => quote.number === number);
 
+/** For a control at the bottom of a long page that hands the keyboard over to something at its top. */
+const bringFocusIntoView = () => document.activeElement.scrollIntoView({ block: 'nearest' });
+
 /** What the screens can do. */
 const actions = {
   onRead: (enquiryId) => update(api.readEnquiry(enquiryId)),
+  onSwitchRole: async (role) => {
+    if (!await update(api.switchRole(role), 'page-title')) return;
+    bringFocusIntoView();
+    announce(texts.roleSwitched(texts.actors[role]));
+  },
   onCompose: async (submission, sentFrom) => {
+    // New enquiries are the office's work: prepared by the owner, a big quote would need nobody's consent.
+    if (panel.role !== 'office' && !await update(api.switchRole('office'))) return false;
     if (!await update(api.addEnquiry(submission))) return false;
     const [added] = panel.enquiries;
     // Whoever has gone to do something else while the message was being read stays there.
@@ -126,6 +154,11 @@ const actions = {
   onPrepare: async (enquiryId) => {
     if (!await update(api.prepareQuote(enquiryId))) return;
     goTo(addressOf.quote(panel.enquiries.find(({ id }) => id === enquiryId).quote.number));
+  },
+  onApprove: async (number) => {
+    if (!await update(api.approveQuote(number), 'quote-state')) return;
+    bringFocusIntoView();
+    announce(texts.quoteApproved);
   },
   onSend: async (number) => {
     if (await update(api.sendQuote(number))) location.assign(customerAddress(panel.copy, quoteNumbered(number).linkSecret));
@@ -147,10 +180,12 @@ const actions = {
 };
 
 /** `?start=` picks the first screen and then leaves the address, so that a refresh stays where the person is. */
-const openStart = (loaded) => {
-  const address = startAddress(location.search, loaded.enquiries);
-  if (address) history.replaceState(null, '', `/${location.hash || address}`);
-  return loaded;
+const openStart = async (loaded) => {
+  if (!asksForStart(location.search)) return loaded;
+  // The link promises a screen of the office, and the last visit may have ended in another role.
+  const shown = loaded.role === 'crew' ? await api.switchRole('office') : loaded;
+  history.replaceState(null, '', `/${location.hash || startAddress(location.search, shown.enquiries)}`);
+  return shown;
 };
 
 window.addEventListener('hashchange', () => {
@@ -158,6 +193,7 @@ window.addEventListener('hashchange', () => {
   draw();
   window.scrollTo(0, 0);
   focusOpened();
+  quietBell();
 });
 
 // The customer may have answered in the meantime.

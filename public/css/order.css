@@ -180,7 +180,7 @@
 
 .history li {
   display: grid;
-  grid-template-columns: 10.5rem 4rem minmax(0, 1fr);
+  grid-template-columns: 10.5rem 6.5rem minmax(0, 1fr);
   gap: 0 1rem;
   padding: 0.45rem 0;
   border-top: 1px solid var(--line);

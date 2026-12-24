@@ -1,0 +1,133 @@
+.brand-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#bell {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: -0.4rem -0.6rem -0.4rem 0;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+#bell:hover {
+  color: var(--action);
+}
+
+#bell svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#bell-count:not(:empty) {
+  min-width: 1.5rem;
+  padding: 0 0.35rem;
+  border-radius: 3px;
+  color: #fff;
+  background: var(--action);
+  font-weight: 700;
+  text-align: center;
+}
+
+.role-area {
+  margin-top: 0.9rem;
+}
+
+#roles {
+  display: flex;
+  min-height: 2.75rem;
+  gap: 2px;
+}
+
+#roles button {
+  flex: 1 1 auto;
+  padding: 0 0.5rem;
+  border-color: transparent;
+  background: rgb(255 255 255 / 55%);
+}
+
+#roles button:hover {
+  border-color: var(--field-border);
+}
+
+#roles button[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: #fff;
+  background: var(--ink);
+}
+
+.role-note {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.history .told {
+  display: block;
+}
+
+[data-role="crew"] #page {
+  max-width: 40rem;
+}
+
+.crew-day {
+  margin-top: 1rem;
+}
+
+.crew-day strong {
+  display: block;
+  font-size: 1.35rem;
+}
+
+#page address {
+  display: grid;
+  margin: 1rem 0 1.25rem;
+  font-style: normal;
+}
+
+#order-stage .status {
+  color: var(--ink);
+}
+
+.stage-choices {
+  flex-direction: column;
+  margin: 0.6rem 0 1.75rem;
+}
+
+.stage-choices button {
+  min-height: 3.5rem;
+}
+
+.stage-choices .is-next {
+  border-color: var(--action);
+  color: #fff;
+  background: var(--action);
+}
+
+.stage-choices .is-next:hover {
+  border-color: var(--action-pressed);
+  background: var(--action-pressed);
+}
+
+@media (max-width: 52rem) {
+  .side header .brand-row {
+    grid-column: 1 / -1;
+  }
+
+  .side header .role-area {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+  }
+}

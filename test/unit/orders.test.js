@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { placeAt } from '../../public/js/address.js';
 import { formatCalendarDay } from '../../public/js/format.js';
-import { isLate, STAGES as SHOWN_STAGES } from '../../public/js/order-facts.js';
+import { STAGES as SHOWN_STAGES } from '../../public/js/order-facts.js';
 import { byDay } from '../../public/js/order-list-page.js';
 import texts from '../../public/js/texts/pl.js';
 import { eventRecord, historyView } from '../../src/domain/history.js';
-import { parseDay, parseStage, STAGES } from '../../src/domain/orders.js';
+import { dayInPoland, isLate, parseDay, parseStage, STAGES } from '../../src/domain/orders.js';
 import { easterOf, workingDay } from '../../src/domain/sample-days.js';
 import { samplePanel } from '../../src/domain/sample-data.js';
 
@@ -53,16 +53,14 @@ const isWorkingMoment = (at) => {
   return isOfficeHour && ![0, 6].includes(date.getUTCDay()) && !FREE_DAYS.includes(date.toISOString().slice(5, 10));
 };
 
-test('sample orders tell a story that could have happened, whatever day and hour the copy is made', (context) => {
-  context.mock.timers.enable({ apis: ['Date'], now: NOW });
+test('sample orders tell a story that could have happened, whatever day and hour the copy is made', () => {
   const TWO_YEARS_OF_HALF_DAYS = 2 * 2 * 365;
   for (let shift = 0; shift < TWO_YEARS_OF_HALF_DAYS; shift++) {
     const now = NOW + shift * (DAY_MS / 2) - 9 * 60 * 60 * 1000;
     const { orders } = samplePanel(now);
-    context.mock.timers.setTime(now);
     const started = new Date(now).toISOString();
     assert.deepEqual(orders.map(({ stage }) => stage).toSorted(), STAGES.toSorted());
-    assert.equal(orders.filter(isLate).length, 1, started);
+    assert.equal(orders.filter((order) => order.isLate).length, 1, started);
     for (const { stage, day, history, number } of orders) {
       const times = history.map(({ at }) => at);
       assert.ok(times.every((at, index) => index === 0 || at > times[index - 1]), `${number} from ${started}`);
@@ -80,11 +78,17 @@ test('Easter Monday and Corpus Christi are free days too', () => {
   assert.equal(workingDay(Date.UTC(2027, 4, 27), 0), '2027-05-28');
 });
 
-test('a day is late from the next morning on, until the order is done', (context) => {
-  context.mock.timers.enable({ apis: ['Date'], now: NOW });
-  const late = (day, stage = 'ready') => isLate({ day, stage });
+test('a day is late from the next morning on, until the order is done', () => {
+  const late = (day, stage = 'ready') => isLate({ day, stage }, NOW);
   assert.deepEqual([late('2026-12-23'), late('2026-12-24'), late('2026-12-25'), late('')], [true, false, false, false]);
   assert.equal(late('2026-12-23', 'done'), false);
+});
+
+test('the day changes at midnight in Poland, not in London', () => {
+  assert.deepEqual(
+    ['2026-12-24T22:59Z', '2026-12-24T23:01Z', '2027-07-01T21:59Z', '2027-07-01T22:01Z'].map((moment) => dayInPoland(Date.parse(moment))),
+    ['2026-12-24', '2026-12-25', '2027-07-01', '2027-07-02'],
+  );
 });
 
 test('the nearest day stands first and an order without one last', () => {

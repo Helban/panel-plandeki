@@ -1,8 +1,9 @@
 import { CATALOGUE, CATALOGUE_CODES } from './catalogue.js';
 import { eventRecord } from './history.js';
-import { panelView } from './panel-view.js';
+import { enquiryViews, panelView } from './panel-view.js';
 import { linesFromReading } from './reading.js';
-import { PAST_ENQUIRIES, pastOrderRecords } from './sample-orders.js';
+import { BIG_ENQUIRY, waitingQuoteRecords } from './sample-approval.js';
+import { NEXT_NUMBER, PAST_ENQUIRIES, pastOrderRecords } from './sample-orders.js';
 import { workingTime } from './sample-days.js';
 import { SAMPLE_MESSAGES } from './sample-messages.js';
 import { SAMPLE_READINGS } from './sample-readings.js';
@@ -10,6 +11,7 @@ import { SAMPLE_READINGS } from './sample-readings.js';
 const HOUR_MS = 60 * 60 * 1000;
 // Minutes after midnight UTC, inside office hours in Poland.
 const RECEIVED_AT_MINUTES = 8 * 60 + 12;
+const UNREAD_FOR_MS = 2 * HOUR_MS;
 
 // Invented on purpose and visibly so: example.com addresses, zero phone numbers, tax ids whose
 // check digit is wrong and a town that does not exist.
@@ -58,7 +60,7 @@ const openEnquiries = (now) => [
     customer_id: 'siedem-sekow',
     subject: 'Plandeki na wiatę',
     status: 'new',
-    received_at: now - 2 * HOUR_MS,
+    received_at: now - UNREAD_FOR_MS,
   },
   {
     id: 'ogrodek',
@@ -99,7 +101,7 @@ export const storedReadingFor = (message) => {
   return id ? { raw: SAMPLE_READINGS[id].raw, model: SAMPLE_READINGS[id].model } : null;
 };
 
-const pastEnquiries = (now) => PAST_ENQUIRIES.map(({ id, customer_id: customerId, subject, receivedDaysAgo }) => ({
+const quotedEnquiries = (now) => [BIG_ENQUIRY, ...PAST_ENQUIRIES].map(({ id, customer_id: customerId, subject, receivedDaysAgo }) => ({
   id,
   customer_id: customerId,
   subject,
@@ -108,7 +110,7 @@ const pastEnquiries = (now) => PAST_ENQUIRIES.map(({ id, customer_id: customerId
 }));
 
 const enquiryRecords = (now) => {
-  const enquiries = [...openEnquiries(now), ...pastEnquiries(now)]
+  const enquiries = [...openEnquiries(now), ...quotedEnquiries(now)]
     .map((enquiry) => ({
       ...enquiry,
       body: SAMPLE_MESSAGES[enquiry.id],
@@ -129,21 +131,34 @@ const enquiryRecords = (now) => {
   };
 };
 
+/** What each role has already looked at. The new message and the quote waiting for the owner are still news. */
+const bellRecords = ({ now, waitingSince }) => [
+  { role: 'office', seen_at: now - UNREAD_FOR_MS - 1 },
+  { role: 'owner', seen_at: waitingSince - 1 },
+  { role: 'crew', seen_at: now },
+];
+
 /** Every date is counted from `now`, so the panel never looks abandoned. */
 export const sampleRecords = (now) => {
   const records = enquiryRecords(now);
   // The sample quotes are priced by the same code as the ones a visitor makes.
-  const priced = panelView({ ...records, quotes: [], quote_lines: [], orders: [] }).enquiries;
-  const { events, ...past } = pastOrderRecords({
-    enquiryOf: (id) => priced.find((enquiry) => enquiry.id === id),
+  const priced = enquiryViews({ ...records, quotes: [] });
+  const enquiryOf = (id) => priced.find((enquiry) => enquiry.id === id);
+  const past = pastOrderRecords({
+    enquiryOf,
     addressOf: (id) => CUSTOMERS.find((customer) => customer.id === id).address,
     now,
   });
+  const waiting = waitingQuoteRecords(enquiryOf(BIG_ENQUIRY.id), { number: NEXT_NUMBER });
   return {
     ...records,
-    ...past,
-    events: [...records.events, ...events].map((event, index) => ({ id: index + 1, ...event })),
+    quotes: [...past.quotes, ...waiting.quotes],
+    quote_lines: [...past.quote_lines, ...waiting.quote_lines],
+    orders: past.orders,
+    events: [...records.events, ...past.events, ...waiting.events].map((event, index) => ({ id: index + 1, ...event })),
+    bells: bellRecords({ now, waitingSince: waiting.quotes[0].created_at }),
   };
 };
 
-export const samplePanel = (now) => panelView(sampleRecords(now));
+/** What somebody who has not changed anything yet is looking at. */
+export const samplePanel = (now, role = 'office') => panelView(sampleRecords(now), { role, now });

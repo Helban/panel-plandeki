@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { parseCorrection } from '../../src/domain/corrections.js';
 import { lineIssues } from '../../src/domain/line-issues.js';
 import { linesFromReading } from '../../src/domain/reading.js';
-import { panelView } from '../../src/domain/panel-view.js';
+import { enquiryViews } from '../../src/domain/panel-view.js';
 import { sampleRecords, storedReadingOf } from '../../src/domain/sample-data.js';
 import { SAMPLE_READINGS } from '../../src/domain/sample-readings.js';
 import { requestDigest } from '../../scripts/request-digest.js';
@@ -123,7 +123,7 @@ test('the stored readings answer the messages, instructions and model used today
 test('sample readings quote their messages and leave open only what the customers left out', () => {
   const { enquiries, customers, catalogue_items: catalogue, ...rest } = sampleRecords(NOW);
   const read = storedReadingOf('wiata', NOW);
-  const { enquiries: views } = panelView({
+  const views = enquiryViews({
     ...rest,
     enquiries,
     customers,

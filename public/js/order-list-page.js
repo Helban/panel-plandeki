@@ -2,7 +2,7 @@ import { addressOf } from './address.js';
 import { areaOf } from './area.js';
 import { element } from './dom.js';
 import { formatDecimal } from './format.js';
-import { dayText, isLate, moveButtons, STAGES } from './order-facts.js';
+import { dayText, moveButtons, STAGES } from './order-facts.js';
 import texts from './texts/pl.js';
 
 const amountOf = ({ lines }) => {
@@ -22,7 +22,7 @@ const moveControl = (order, onMove) => {
   );
 };
 
-const orderRow = (order, onMove) =>
+const orderRow = (order, { role, onMove }) =>
   element(
     'li',
     { className: 'order-row', id: `order-${order.number}` },
@@ -31,23 +31,24 @@ const orderRow = (order, onMove) =>
       {},
       element('a', { className: 'subject', href: addressOf.order(order.number) }, order.enquiry.subject),
       element('p', {}, order.customer.name || texts.unnamedCustomer),
+      ...(role === 'crew' ? [element('p', {}, order.address || texts.noAddress)] : []),
     ),
     element('p', { className: 'soft' }, amountOf(order)),
-    element('p', { className: isLate(order) ? 'late' : '' }, dayText(order)),
+    element('p', { className: order.isLate ? 'late' : '' }, dayText(order)),
     moveControl(order, onMove),
   );
 
 /** The nearest day first; an order without a day waits at the end. */
 export const byDay = (a, b) => (a.day || '9').localeCompare(b.day || '9') || a.number - b.number;
 
-const stageGroup = (stage, orders, onMove) => {
+const stageGroup = (stage, orders, viewer) => {
   const inStage = orders.filter((order) => order.stage === stage).toSorted(byDay);
   return element(
     'section',
     {},
     element('h2', {}, texts.stageGroups[stage], element('span', { className: 'count' }, String(inStage.length))),
     inStage.length > 0
-      ? element('ul', { className: 'orders' }, ...inStage.map((order) => orderRow(order, onMove)))
+      ? element('ul', { className: 'orders' }, ...inStage.map((order) => orderRow(order, viewer)))
       : element('p', { className: 'soft empty-stage' }, texts.emptyStage),
   );
 };
@@ -63,11 +64,12 @@ const unreadEnquiries = (enquiries) =>
       element('span', { className: 'soft' }, customer.name || texts.unnamedCustomer),
     ));
 
-export const orderListScreen = ({ enquiries, orders }, { onMove }) => ({
+/** The crew has no enquiries to read. */
+export const orderListScreen = ({ role, enquiries = [], orders }, { onMove }) => ({
   page: [
     element('h1', { id: 'page-title', tabIndex: -1 }, texts.sections.orders),
     ...unreadEnquiries(enquiries),
-    element('div', { className: 'stages' }, ...STAGES.map((stage) => stageGroup(stage, orders, onMove))),
+    element('div', { className: 'stages' }, ...STAGES.map((stage) => stageGroup(stage, orders, { role, onMove }))),
   ],
   bar: { text: [], actions: [] },
 });
