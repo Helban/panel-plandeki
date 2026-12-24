@@ -1,0 +1,151 @@
+.two-views {
+  container-type: inline-size;
+  margin-top: 1.75rem;
+}
+
+.view-switch {
+  display: flex;
+}
+
+.view-switch button {
+  flex: 1;
+  max-width: 14rem;
+  border-radius: 0;
+}
+
+.view-switch button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.view-switch button:last-child {
+  margin-left: -1px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.view-switch button[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: #fff;
+  background: var(--ink);
+}
+
+.two-views .lines-head {
+  margin-top: 1.25rem;
+}
+
+.two-views[data-shown="lines"] .document-view,
+.two-views[data-shown="document"] .lines-view {
+  display: none;
+}
+
+.document-view {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  margin-top: 1.25rem;
+}
+
+.document-page {
+  display: block;
+  max-width: 46rem;
+}
+
+.document-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+
+.document-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  justify-items: start;
+  max-width: 100%;
+  margin-top: 0.4rem;
+}
+
+.document-field label {
+  font-weight: 650;
+}
+
+.document-field .choices {
+  max-width: 100%;
+}
+
+.document-field input {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.75rem;
+}
+
+.document-field ::file-selector-button {
+  min-height: 2.75rem;
+  margin-right: 0.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.document-field [hidden],
+.document-field p:empty {
+  display: none;
+}
+
+.as-link {
+  display: block;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.is-difference :is(.choices, .choices > *) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.is-difference button[aria-pressed="true"] {
+  border: 2px solid var(--ink);
+}
+
+.is-difference button[aria-pressed="true"]::before {
+  margin-right: 0.4rem;
+  content: "✓";
+  content: "✓" / "";
+}
+
+.stated {
+  align-self: center;
+  font-weight: 600;
+}
+
+/* Room for a page that can be read beside the lines: nothing has to be switched. */
+@container (min-width: 66rem) {
+  .view-switch {
+    display: none;
+  }
+
+  .both-views {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .two-views[data-shown] :is(.lines-view, .document-view) {
+    display: block;
+  }
+
+  .two-views[data-shown] .document-view {
+    display: grid;
+  }
+}

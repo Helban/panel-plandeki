@@ -1,9 +1,10 @@
 import { parseCorrection } from '../domain/corrections.js';
 import { parseDay, parseStage } from '../domain/orders.js';
 import { parseRole } from '../domain/roles.js';
+import { isTooLongFor } from '../domain/documents.js';
 import { parseCatalogueCode } from '../domain/catalogue.js';
 import { answerCustomerQuote, readCustomerQuote } from './customer-quote.js';
-import { addingEnquiry } from './new-enquiry.js';
+import { addingEnquiry, newReader } from './new-enquiry.js';
 import { ApiError, json } from './responses.js';
 import { clearedSessionCookie, createSecret, sessionCookie } from './session.js';
 import { changePanel, readPanel, startOver } from './visitor.js';
@@ -25,6 +26,13 @@ const readBody = async (request) => {
   throw new ApiError(400, 'badRequest');
 };
 
+/** The length has to be known up front: nothing longer than allowed is ever read in. */
+const requireAllowedLength = (request) => {
+  const length = Number(request.headers.get('Content-Length'));
+  if (!length) throw new ApiError(411, 'badRequest');
+  if (isTooLongFor(length, { otherFields: MAX_BODY_CHARACTERS })) throw new ApiError(422, 'documentTooBig');
+};
+
 const requireSameOrigin = (request) => {
   if (request.headers.get('Origin') !== new URL(request.url).origin) throw new ApiError(403, 'badRequest');
 };
@@ -39,8 +47,19 @@ const change = async ({ request, env }, applyTo) => {
 const readEnquiry = (call) => change(call, (copy, visitor) => copy.readEnquiry(visitor, call.params.id));
 
 const addEnquiry = async (call) => {
-  const { message: text, basedOn, byHand: isByHand, token } = await readBody(call.request);
-  return change(call, await addingEnquiry(call, { text, basedOn, isByHand, token }));
+  const { message: text, basedOn, byHand, hasDocument, token } = await readBody(call.request);
+  const isByHand = byHand === true;
+  // Only somebody typing the lines by hand may keep a document to themselves: any other one has to be sent.
+  return change(call, await addingEnquiry(call, { text, basedOn, isByHand, token, hasDocument: isByHand && hasDocument === true }));
+};
+
+const addEnquiryWithDocument = async (call) => {
+  const { request, env } = call;
+  requireAllowedLength(request);
+  const reader = newReader(env);
+  const { text, token, problem } = await reader.open(request.body, request.headers.get('Content-Type') ?? '');
+  if (problem) throw new ApiError(422, problem);
+  return change(call, await addingEnquiry(call, { text, token, isByHand: false, hasDocument: true, reader }));
 };
 
 const showSiteKey = ({ env }) => json({ siteKey: env.TURNSTILE_SITE_KEY });
@@ -111,6 +130,7 @@ const ROUTES = [
   route('GET', '/api/panel', showPanel),
   route('GET', '/api/human-check', showSiteKey),
   route('POST', '/api/enquiries', addEnquiry),
+  route('POST', '/api/enquiries/with-document', addEnquiryWithDocument),
   route('POST', '/api/enquiries/:id/read', readEnquiry),
   route('POST', '/api/enquiries/:id/lines', addLine),
   route('POST', '/api/enquiries/:id/quote', prepareQuote),

@@ -6,7 +6,7 @@ export const ORIGIN = `https://${PUBLIC_HOST}`;
 export const CHECK_KEY = 'the key of the weekly check';
 
 const LIMITS = { readingsPerCopy: 5, readingsPerAddress: 20, readingsPerDay: 50, copiesPerAddress: 1000, copiesPerDay: 1000 };
-const TIMEOUTS_MS = { turnstile: 500, model: 1000 };
+const TIMEOUTS_MS = { turnstile: 500, count: 500, model: 1000, modelWithDocument: 1000 };
 
 /** `services` are the addresses of stand-ins for Turnstile and the Claude API, see stand-ins.js. */
 export const startServer = async ({ lifetimeSeconds = 600, limits = {}, services = {}, checkKey = CHECK_KEY } = {}) => {
@@ -46,10 +46,10 @@ export const newVisitor = (server) => {
     cookie: null,
     shownCopy: null,
     shownRole: null,
-    async send(method, path, { body, headers } = {}) {
+    async send(method, path, { body, raw, headers } = {}) {
       const reply = await server.fetch(`${ORIGIN}${path}`, {
         method,
-        body: body && JSON.stringify(body),
+        body: raw ?? (body && JSON.stringify(body)),
         headers: {
           Origin: ORIGIN,
           'CF-Connecting-IP': address,
@@ -68,6 +68,15 @@ export const newVisitor = (server) => {
     open: () => visitor.send('GET', '/api/panel'),
     read: (enquiryId, options) => visitor.send('POST', `/api/enquiries/${enquiryId}/read`, { body: {}, ...options }),
     submit: (submission, options) => visitor.send('POST', '/api/enquiries', { body: { token: 'human', ...submission }, ...options }),
+    async submitDocument(document, { message = '', token = 'human' } = {}, headers = {}) {
+      const form = new FormData();
+      form.append('message', message);
+      form.append('token', token);
+      form.append('document', new Blob([document], { type: 'application/pdf' }), 'zapytanie.pdf');
+      // Written out here, so that the request says how long it is, as the one of a browser does.
+      const packed = new Response(form);
+      return visitor.send('POST', '/api/enquiries/with-document', { raw: await packed.arrayBuffer(), headers: { 'Content-Type': packed.headers.get('Content-Type'), ...headers } });
+    },
     addLine: (enquiryId) => visitor.send('POST', `/api/enquiries/${enquiryId}/lines`),
     removeLine: (lineId) => visitor.send('POST', `/api/lines/${lineId}/remove`),
     match: (lineId, code) => visitor.send('POST', `/api/lines/${lineId}/catalogue`, { body: { code } }),

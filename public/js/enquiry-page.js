@@ -1,6 +1,7 @@
 import { actionButton, actionLink } from './action.js';
 import { addressOf } from './address.js';
 import { customerLink } from './customer-link.js';
+import { documentView } from './document-view.js';
 import { element } from './dom.js';
 import { enquiryLine, showFirstMissing } from './enquiry-line.js';
 import { formatMoment } from './format.js';
@@ -9,13 +10,14 @@ import { message } from './message.js';
 import { addLineButton, readingNews } from './own-lines.js';
 import { sums } from './sums.js';
 import texts from './texts/pl.js';
+import { twoViews } from './two-views.js';
 
 const readAction = (enquiry, onRead) =>
   element(
     'div',
     { className: 'read-action' },
     actionButton({ id: 'read-enquiry', label: texts.readEnquiry, isPrimary: true }, () => onRead(enquiry.id)),
-    element('span', { className: 'soft' }, texts.readHint),
+    element('span', { className: 'soft' }, enquiry.document ? texts.documents.readHint : texts.readHint),
   );
 
 const editableLines = (enquiry, panel, actions) => {
@@ -38,15 +40,20 @@ const lastQuote = ({ status, quote }) =>
 
 /** A sample the visitor can still finish: one with a quote is locked. */
 const openSample = (enquiries) =>
-  enquiries.find(({ status }) => status === 'new')
+  enquiries.find(({ status, document }) => status === 'new' && !document)
   ?? enquiries.find(({ status, readingOrigin }) => status === 'read' && readingOrigin === 'stored');
+
+const originOf = ({ status, document, readingOrigin }) => {
+  if (status === 'quoted') return texts.linesLocked;
+  return (document ? texts.documents.readingOrigins : texts.readingOrigins)[readingOrigin];
+};
 
 const lineList = (enquiry, panel, actions) => [
   element(
     'div',
     { className: 'lines-head' },
     element('h2', { id: 'lines', tabIndex: -1 }, texts.lines),
-    element('p', { className: 'soft' }, enquiry.status === 'quoted' ? texts.linesLocked : texts.readingOrigins[enquiry.readingOrigin]),
+    element('p', { className: 'soft' }, originOf(enquiry)),
   ),
   ...readingNews(enquiry, openSample(panel.enquiries)),
   ...(enquiry.deadline ? [element('p', { className: 'soft' }, texts.deadline(enquiry.deadline))] : []),
@@ -54,12 +61,21 @@ const lineList = (enquiry, panel, actions) => [
   enquiry.status === 'quoted' ? lockedLines(enquiry.lines) : editableLines(enquiry, panel, actions),
 ];
 
+const whatWasRead = (enquiry, panel, actions) => {
+  const lines = lineList(enquiry, panel, actions);
+  return enquiry.document ? [twoViews(enquiry.id, { lines, document: documentView(enquiry, panel.copy, actions) })] : lines;
+};
+
 /**
  * The way to see what a change in the message does to the reading and to the price. It stands under the lines: right
  * after a reading a second press must not land on it, where "read" has just been.
  */
-const tryAnother = (enquiry) =>
-  element('p', { className: 'try-another' }, element('a', { id: 'try-another', className: 'button', href: addressOf.variantOf(enquiry.id) }, texts.compose.variant.title));
+const tryAnother = ({ id, document }) => {
+  const { href, label } = document
+    ? { href: addressOf.newEnquiry, label: texts.documents.tryOwn }
+    : { href: addressOf.variantOf(id), label: texts.compose.variant.title };
+  return element('p', { className: 'try-another' }, element('a', { id: 'try-another', className: 'button', href }, label));
+};
 
 const senderOf = ({ customer, receivedAt }) => [
   customerLink(customer),
@@ -70,8 +86,10 @@ const page = (enquiry, panel, actions) => [
   element('a', { className: 'back', href: addressOf.enquiryList }, texts.allEnquiries),
   element('h1', { id: 'page-title', tabIndex: -1 }, enquiry.subject),
   element('p', { className: 'soft' }, ...senderOf(enquiry)),
-  message(enquiry.body, enquiry.lines.map((line) => line.sourceText)),
-  ...(enquiry.status === 'new' ? [readAction(enquiry, actions.onRead)] : [...lineList(enquiry, panel, actions), tryAnother(enquiry)]),
+  enquiry.body ? message(enquiry.body, enquiry.lines.map((line) => line.sourceText)) : element('p', { className: 'soft' }, texts.documents.noMessage),
+  ...(enquiry.status === 'new'
+    ? [readAction(enquiry, actions.onRead), ...(enquiry.document ? [documentView(enquiry, panel.copy, actions)] : [])]
+    : [...whatWasRead(enquiry, panel, actions), tryAnother(enquiry)]),
 ];
 
 const showMissing = (lines) => {

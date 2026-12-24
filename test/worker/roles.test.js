@@ -5,7 +5,7 @@ import { enquiryIn, newVisitor, openLink, orderIn, ORIGIN, quoteIn, startServer,
 const WAITING_SAMPLE = 45;
 const SAMPLE_ORDER = 44;
 // See src/copy/visitor-copy.js.
-const MAX_EVENTS = 350;
+const MAX_ROWS_WRITTEN = 1000;
 const NOT_YOUR_ROLE = { status: 403, answer: { error: 'notYourRole' } };
 
 let server;
@@ -184,9 +184,9 @@ test('news that came after the person looked stays news, and looking twice write
 test('switching roles without end wears the copy out like any other change', async () => {
   const visitor = newVisitor(server);
   await visitor.as('crew');
-  await (await storageOf(server, visitor.shownCopy)).exec('UPDATE meta SET role_switches = ? - (SELECT MAX(id) FROM events)', MAX_EVENTS - 2);
-  assert.deepEqual([(await visitor.as('office')).status, (await visitor.as('crew')).status], [200, 200]);
-  assert.deepEqual((await visitor.as('office')).answer, { error: 'tooManyChanges' });
+  await (await storageOf(server, visitor.shownCopy)).exec('UPDATE meta SET rows_written = ?', MAX_ROWS_WRITTEN - 2);
+  assert.equal((await visitor.as('office')).status, 200);
+  assert.deepEqual((await visitor.as('crew')).answer, { error: 'tooManyChanges' });
   assert.equal((await visitor.markSeen(Date.now())).status, 200);
 });
 

@@ -42,6 +42,19 @@ export const openPanelBeforeEach = ({ hasGuide = false } = {}) => {
   return panel;
 };
 
+// What the page needs of Turnstile. `answer` is the callback it calls back with.
+const checkAnswering = (answer) => `window.turnstile = {
+  render: (area, options) => { setTimeout(() => options['${answer}']?.('human'), 50); return 'widget'; },
+  remove: () => {},
+};`;
+
+/** Stands in for Turnstile. Without an answer the browser blocks it. */
+export const useCheck = async (page, answer = 'callback') => {
+  await page.unroute('https://challenges.cloudflare.com/**');
+  await page.route('https://challenges.cloudflare.com/**', (route) =>
+    (answer ? route.fulfill({ contentType: 'text/javascript', body: checkAnswering(answer) }) : route.abort()));
+};
+
 /** Whether the focused control is on the screen and clear of the bars that stick to its edges. */
 export const isFocusInSight = (page) => page.evaluate(() => {
   const { top, bottom } = document.activeElement.getBoundingClientRect();

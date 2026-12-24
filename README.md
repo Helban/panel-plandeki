@@ -3,12 +3,12 @@
 https://panel.helban.dev, in Polish.
 
 A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and installs
-them. An enquiry written as an e-mail becomes a list of items. A person corrects it, code counts the price, and
+them. An enquiry, an e-mail or a PDF with it, becomes a list of items. A person corrects it, code counts the price, and
 the customer accepts the quote behind a link. The quote then becomes an order with a day, stages and a history.
 
 Three roles share the panel: the office, the owner who approves big quotes, and the crew, whose view for a phone
 has no prices. Every customer has a card, the owner has a page with the numbers of the day, and the orders can be
-saved as a file for Excel. Claude read the sample messages beforehand and reads a changed or pasted one live. There
+saved as a file for Excel. Claude read the sample messages beforehand and reads a changed or pasted one, or an uploaded PDF, live. There
 are no user accounts, no connected mailbox and no e-mails sent: the page says so.
 
 Every visitor gets a private copy that disappears seven days after the last change.
@@ -36,6 +36,10 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 
     node scripts/read-samples.js                     # reads the sample messages again, after a change of one or of the instructions
     node scripts/compare-models.js results.json 3    # each model, three rounds over eval/enquiries.js, graded against the key
+    node scripts/compare-models.js results.json 3 documents    # the same over the PDF files of eval/documents.js
+
+`node scripts/make-documents.js` prints the invented PDF files again, the one behind the sample enquiry (`documents/`) and the
+ones for measuring. A new sample file needs a new stored reading.
 
 `scripts/check-live.js <address>` goes over a deployed version right after a deploy. `CHECK_KEY=... node scripts/weekly-check.js`
 is for a weekly timer: it walks the public panel to a price in a browser and has one message read live, about one cent.
@@ -48,13 +52,15 @@ It ends with an error at the first thing that does not work, so the timer can ra
 
 - `src/worker.js` entrypoint. `src/api/` HTTP: routes, session cookie, answers.
 - `src/copy/` the Durable Object with one visitor's data, and its tables.
-- `src/reader/` what the model is told, the shape of its answer, the call. The Worker and the scripts share it.
+- `src/reader/` what the model is told, the shape of its answer, the call, and the Durable Object that makes it. The Worker and
+  the scripts share it.
 - `src/limits/` the Durable Object that counts what an address and everybody together have used up today.
 - `src/domain/` logic without platform objects: units, prices, what needs a second look, sample data,
   what the page shows.
 - `public/` files the browser gets exactly as they are here. `index.html` + `js/app.js` is the panel,
   `oferta.html` + `js/customer-app.js` the page behind a customer's link. `public/js/texts/` one file per language.
-- `eval/` invented enquiries with the right answers, and the grader that puts readings through the panel's own code.
+- `eval/` invented enquiries and PDF files with the right answers, and the grader that puts readings through the panel's own code.
+- `documents/` the source of the sample document. Its PDF and the pictures of its pages are in `public/dokumenty/`.
 - `test/unit/` logic, `test/worker/` the built Worker over HTTP, `test/browser/` the page in Chromium.
 - `cloudflare.config.ts` name, bindings, Durable Object class, lifetime of a copy.
 
@@ -108,9 +114,19 @@ It ends with an error at the first thing that does not work, so the timer can ra
   address with the first screen, so a refresh stays where the person is.
 - The model only reads. It never counts, sets a price or fills in what the message leaves out: an empty field says
   whether the client left it out, wrote it without a unit, or wrote something that cannot be used.
-- Before a live reading is paid for: the length of the message, Turnstile, a limit on bursts from one address, then a place among
-  the 5 readings of the copy, the 20 of the address and the 50 of everybody that day (UTC). Every failure after Turnstile ends
-  the same way: the message stays next to an empty form, and the rest of the panel works without the model.
+- Before a live reading is paid for: the size of what was sent (6000 characters, 2 MB for a file), Turnstile, a limit on bursts from
+  one address, for a PDF the free count of its tokens, then a place among the 5 readings of the copy, the 20 of the address and
+  the 50 of everybody that day (UTC). An outage or a used up limit ends the same way everywhere: the message stays next to an
+  empty form, and the rest of the panel works without the model.
+- A file that is no PDF, is over 2 MB, has a password, is damaged or counts more than 20 000 tokens (about five full pages) is
+  turned away with the reason. Nothing is saved then, and what was typed stays in the form.
+- An uploaded PDF is never stored. The Durable Object that reads it has it in memory for a few seconds, the browser tab as long
+  as it stays open. After a refresh the page says so and takes the file again, for comparing only.
+- The code can look for the words of an item in the message, but not in a document. So everything that comes from a document has a
+  "compare with the document" button instead of a check.
+- When the message and the document give two values for one field, the model reports both, the code empties the field whatever the
+  model has put there, and a person picks. Both values stay beside the field after that. The same size in other units is no
+  difference. A message that says the document is out of date corrects it.
 - The weekly check is a program, and Turnstile is there to stop programs. The header `X-Check-Key` with the right key takes the
   place of that one check; every limit still holds. Without `CHECK_KEY` on the server nobody passes this way.
 - Search engines may list the start page of the public address only. A quote, the API, the scripts and the pages of every other address say `noindex`.
@@ -118,12 +134,13 @@ It ends with an error at the first thing that does not work, so the timer can ra
   take the order back.
 - The daily numbers live outside the visitors' copies, so starting again does not reset them. Addresses are kept only
   as an HMAC under a key that is thrown away at midnight. An IPv6 address counts by its /64 network.
-- A copy takes about 300 changes (switching the role counts as one), 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a
-  day, everybody together 500. They hold back ordinary load and simple scripts. They count changes, not rows, so they are no
-  guarantee against the limit of rows a day on the platform's free plan, which stops every object on the account.
+- A copy takes 1000 written rows, the 110 or so of making it included: about 220 ordinary changes, or about ten quotes of 40 lines
+  prepared and deleted. It also takes 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a day,
+  everybody together 500. Rows are what the platform's free plan limits (100 000 a day, and then every object on the account
+  stops): one address can use up about half of them, three working together still all.
 - A sample nobody has changed is answered from its stored reading, for free.
 - A thing we do not sell stays on the list without a price until a person matches it to the catalogue or removes it.
-- When a message gives two values for the same thing, the field stays empty, both stand beside it, and a person decides.
+- When one source gives two values for the same thing, the field stays empty, both stand beside it, and a person decides.
 - "Not stated" is not "no": an item whose message does not mention installation has no price until a person decides.
 - A reading may only name codes from the catalogue. Any other code counts as no match.
 - All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong
@@ -142,6 +159,28 @@ It ends with an error at the first thing that does not work, so the timer can ra
 
 The difference is in messages that say "8 pieces" at the top and "6 pieces" at the end. In two of the six such messages
 Haiku picked one value every time and did not say so. Fifteen items fit in the limit of 4000 output tokens, thirty do not.
+
+### With a PDF
+
+Measured on 25 December 2026 on 25 invented enquiries with a PDF (`eval/documents.js`: tables, letters, a form, a drawing, three
+scans without a text layer), three times each:
+
+| | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|
+| wrong values without a warning, of 1269 | 2 | 0 |
+| two different values, not reported, of 39 | 0 | 0 |
+| time of one reading, median / longest | 5.4 s / 11.5 s | 3.0 s / 10.9 s |
+| cost of one reading | 0.0011 USD | 0.0155 USD |
+
+An early sample message, "4 for the sides, the rest as in the document", was read as a correction, and nobody was told about the 6
+in the file. The instructions now say what a correction is, and that message is one of the 25.
+
+## CPU time
+
+The free plan of the platform gives the Worker 10 ms of CPU time for a request and only now and then lets more through. Reading in
+the Worker took 21 to 80 ms for a file of 2 MB, and 13 to 39 ms for a text, most of it the library for the Claude API. That work is
+therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), which has 30 s. The Worker only passes the stream on:
+4 to 9 ms for the same files.
 
 ## Traps
 

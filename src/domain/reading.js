@@ -1,4 +1,5 @@
-import { isQuantity, isSide } from './corrections.js';
+import { columnOf, isQuantity, isSide } from './corrections.js';
+import { agreedIn, differencesIn } from './differences.js';
 import { isCountedInPieces, toMillimetres } from './units.js';
 
 const NOT_GIVEN = 'BRAK';
@@ -30,9 +31,22 @@ const usableQuantity = ({ quantity, quantityUnit }, isMatched) => {
   return isUsable ? quantity : null;
 };
 
+const EMPTY = { color: '' };
+
+/**
+ * What comparing the message with the document changes in a row. Where the two differ, nothing is picked, whatever the
+ * model has put there: a person chooses. Where they agree after all, the value the model has left out comes back.
+ */
+const settledBySources = (item, row) => ({
+  ...Object.fromEntries(agreedIn(item)
+    .map(({ field, value }) => [columnOf(field), typeof value === 'boolean' ? Number(value) : value])
+    .filter(([column, value]) => value !== null && row[column] === (EMPTY[column] ?? null))),
+  ...Object.fromEntries(differencesIn(item).map(({ field }) => [columnOf(field), EMPTY[field] ?? null])),
+});
+
 const lineFromItem = (item, catalogueCodes) => {
   const code = matchedCode(item.catalogueCode, catalogueCodes);
-  return {
+  const row = {
     name: clip(item.name),
     catalogue_code: code,
     quantity: usableQuantity(item, code !== null),
@@ -44,6 +58,7 @@ const lineFromItem = (item, catalogueCodes) => {
     installation: storedFlag(item.installation),
     source_text: item.sourceText.trim(),
   };
+  return { ...row, ...settledBySources(item, row) };
 };
 
 export const lineId = (enquiryId, position) => `${enquiryId}-${position}`;

@@ -6,6 +6,7 @@ import { currentStep, guideContent } from './guide.js';
 import { keepFocus } from './keep-focus.js';
 import { navigation } from './navigation.js';
 import { onReturn } from './on-return.js';
+import { keepDocument } from './own-documents.js';
 import { stageName } from './order-facts.js';
 import { showMoved } from './order-list-page.js';
 import { pointerReleased } from './pointer.js';
@@ -14,6 +15,7 @@ import { roleSwitch } from './role-switch.js';
 import { screenAt } from './screen.js';
 import { startAgainButton } from './start-again.js';
 import texts from './texts/pl.js';
+import { showView } from './two-views.js';
 import { closeGuide, haveRolesAppeared, isGuideClosed, openGuide, rememberOwnerLooked, rememberRoles } from './visit-memory.js';
 
 const noticeArea = document.getElementById('notice');
@@ -84,6 +86,7 @@ const draw = () => {
   barActions.replaceChildren(...bar.actions);
   barArea.hidden = bar.text.length === 0;
   showTitle();
+  showLoaded();
 };
 
 const clearNotice = () => {
@@ -130,7 +133,6 @@ const update = async (pendingPanel, fallbackId = 'lines', beforeDraw = () => {})
     await pointerReleased();
     beforeDraw();
     keepFocus(draw, fallbackId);
-    showLoaded();
     quietBell();
     return true;
   } catch (error) {
@@ -224,6 +226,7 @@ const actions = {
     if (panel.role !== 'office' && !await update(api.switchRole('office'))) return false;
     if (!await update(api.addEnquiry(submission))) return false;
     const [added] = panel.enquiries;
+    if (submission.file) keepDocument({ copy: panel.copy, enquiryId: added.id }, submission.file);
     // Whoever has gone to do something else while the message was being read stays there.
     if (location.hash === sentFrom) goTo(addressOf.enquiry(added.id));
     announce(texts.enquiryAdded(added.lines.length));
@@ -233,6 +236,11 @@ const actions = {
     if (!await update(api.addLine(enquiryId))) return;
     const { lines } = panel.enquiries.find(({ id }) => id === enquiryId);
     document.getElementById(`${lines.at(-1).id}-quantity`)?.focus();
+  },
+  onAttachDocument: (place, file) => {
+    keepDocument(place, file);
+    draw();
+    showView('document');
   },
   onRemoveLine: (lineId) => update(api.removeLine(lineId)),
   onMatchLine: (lineId, code) => update(api.matchLine(lineId, code)),

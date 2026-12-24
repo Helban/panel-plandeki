@@ -25,6 +25,7 @@ export default defineConfig(({ mode }) => {
       env: {
         ASSETS: bindings.assets(),
         COPIES: bindings.durableObject({ worker: name, exportName: 'VisitorCopy' }),
+        READERS: bindings.durableObject({ worker: name, exportName: 'EnquiryReader' }),
         DAILY_USE: bindings.durableObject({ worker: name, exportName: 'DailyUse' }),
         NEW_COPIES: bindings.rateLimit({
           namespace: isCheck ? '4102' : '4101',
@@ -45,7 +46,7 @@ export default defineConfig(({ mode }) => {
           copiesPerDay: 500,
         }),
         // Fifteen items take about 11 s to read, an answer cut at the limit of tokens about 19 s.
-        TIMEOUTS_MS: bindings.json({ turnstile: 5000, model: 25_000 }),
+        TIMEOUTS_MS: bindings.json({ turnstile: 5000, count: 10_000, model: 25_000, modelWithDocument: 40_000 }),
         TURNSTILE_SITE_KEY: bindings.text(isCheck ? ALWAYS_PASSES_SITE_KEY : '0x4AAAAAAG_kTVQ3Enxx_3M0'),
         TURNSTILE_SECRET: bindings.secret(),
         TURNSTILE_URL: bindings.text('https://challenges.cloudflare.com/turnstile/v0/siteverify'),
@@ -57,6 +58,8 @@ export default defineConfig(({ mode }) => {
       exports: {
         VisitorCopy: exports.durableObject({ storage: 'sqlite' }),
         DailyUse: exports.durableObject({ storage: 'sqlite' }),
+        // Stores nothing. The free plan has no other kind.
+        EnquiryReader: exports.durableObject({ storage: 'sqlite' }),
       },
     },
   };

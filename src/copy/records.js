@@ -13,6 +13,21 @@ export const insertAll = (sql, tables) => {
   }
 };
 
+/** The same database, with a count of the rows written through it: the platform has a limit on them, not on the changes. */
+export const countingRows = (sql) => {
+  const cursors = [];
+  return {
+    sql: {
+      exec: (...query) => {
+        const cursor = sql.exec(...query);
+        cursors.push(cursor);
+        return cursor;
+      },
+    },
+    rowsWritten: () => cursors.reduce((sum, cursor) => sum + cursor.rowsWritten, 0),
+  };
+};
+
 export const loadPanelRecords = (sql) => ({
   customers: sql.exec('SELECT * FROM customers').toArray(),
   enquiries: sql.exec('SELECT * FROM enquiries').toArray(),

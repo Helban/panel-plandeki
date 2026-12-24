@@ -2,6 +2,7 @@ import { handleApi } from './api/routes.js';
 
 export { VisitorCopy } from './copy/visitor-copy.js';
 export { DailyUse } from './limits/daily-use.js';
+export { EnquiryReader } from './reader/enquiry-reader.js';
 
 // Listed in runWorkerFirst too, see cloudflare.config.ts.
 const PAGES = ['/', '/oferta'];

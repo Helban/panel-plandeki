@@ -1,32 +1,11 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { MAX_DOCUMENT_TOKENS } from '../domain/documents.js';
 import { storedReadingFor } from '../domain/sample-data.js';
 import { parseMessage } from '../domain/submissions.js';
 import { visitorAddress } from '../limits/address.js';
-import { READING_MODEL } from '../reader/model.js';
-import { ReadingError, readMessage } from '../reader/read-message.js';
 import { CheckUnavailableError, isOwnCheck, requireHuman } from './human-check.js';
 import { ApiError } from './responses.js';
 
 const typedByHand = (problem = null) => ({ origin: 'manual', raw: null, model: null, problem });
-
-const logFailure = (error) => console.error(JSON.stringify({
-  message: 'live reading failed',
-  error: String(error),
-  cause: error.cause ? `${error.cause.name} ${error.cause.status ?? ''}`.trim() : null,
-}));
-
-const askModel = async (env, message) => {
-  // One paid call for one reserved place: the library must not repeat it on its own.
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_URL, maxRetries: 0, timeout: env.TIMEOUTS_MS.model });
-  try {
-    const { raw } = await readMessage(client, { model: READING_MODEL, message });
-    return { origin: 'live', raw, model: READING_MODEL, problem: null };
-  } catch (error) {
-    if (!(error instanceof ReadingError)) throw error;
-    logFailure(error);
-    return typedByHand(error.code);
-  }
-};
 
 const isAffordable = (env, address) => {
   const { readingsPerAddress: perAddress, readingsPerDay: perDay } = env.LIMITS;
@@ -34,51 +13,66 @@ const isAffordable = (env, address) => {
 };
 
 /** Whoever cannot get a live reading, for whatever reason, goes on with an empty form next to the message. */
-const readLive = async ({ request, env, message }, { copy, visitor }) => {
-  const address = visitorAddress(request);
-  const { success: isCalm } = await env.READING_BURSTS.limit({ key: address });
-  if (!isCalm) return { reading: typedByHand('unavailable') };
-
+const readLive = async ({ request, env }, { message, reader }, { copy, visitor }) => {
   const place = await copy.reserveReading(visitor, env.LIMITS.readingsPerCopy);
   if (!place.ok) return { refusal: place };
   if (!place.isReserved) return { reading: typedByHand('copyUsedUp') };
-  if (!await isAffordable(env, address)) {
+  if (!await isAffordable(env, visitorAddress(request))) {
     await copy.returnReading(visitor.secret);
     return { reading: typedByHand('unavailable') };
   }
-  const reading = await askModel(env, message);
+  const { raw, model, problem } = await reader.read(message);
   // The day keeps its count, because a failed call may have cost money. The visitor got nothing for it.
-  if (reading.problem === 'unavailable') await copy.returnReading(visitor.secret);
-  return { reading };
+  if (problem === 'unavailable') await copy.returnReading(visitor.secret);
+  return { reading: problem ? typedByHand(problem) : { origin: 'live', raw, model, problem } };
+};
+
+/** From the cheapest to the dearest. Whoever does not get through costs nothing and leaves nothing behind. */
+const checkBeforePaying = async ({ request, env }, { message, token, reader, hasDocument }) => {
+  if (!await isOwnCheck(request, env)) await requireHuman(env, { token, address: request.headers.get('CF-Connecting-IP') ?? undefined });
+  const { success: isCalm } = await env.READING_BURSTS.limit({ key: visitorAddress(request) });
+  if (!isCalm) return typedByHand('unavailable');
+  if (!hasDocument) return null;
+
+  const { tokens, problem } = await reader.count(message);
+  if (problem) throw new ApiError(422, problem);
+  if (tokens === null) return typedByHand('unavailable');
+  if (tokens > MAX_DOCUMENT_TOKENS) throw new ApiError(422, 'documentTooLong');
+  return null;
 };
 
 /** Decides what the message will be read by before anything is written. Returns null when it has to be the model. */
-const readingWithoutModel = async ({ request, env }, { message, isByHand, token }) => {
-  if (isByHand) return typedByHand();
-  const stored = storedReadingFor(message);
+const readingWithoutModel = async (call, submission) => {
+  if (submission.isByHand) return typedByHand();
+  const stored = submission.hasDocument ? null : storedReadingFor(submission.message);
   if (stored) return { origin: 'stored', ...stored, problem: null };
-  if (await isOwnCheck(request, env)) return null;
   try {
-    await requireHuman(env, { token, address: request.headers.get('CF-Connecting-IP') ?? undefined });
-    return null;
+    return await checkBeforePaying(call, submission);
   } catch (error) {
     if (!(error instanceof CheckUnavailableError)) throw error;
-    logFailure(error);
+    console.error(JSON.stringify({ message: 'no answer about a visitor', error: String(error) }));
     return typedByHand('unavailable');
   }
 };
 
-/** Returns the change that adds the enquiry to a copy, for changePanel. */
-export const addingEnquiry = async ({ request, env }, { text, basedOn, isByHand, token }) => {
-  const { message, problem } = parseMessage(text);
-  if (problem) throw new ApiError(422, problem);
-  const ready = await readingWithoutModel({ request, env }, { message, isByHand: isByHand === true, token });
+/** Every enquiry gets an object of its own to read it. Asking for one costs nothing until it is used. */
+export const newReader = (env) => env.READERS.get(env.READERS.newUniqueId());
 
-  const enquiryWith = (reading) => ({ message, basedOn: typeof basedOn === 'string' ? basedOn : null, reading });
+/**
+ * Returns the change that adds the enquiry to a copy, for changePanel. With `hasDocument` there is a PDF: `reader` holds it, or
+ * the visitor keeps it and types the lines by hand.
+ */
+export const addingEnquiry = async (call, { text, basedOn, isByHand, token, hasDocument, reader = newReader(call.env) }) => {
+  const { message, problem } = parseMessage(text, { mayBeEmpty: hasDocument });
+  if (problem) throw new ApiError(422, problem);
+  const ready = await readingWithoutModel(call, { message, isByHand, token, reader, hasDocument });
+
+  const enquiryWith = (reading) =>
+    ({ message, basedOn: typeof basedOn === 'string' ? basedOn : null, document: hasDocument ? 'own' : 'none', reading });
 
   return async (copy, visitor) => {
     if (ready) return copy.addEnquiry(visitor, enquiryWith(ready));
-    const { reading, refusal } = await readLive({ request, env, message }, { copy, visitor });
+    const { reading, refusal } = await readLive(call, { message, reader }, { copy, visitor });
     // The shown role was compared before the reading was paid for. A switch made since then must not waste it.
     return refusal ?? copy.addEnquiry({ secret: visitor.secret }, enquiryWith(reading));
   };

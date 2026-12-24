@@ -18,7 +18,7 @@ if (!address) throw new Error('Give the address of the panel');
 const origin = new URL(address).origin;
 
 const publicDirectory = new URL('../public/', import.meta.url);
-const servedFiles = readdirSync(publicDirectory, { recursive: true }).filter((file) => /\.(html|js|css|woff2|svg|png|xml)$|^robots\.txt$/.test(file));
+const servedFiles = readdirSync(publicDirectory, { recursive: true }).filter((file) => /\.(html|js|css|woff2|svg|png|pdf|xml)$|^robots\.txt$/.test(file));
 /** The pages are served without the file name. */
 const addressOf = (file) => `${origin}/${file.replace(/^index\.html$/, '').replace(/\.html$/, '')}`;
 const isServedAsHere = async (file) => {

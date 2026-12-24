@@ -32,7 +32,7 @@ const eyeletsOf = ({ eyeletSpacingMm, eyeletsStated }, unknownEyelets) => {
 };
 
 /** The drawing and the words of a line, the same in the enquiry, in the quote and for the customer. */
-export const lineDescription = (line, { unknownEyelets, source }) => {
+export const lineDescription = (line, { unknownEyelets, source, afterSource = [] }) => {
   const eyelets = eyeletsOf(line, unknownEyelets);
   const picture = drawing(line);
   // Eyelets are a matter of tarpaulins: nobody misses them on a screw.
@@ -47,6 +47,7 @@ export const lineDescription = (line, { unknownEyelets, source }) => {
       element('p', { className: 'name' }, line.item?.name ?? line.name),
       ...paragraph(details.filter(Boolean).join(', ')),
       ...(source ? [element('blockquote', { className: 'soft' }, `„${source}”`)] : []),
+      ...afterSource,
       ...paragraph(priceExplanation(line), 'soft'),
       ...paragraph(installationOf(line)),
     ),

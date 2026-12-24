@@ -5,6 +5,7 @@ import { linesFromReading } from './reading.js';
 import { BIG_ENQUIRY, waitingQuoteRecords } from './sample-approval.js';
 import { NEXT_NUMBER, PAST_ENQUIRIES, pastOrderRecords } from './sample-orders.js';
 import { workingTime } from './sample-days.js';
+import { SAMPLE_DOCUMENTS } from './sample-documents.js';
 import { SAMPLE_MESSAGES } from './sample-messages.js';
 import { SAMPLE_READINGS } from './sample-readings.js';
 
@@ -12,6 +13,7 @@ const HOUR_MS = 60 * 60 * 1000;
 // Minutes after midnight UTC, inside office hours in Poland.
 const RECEIVED_AT_MINUTES = 8 * 60 + 12;
 const UNREAD_FOR_MS = 2 * HOUR_MS;
+const UNREAD_WITH_DOCUMENT_FOR_MS = 3 * HOUR_MS;
 
 // Invented on purpose and visibly so: example.com addresses, zero phone numbers, tax ids whose
 // check digit is wrong and a town that does not exist.
@@ -63,6 +65,13 @@ const openEnquiries = (now) => [
     received_at: now - UNREAD_FOR_MS,
   },
   {
+    id: 'oslony-stodoly',
+    customer_id: 'siedem-stogow',
+    subject: 'Osłony na stodołę (PDF)',
+    status: 'new',
+    received_at: now - UNREAD_WITH_DOCUMENT_FOR_MS,
+  },
+  {
     id: 'ogrodek',
     customer_id: 'cztery-parasole',
     subject: 'Osłony ogródka na zimę',
@@ -85,6 +94,8 @@ const openEnquiries = (now) => [
   },
 ];
 
+const hasDocument = (enquiryId) => Object.hasOwn(SAMPLE_DOCUMENTS, enquiryId);
+
 /** The records that reading an enquiry adds, or null when there is no stored reading for it. */
 export const storedReadingOf = (enquiryId, now) => {
   if (!Object.hasOwn(SAMPLE_READINGS, enquiryId)) return null;
@@ -95,9 +106,9 @@ export const storedReadingOf = (enquiryId, now) => {
   };
 };
 
-/** A copy of a sample nobody has changed needs no new reading. */
+/** A copy of a sample nobody has changed needs no new reading. One that was read together with a document is not enough. */
 export const storedReadingFor = (message) => {
-  const id = Object.keys(SAMPLE_MESSAGES).find((sampleId) => SAMPLE_MESSAGES[sampleId] === message);
+  const id = Object.keys(SAMPLE_MESSAGES).find((sampleId) => SAMPLE_MESSAGES[sampleId] === message && !hasDocument(sampleId));
   return id ? { raw: SAMPLE_READINGS[id].raw, model: SAMPLE_READINGS[id].model } : null;
 };
 
@@ -116,6 +127,7 @@ const enquiryRecords = (now) => {
     .map((enquiry) => ({
       ...enquiry,
       body: SAMPLE_MESSAGES[enquiry.id],
+      document: hasDocument(enquiry.id) ? 'sample' : 'none',
       address: CUSTOMERS.find(({ id }) => id === enquiry.customer_id).address,
     }));
   const read = enquiries

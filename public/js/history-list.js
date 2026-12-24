@@ -8,13 +8,14 @@ const FORMATS = {
   widthMm: (side) => `${formatMetres(side)}\u00a0m`,
   heightMm: (side) => `${formatMetres(side)}\u00a0m`,
   eyeletSpacingMm: formatSpacing,
+  color: (color) => `„${color}”`,
   installation: (isOrdered) => (isOrdered ? texts.withInstallation : texts.withoutInstallation),
 };
 
 const correction = ({ linePosition, field, from, to, replacesReading }) => {
   const place = texts.history.place(linePosition, texts.subjects[field]);
   const now = FORMATS[field](to);
-  if (from === null) return texts.history.filledIn(place, now);
+  if (from === null || from === '') return texts.history.filledIn(place, now);
   const before = FORMATS[field](from);
   return replacesReading ? texts.history.corrected(place, before, now) : texts.history.changedAgain(place, before, now);
 };

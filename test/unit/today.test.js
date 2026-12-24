@@ -46,7 +46,7 @@ test('the sample data gives the owner something to look at, whatever day it is',
   const STEP_MS = 7 * 60 * 60 * 1000;
   for (let now = NOW; now < NOW + 2 * 365 * DAY_MS; now += STEP_MS) {
     const { today } = samplePanel(now, 'owner');
-    assert.deepEqual([today.unanswered.length, today.toApprove, today.late.length], [5, [45], 1], new Date(now).toISOString());
+    assert.deepEqual([today.unanswered.length, today.toApprove, today.late.length], [6, [45], 1], new Date(now).toISOString());
     assert.equal(today.accepted.length, 4, new Date(now).toISOString());
     // From the first free day before a Monday on, nobody works any more this week.
     const isWorkLeft = workingDay(Date.parse(dayInPoland(now)), 0) <= weekOf(now).to;

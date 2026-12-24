@@ -74,7 +74,7 @@ test('?start=zlecenia opens the orders with the new enquiry on top, and a refres
   await page.goto(`${panel.address}/?start=zlecenia`);
   await page.waitForSelector('.order-row');
   assert.equal(await page.innerText('.unread a'), 'Plandeki na wiatę');
-  const [unread, firstOrder] = await Promise.all([page.locator('.unread').boundingBox(), page.locator('.order-row').first().boundingBox()]);
+  const [unread, firstOrder] = await Promise.all([page.locator('.unread').first().boundingBox(), page.locator('.order-row').first().boundingBox()]);
   assert.ok(unread.y < firstOrder.y);
   assert.equal(new URL(page.url()).search, '');
 

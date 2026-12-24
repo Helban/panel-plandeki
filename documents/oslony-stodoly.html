@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Zestawienie osłon na stodołę</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #1c1c1c; background: #fff; font: 15px/1.5 "Liberation Sans", Arial, sans-serif; }
+  .page { position: relative; width: 794px; height: 1122px; padding: 68px 72px; overflow: hidden; }
+  .page + .page { break-before: page; }
+  header { display: flex; justify-content: space-between; padding-bottom: 14px; border-bottom: 2px solid #1c1c1c; }
+  header p, h1, h2 { margin: 0; }
+  .firm { font-size: 19px; font-weight: 700; }
+  h1 { margin: 44px 0 14px; font-size: 27px; }
+  h2 { margin: 34px 0 10px; font-size: 19px; }
+  table { width: 100%; margin: 22px 0; border-collapse: collapse; font-size: 16px; }
+  th, td { padding: 11px 10px; border: 1px solid #777; text-align: left; }
+  th { background: #ececec; }
+  .number { text-align: right; }
+  svg { display: block; width: 100%; margin: 18px 0; }
+  svg text { font: 16px "Liberation Sans", Arial, sans-serif; }
+  footer { position: absolute; right: 72px; bottom: 44px; left: 72px; display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid #777; font-size: 13px; }
+</style>
+</head>
+<body>
+<section class="page">
+  <header>
+    <div><p class="firm">Gospodarstwo Siedem Stogów</p><p>Zmyślin Dolny 12, 00-000 Zmyślin</p></div>
+    <div><p>siedem.stogow@example.com</p><p>tel. 000 000 004</p></div>
+  </header>
+  <h1>Zestawienie osłon na stodołę</h1>
+  <p>Stodoła jest otwarta z czterech stron. Osłony mają chronić maszyny przed deszczem i śniegiem. Wszystkie wymiary podajemy na gotowo, po wykończeniu brzegów.</p>
+  <table>
+    <tr><th>Lp.</th><th>Element</th><th class="number">Sztuk</th><th class="number">Szerokość</th><th class="number">Wysokość</th><th>Kolor</th></tr>
+    <tr><td>1</td><td>Osłona boku</td><td class="number">6</td><td class="number">3,00 m</td><td class="number">2,00 m</td><td>zielony</td></tr>
+    <tr><td>2</td><td>Osłona czoła</td><td class="number">1</td><td class="number">5,00 m</td><td class="number">3,00 m</td><td>zielony</td></tr>
+    <tr><td>3</td><td>Okno z folii przezroczystej</td><td class="number">2</td><td class="number">2,00 m</td><td class="number">1,50 m</td><td>przezroczysty</td></tr>
+  </table>
+  <p>Rozstaw oczek i sposób mocowania opisaliśmy na stronie 2.</p>
+  <footer><span>Dokument przykładowy, firma zmyślona</span><span>Strona 1 z 2</span></footer>
+</section>
+<section class="page">
+  <header>
+    <div><p class="firm">Gospodarstwo Siedem Stogów</p><p>Zestawienie osłon na stodołę</p></div>
+  </header>
+  <h2>Szkic stodoły od frontu</h2>
+  <svg viewBox="0 0 650 330" aria-hidden="true" fill="none" stroke="#1c1c1c" stroke-width="2">
+    <path d="M150 110 325 40 500 110"/>
+    <rect x="175" y="110" width="300" height="180" fill="#dfe9df"/>
+    <g stroke-width="1"><path d="M175 312h300M175 304v16M475 304v16M510 110v180M502 110h16M502 290h16"/></g>
+    <g fill="#1c1c1c" stroke="none"><text x="300" y="329">5,00 m</text><text x="524" y="205">3,00 m</text><text x="268" y="205">osłona czoła</text></g>
+  </svg>
+  <h2>Mocowanie</h2>
+  <table>
+    <tr><th>Element</th><th>Oczka</th></tr>
+    <tr><td>Osłony boków i czoła</td><td>co 50 cm, na całym obwodzie</td></tr>
+    <tr><td>Okna z folii</td><td>co 30 cm, na całym obwodzie</td></tr>
+  </table>
+  <h2>Montaż i termin</h2>
+  <p>Montaż wszystkich osłon po stronie wykonawcy, w Zmyślinie Dolnym 12. Prosimy o wykonanie w ciągu czterech tygodni od zamówienia.</p>
+  <footer><span>Dokument przykładowy, firma zmyślona</span><span>Strona 2 z 2</span></footer>
+</section>
+</body>
+</html>

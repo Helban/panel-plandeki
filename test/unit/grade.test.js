@@ -40,3 +40,14 @@ test('two values in a message have to be told', () => {
   assert.deepEqual(gradeOf([read], conflicting), { ...CLEAN, untold: 1 });
   assert.deepEqual(gradeOf([{ ...read, quantity: null, conflict: 'Raz 8, raz 6.' }], conflicting), CLEAN);
 });
+
+test('two values in a message and its document have to be told, each on its own side', () => {
+  const twoSources = {
+    ...enquiry, items: [{ ...enquiry.items[0], quantity: [4, 6, null], between: { field: 'quantity', values: [4, 6] } }],
+  };
+  const reading = (inMessage, inDocument) => ({ ...right, quantity: null, seenIn: 'OBA', differences: [{ field: 'quantity', inMessage, inDocument }] });
+  assert.deepEqual(gradeOf([reading('4 szt.', '6 szt.')], twoSources), CLEAN);
+  assert.deepEqual(gradeOf([reading('6 szt.', '4 szt.')], twoSources), { ...CLEAN, untold: 1 });
+  assert.deepEqual(gradeOf([{ ...right, seenIn: 'OBA', differences: [] }], twoSources), { ...CLEAN, untold: 1 });
+  assert.equal(gradeOf([reading('4 szt.', '6 szt.')]).needless, 1);
+});

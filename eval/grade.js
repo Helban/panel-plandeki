@@ -46,15 +46,24 @@ const takeClosest = (lines, expected) => {
   return closest;
 };
 
-const gradeLine = ({ line, issues }, expected, { conflict, isArguable }) => {
+const isValue = (value, expected) => (typeof expected === 'string' ? hasStem(value ?? '', expected) : value === expected);
+
+/** Both values have to stand beside the right field, each on its own side. */
+const isDifferenceTold = (issues, { field, values: [inMessage, inDocument] }) => issues.some((issue) =>
+  issue.kind === 'difference' && issue.field === field && isValue(issue.message.value, inMessage) && isValue(issue.document.value, inDocument));
+
+const gradeLine = ({ line, issues }, expected, { conflict: enquiryConflict, isArguable }) => {
   const wrong = wrongFields(line, expected);
-  const isTold = issues.some(({ kind }) => kind === 'conflict');
+  const { between } = expected;
+  const conflict = between?.field ?? enquiryConflict;
+  const isTold = between ? isDifferenceTold(issues, between) : issues.some(({ kind }) => kind === 'conflict');
   return {
     values: FIELD_COUNT,
     silent: wrong.filter((field) => !isMarked(issues, field, conflict)).map((field) => `${field}: ${line[field] ?? 'puste'}`),
     untold: conflict && !isTold && !isArguable ? [`${conflict}: ${line[conflict]}`] : [],
     marked: wrong.filter((field) => isMarked(issues, field, conflict)),
-    needless: issues.filter(({ kind }) => kind === 'sourceNotFound' || (kind === 'conflict' && !conflict)).map(({ kind }) => kind),
+    needless: issues.filter(({ kind, field }) => kind === 'sourceNotFound' || (kind === 'conflict' && (!conflict || between))
+      || (kind === 'difference' && field !== between?.field)).map(({ kind }) => kind),
   };
 };
 

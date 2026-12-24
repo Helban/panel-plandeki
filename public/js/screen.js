@@ -23,7 +23,8 @@ const ordersWith = (panel, key, actions) => {
 };
 
 const composeWith = (panel, key, actions) => {
-  const original = panel.enquiries.find(({ id }) => id === key) ?? null;
+  // Without its document a message would be read as another enquiry.
+  const original = panel.enquiries.find(({ id, document }) => id === key && !document) ?? null;
   return enquiriesWith(panel, original?.id, { isList: false, ...composeScreen(original, panel.role, actions) });
 };
 

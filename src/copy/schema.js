@@ -2,7 +2,7 @@
  * Raise it with every change of the tables or of the sample data. A copy made by an older version is
  * treated as expired: demo data is not worth migrating.
  */
-export const COPY_VERSION = 13;
+export const COPY_VERSION = 14;
 
 export const TABLES = [
   `CREATE TABLE meta (
@@ -12,7 +12,7 @@ export const TABLES = [
     updated_at INTEGER NOT NULL,
     live_readings INTEGER NOT NULL,
     role TEXT NOT NULL,
-    role_switches INTEGER NOT NULL
+    rows_written INTEGER NOT NULL
   )`,
   `CREATE TABLE bells (
     role TEXT PRIMARY KEY,
@@ -32,6 +32,7 @@ export const TABLES = [
     customer_id TEXT NOT NULL REFERENCES customers (id),
     subject TEXT NOT NULL,
     body TEXT NOT NULL,
+    document TEXT NOT NULL,
     address TEXT NOT NULL,
     status TEXT NOT NULL,
     received_at INTEGER NOT NULL

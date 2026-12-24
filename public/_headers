@@ -10,6 +10,9 @@
   Cache-Control: public, max-age=31536000
   X-Robots-Tag: noindex
 
+/dokumenty/*
+  X-Robots-Tag: noindex
+
 /js/*
   X-Robots-Tag: noindex
 

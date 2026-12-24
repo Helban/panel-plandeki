@@ -3,6 +3,6 @@ export const currentRole = (sql) => sql.exec('SELECT role FROM meta').one().role
 
 export const switchRole = (sql, role) => {
   if (currentRole(sql) === role) return false;
-  sql.exec('UPDATE meta SET role = ?, role_switches = role_switches + 1', role);
+  sql.exec('UPDATE meta SET role = ?', role);
   return true;
 };

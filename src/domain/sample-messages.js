@@ -3,6 +3,8 @@ export const SAMPLE_MESSAGES = {
   wiata: 'Dzień dobry, potrzebujemy plandek na wiatę magazynową. 6 sztuk 4 x 3 m, szare, oczka co 50 cm, '
     + 'i jedna większa na wjazd, szerokość 5 m, zielona. Montaż u nas na placu, najlepiej w ciągu trzech '
     + 'tygodni. Ile to wyjdzie?',
+  'oslony-stodoly': 'Dzień dobry, w załączniku przesyłam zestawienie osłon na stodołę: 4 osłony boków, jedna na czoło i dwa '
+    + 'okna. Ile to będzie kosztować z montażem? Halina',
   ogrodek: 'Hej, chcemy zasłonić ogródek od wiatru. Dwie plandeki przezroczyste 3,5 m na 2,2 m, oczka co 30 cm. '
     + 'Zawiesimy sami.',
   naczepa: 'Proszę o wycenę plandeki na przyczepę, 6 m x 2,5 m, granatowa, oczka co 25 cm. Jedna sztuka, odbiór '

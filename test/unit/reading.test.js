@@ -6,7 +6,7 @@ import { linesFromReading } from '../../src/domain/reading.js';
 import { enquiryViews } from '../../src/domain/panel-view.js';
 import { sampleRecords, storedReadingOf } from '../../src/domain/sample-data.js';
 import { SAMPLE_READINGS } from '../../src/domain/sample-readings.js';
-import { requestDigest } from '../../scripts/request-digest.js';
+import { requestDigest, sampleDocument } from '../../scripts/request-digest.js';
 import { toMillimetres } from '../../src/domain/units.js';
 
 const NOW = Date.UTC(2026, 11, 23, 12);
@@ -116,7 +116,7 @@ test('a code from outside the catalogue is no match, and only its unit may be so
 
 test('the stored readings answer the messages, instructions and model used today', () => {
   for (const { id, body } of sampleRecords(NOW).enquiries) {
-    assert.equal(SAMPLE_READINGS[id].request, requestDigest(body), `${id}: run scripts/read-samples.js`);
+    assert.equal(SAMPLE_READINGS[id].request, requestDigest({ message: body, document: sampleDocument(id) }), `${id}: run scripts/read-samples.js`);
   }
 });
 

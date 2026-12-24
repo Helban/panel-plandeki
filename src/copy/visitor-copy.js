@@ -7,13 +7,14 @@ import { addLine, correctLine, matchLine, readEnquiry, removeLine } from './enqu
 import { addEnquiry, hasAllOwnEnquiries } from './new-enquiries.js';
 import { moveOrder, setOrderDay } from './order-changes.js';
 import { answerQuote, approveQuote, numberBehindLink, prepareQuote, sendQuote, withdrawQuote } from './quote-changes.js';
-import { insertAll, loadPanelRecords } from './records.js';
+import { countingRows, insertAll, loadPanelRecords } from './records.js';
 import { Refusal } from './refusal.js';
 import { switchRole } from './role.js';
 import { COPY_VERSION, TABLES } from './schema.js';
 
-// Far more than anybody trying the demo out needs. It counts changes, not the rows they write.
-const MAX_EVENTS = 350;
+// Far more than anybody trying the demo out needs. All the copies one address may make in a day stay together below the
+// rows a day the free plan of the platform gives to the whole account.
+const MAX_ROWS_WRITTEN = 1000;
 const FIRST_ROLE = 'office';
 const ALARM_RETRY_MS = 60 * 60 * 1000;
 
@@ -32,11 +33,11 @@ export class VisitorCopy extends DurableObject {
     if (this.#hasTables()) throw new Error('This copy already exists');
 
     const now = Date.now();
-    const { sql } = this.ctx.storage;
+    const { sql, rowsWritten } = countingRows(this.ctx.storage.sql);
     for (const table of TABLES) sql.exec(table);
     sql.exec('INSERT INTO meta VALUES (?, ?, ?, ?, 0, ?, 0)', COPY_VERSION, digest, now, now, FIRST_ROLE);
     insertAll(sql, sampleRecords(now));
-    await this.#scheduleRemoval(now);
+    await this.#remember(now, rowsWritten());
   }
 
   async read(secret) {
@@ -58,14 +59,14 @@ export class VisitorCopy extends DurableObject {
     const { sql } = this.ctx.storage;
     if (hasAllOwnEnquiries(sql)) return refused('tooManyEnquiries');
     const isReserved = this.#meta().live_readings < limit;
-    if (isReserved) sql.exec('UPDATE meta SET live_readings = live_readings + 1');
+    if (isReserved) sql.exec('UPDATE meta SET live_readings = live_readings + 1, rows_written = rows_written + 1');
     return { ok: true, isReserved };
   }
 
   /** For a reading the visitor did not get: the day had none left, or the model did not answer. */
   async returnReading(secret) {
     const digest = await digestOf(secret);
-    if (this.#opensWith(digest)) this.ctx.storage.sql.exec('UPDATE meta SET live_readings = live_readings - 1');
+    if (this.#opensWith(digest)) this.ctx.storage.sql.exec('UPDATE meta SET live_readings = live_readings - 1, rows_written = rows_written + 1');
   }
 
   addLine(visitor, enquiryId) {
@@ -178,7 +179,7 @@ export class VisitorCopy extends DurableObject {
    * everything was already as asked, and that does not make the copy live longer. Returns the refusal, if any.
    */
   async #apply(change) {
-    const { sql } = this.ctx.storage;
+    const { sql, rowsWritten } = countingRows(this.ctx.storage.sql);
     try {
       if (this.ctx.storage.transactionSync(() => change(sql)) === false) return null;
     } catch (error) {
@@ -186,10 +187,14 @@ export class VisitorCopy extends DurableObject {
       throw error;
     }
 
-    const now = Date.now();
-    sql.exec('UPDATE meta SET updated_at = ?', now);
-    await this.#scheduleRemoval(now);
+    await this.#remember(Date.now(), rowsWritten());
     return null;
+  }
+
+  /** Adds what the change itself has written, one row for this note and one for the alarm. */
+  async #remember(now, rowsWritten) {
+    this.ctx.storage.sql.exec('UPDATE meta SET updated_at = ?, rows_written = rows_written + ?', now, rowsWritten + 2);
+    await this.#scheduleRemoval(now);
   }
 
   async #openLink(linkSecret) {
@@ -229,13 +234,9 @@ export class VisitorCopy extends DurableObject {
     return version !== COPY_VERSION || Date.now() >= updatedAt + this.#lifetimeMs();
   }
 
-  /**
-   * Every change leaves an event, and a change of the role is counted. Nobody trying the demo out makes this
-   * many, a script writing without end would.
-   */
+  /** Nobody trying the demo out writes this much, a script writing without end would. */
   #isWornOut() {
-    const { last } = this.ctx.storage.sql.exec('SELECT MAX(id) AS last FROM events').one();
-    return last + this.#meta().role_switches >= MAX_EVENTS;
+    return this.#meta().rows_written >= MAX_ROWS_WRITTEN;
   }
 
   async #expire() {

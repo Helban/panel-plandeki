@@ -4,12 +4,14 @@ import { crewOrder } from './crew-view.js';
 import { customerCards } from './customers.js';
 import { guideView } from './guide.js';
 import { historyView } from './history.js';
+import { isFromDocument } from './differences.js';
 import { lineIssues } from './line-issues.js';
 import { orderView } from './orders.js';
 import { priceLine, priceTotal } from './price.js';
 import { customerQuoteView } from './quote.js';
 import { clip, statedIn } from './reading.js';
 import { may } from './roles.js';
+import { SAMPLE_DOCUMENTS } from './sample-documents.js';
 import { todayView } from './today.js';
 
 const INSTALLATION_CODE = 'MONTAZ';
@@ -39,10 +41,17 @@ const lineView = (row, { catalogue, enquiryBody, readItems, correctedPositions }
   return {
     ...line,
     item: item ?? null,
+    isFromDocument: readItem !== null && isFromDocument(readItem),
     eyeletsStated: readItem && statedIn(readItem).eyeletSpacingMm?.text,
     issues,
     price: isPriceable ? priceLine(line, { item, installation: catalogue.get(INSTALLATION_CODE) }) : null,
   };
+};
+
+/** A file of the visitor's own is never here: the page has it as long as it stays open. */
+const documentView = ({ id, document }) => {
+  if (document === 'none') return null;
+  return document === 'sample' ? { isOwn: false, ...SAMPLE_DOCUMENTS[id] } : { isOwn: true };
 };
 
 const enquiryView = (enquiry, { customer, catalogue, lines, reading, events, latestQuote }) => {
@@ -56,6 +65,7 @@ const enquiryView = (enquiry, { customer, catalogue, lines, reading, events, lat
     id: enquiry.id,
     subject: enquiry.subject,
     body: enquiry.body,
+    document: documentView(enquiry),
     status: enquiry.status,
     receivedAt: enquiry.received_at,
     customer: { id: customer.id, name: customer.name, person: customer.person, email: customer.email },

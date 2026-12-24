@@ -12,6 +12,7 @@ const OWN_ENQUIRY = 'nowe-';
 const MAX_OWN_ENQUIRIES = 30;
 const SUBJECT_CHARACTERS = 40;
 const COPY_MARK = ' (kopia)';
+const UNNAMED = 'Zapytanie z pliku PDF';
 
 const countOwn = (sql) => sql.exec('SELECT COUNT(*) AS count FROM enquiries WHERE id LIKE ?', `${OWN_ENQUIRY}%`).one().count;
 
@@ -24,6 +25,7 @@ const originalOf = (sql, { message, basedOn }) => {
 };
 
 const beginningOf = (message) => {
+  if (message === '') return UNNAMED;
   const [firstLine] = message.split('\n');
   return firstLine.length > SUBJECT_CHARACTERS ? `${firstLine.slice(0, SUBJECT_CHARACTERS).trim()}…` : firstLine;
 };
@@ -56,7 +58,7 @@ const headerOf = (sql, submission, { read, number }) => {
 
 /** A message the visitor pasted or changed, together with what was read from it, or with an empty form. */
 export const addEnquiry = (sql, submission) => {
-  const { message, reading } = submission;
+  const { message, reading, document } = submission;
   if (hasAllOwnEnquiries(sql)) throw new Refusal('tooManyEnquiries');
   const number = countOwn(sql) + 1;
   const id = `${OWN_ENQUIRY}${number}`;
@@ -65,7 +67,7 @@ export const addEnquiry = (sql, submission) => {
   const lines = read ? linesFromReading(id, read, CATALOGUE_CODES) : [];
 
   insertAll(sql, {
-    enquiries: [{ id, ...headerOf(sql, submission, { read, number }), body: message, status: 'read', received_at: now }],
+    enquiries: [{ id, ...headerOf(sql, submission, { read, number }), body: message, document, status: 'read', received_at: now }],
     readings: [{ enquiry_id: id, ...reading, read_at: now }],
     enquiry_lines: lines,
   });

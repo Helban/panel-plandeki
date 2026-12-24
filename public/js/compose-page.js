@@ -1,4 +1,5 @@
 import { addressOf } from './address.js';
+import { documentField } from './document-field.js';
 import { announce, element } from './dom.js';
 import { passHumanCheck } from './human-check.js';
 import { PanelError } from './request.js';
@@ -34,7 +35,7 @@ const isUntouched = (message, original) => original?.readingOrigin === 'stored' 
  * One way to send at a time. While a message is being read, the buttons stay where they are and say so;
  * `disabled` would throw the keyboard off the pressed one.
  */
-const submitter = ({ field, original, buttons, progress, checkArea, problem }, onCompose) => {
+const submitter = ({ field, chosenFile, words, original, buttons, progress, checkArea, problem }, onCompose) => {
   let isBusy = false;
   const showBusy = (busy, text = '') => {
     isBusy = busy;
@@ -44,9 +45,10 @@ const submitter = ({ field, original, buttons, progress, checkArea, problem }, o
   };
   const submit = async ({ byHand }) => {
     const message = field.value.trim();
-    const code = message === '' ? 'emptyMessage' : message.length > MAX_MESSAGE && 'messageTooLong';
-    problem.textContent = code ? texts.errors[code] : '';
-    if (code) {
+    const file = chosenFile();
+    const nothing = message === '' && !file ? words.nothingToRead : '';
+    problem.textContent = message.length > MAX_MESSAGE ? texts.errors.messageTooLong : nothing;
+    if (problem.textContent) {
       field.focus();
       return;
     }
@@ -55,8 +57,8 @@ const submitter = ({ field, original, buttons, progress, checkArea, problem }, o
     showBusy(true, needsCheck ? texts.compose.checking : '');
     try {
       const token = needsCheck ? await passHumanCheck(checkArea) : null;
-      if (needsCheck) showBusy(true, texts.compose.reading);
-      if (await onCompose({ message, basedOn: original?.id ?? null, byHand, token }, sentFrom) && draft === sent) draft = null;
+      if (needsCheck) showBusy(true, file ? texts.documents.reading : texts.compose.reading);
+      if (await onCompose({ message, basedOn: original?.id ?? null, byHand, token, file }, sentFrom) && draft === sent) draft = null;
     } catch (error) {
       if (!(error instanceof PanelError)) throw error;
       problem.textContent = texts.errors[error.code] ?? texts.errors.unavailable;
@@ -72,6 +74,7 @@ const formFor = (original, onCompose) => {
   const { compose } = texts;
   const words = original ? compose.variant : compose.own;
   const field = messageField(original);
+  const attachment = original ? null : documentField({ id: 'message-document', label: texts.documents.attach });
   const read = element('button', { type: 'submit', id: 'read-message', className: 'primary' }, texts.readEnquiry);
   const byHand = element('button', { type: 'button', id: 'type-by-hand' }, compose.byHand);
   const roleNote = element('p', { id: 'compose-role' }, compose.officeOnly);
@@ -84,6 +87,7 @@ const formFor = (original, onCompose) => {
     element('label', { htmlFor: field.id }, compose.label),
     field,
     counter(field),
+    ...(attachment ? [attachment.area] : []),
     element('p', { id: 'message-privacy' }, compose.privacy),
     roleNote,
     problem,
@@ -91,7 +95,7 @@ const formFor = (original, onCompose) => {
     element('div', { className: 'choices' }, read, byHand),
     progress,
   );
-  const send = submitter({ field, original, buttons: [read, byHand], progress, checkArea, problem }, onCompose);
+  const send = submitter({ field, chosenFile: attachment?.chosen ?? (() => null), words, original, buttons: [read, byHand], progress, checkArea, problem }, onCompose);
   form.addEventListener('submit', (submission) => {
     submission.preventDefault();
     send({ byHand: false });

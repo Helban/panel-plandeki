@@ -9,7 +9,7 @@ const bodyOf = async (request) => {
 const listen = async (answer) => {
   const calls = [];
   const server = createServer(async (request, reply) => {
-    const call = { headers: request.headers, body: await bodyOf(request) };
+    const call = { path: request.url, headers: request.headers, body: await bodyOf(request) };
     calls.push(call);
     const { status = 200, body } = await answer(call);
     reply.writeHead(status, { 'Content-Type': 'application/json' });
@@ -44,14 +44,23 @@ export const modelReply = (reading, { stopReason = 'end_turn' } = {}) => ({
   },
 });
 
+/** What the Claude API says about a file it cannot open, word for word. */
+export const documentRefusal = (reason) => ({
+  status: 400,
+  body: { type: 'error', error: { type: 'invalid_request_error', message: `messages.0.content.0.pdf.source.base64.data: The PDF specified ${reason}` } },
+});
+
+const COUNTING = '/v1/messages/count_tokens';
+
 /** The two outside services. A test changes `replies` to make them answer in another way. */
 export const startStandIns = async () => {
   const replies = {
     turnstile: ({ body }) => ({ body: body.response === 'human' ? { success: true } : { success: false, 'error-codes': ['invalid-input-response'] } }),
     anthropic: () => modelReply(readingOf([tarpaulin])),
+    counting: () => ({ body: { input_tokens: 5000 } }),
   };
   const turnstile = await listen((call) => replies.turnstile(call));
-  const anthropic = await listen((call) => replies.anthropic(call));
+  const anthropic = await listen((call) => (call.path === COUNTING ? replies.counting(call) : replies.anthropic(call)));
   return {
     replies,
     calls: { turnstile: turnstile.calls, anthropic: anthropic.calls },

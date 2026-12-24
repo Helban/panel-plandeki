@@ -19,7 +19,7 @@ const openToday = async () => {
 test('every number of the day is the length of the list behind it, and the amount is its sum', async () => {
   await openToday();
   const shown = Object.fromEntries(await Promise.all(LISTS.map(async (name) => [name, await page.innerText(`#today-${name}`)])));
-  assert.deepEqual([shown.unanswered, shown.toApprove, shown.late], ['5', '1', '1']);
+  assert.deepEqual([shown.unanswered, shown.toApprove, shown.late], ['6', '1', '1']);
   const groszeIn = (text) => Number(text.replace(/[^\d]/g, ''));
   for (const name of LISTS) {
     await page.click(`#today-${name}`);

@@ -1,27 +1,25 @@
-import { answersTo } from './answers.js';
 import { element } from './dom.js';
 import { formatMetres, formatMoney, parseMetres, parseWholeNumber } from './format.js';
 import { lineDescription } from './line-description.js';
+import { fieldId, issueId, issueRow } from './line-issues.js';
 import { catalogueField, removeLineButton } from './own-lines.js';
 import { numberField } from './number-field.js';
 import texts from './texts/pl.js';
+import { showView } from './two-views.js';
 
 const SIDES = ['widthMm', 'heightMm'];
-
-const fieldId = (line, field) => `${line.id}-${field}`;
-
-const issueId = (line, field) => `${fieldId(line, field)}-issue`;
 
 /** Takes the person to the first thing that keeps the enquiry without a price. */
 export const showFirstMissing = (lines) => {
   const line = lines.find(({ price }) => !price);
   const { field } = line.issues.find(({ blocking }) => blocking);
-  const issueRow = document.getElementById(issueId(line, field)).parentElement;
+  showView('lines');
+  const row = document.getElementById(issueId(line, field)).parentElement;
   // On a big screen nothing has to move, and the press still needs an answer.
-  issueRow.classList.add('is-pointed-at');
+  row.classList.add('is-pointed-at');
   document.getElementById(line.id).scrollIntoView({ block: 'end' });
   // The ready choices first: the field itself would bring up the keyboard of a phone, right over them.
-  (issueRow.querySelector('button') ?? document.getElementById(fieldId(line, field)))?.focus({ preventScroll: true });
+  (row.querySelector('button') ?? document.getElementById(fieldId(line, field)))?.focus({ preventScroll: true });
 };
 
 const correctionField = (line, field, onCorrect) => {
@@ -68,22 +66,6 @@ const netAmount = (line) =>
     element('span', { className: line.price ? 'amount' : 'amount soft' }, line.price ? formatMoney(line.price.net) : texts.noPrice),
   );
 
-const issueRow = (line, issue, onCorrect) => {
-  const { kind, field, stated } = issue;
-  const answers = answersTo(issue).map(({ key, label, name, value }) => {
-    const button = element('button', { type: 'button', id: `${fieldId(line, field)}-${key}` }, label);
-    button.setAttribute('aria-label', name);
-    button.addEventListener('click', () => onCorrect(line.id, field, value));
-    return button;
-  });
-  return element(
-    'div',
-    { className: 'issue-row' },
-    element('span', { className: 'issue', id: issueId(line, field) }, texts.issues[kind](texts.subjects[field], stated)),
-    ...(answers.length > 0 ? [element('div', { className: 'choices' }, ...answers)] : []),
-  );
-};
-
 const eyeletsNotSettled = (stated) => (stated ? texts.eyeletsWithoutUnit(stated) : texts.eyeletsNotGiven);
 
 /** A thing we do not sell is only counted: its sizes have no meaning for a price until it is matched. */
@@ -95,6 +77,14 @@ const fieldsOf = (line, onCorrect) => [
   netAmount(line),
 ];
 
+/** The code has not seen the document, so for what comes from it the page can only send the person there. */
+const compareButton = (line) => {
+  const button = element('button', { type: 'button', id: `${line.id}-compare`, className: 'as-link' }, texts.documents.compare);
+  button.setAttribute('aria-label', texts.documents.compareLine(line.position));
+  button.addEventListener('click', () => showView('document'));
+  return button;
+};
+
 export const enquiryLine = (line, { catalogue, isOwn }, { onCorrect, onMatchLine, onRemoveLine }) => {
   const rows = line.issues.map((issue) => {
     const row = issueRow(line, issue, onCorrect);
@@ -104,7 +94,7 @@ export const enquiryLine = (line, { catalogue, isOwn }, { onCorrect, onMatchLine
   return element(
     'li',
     { className: line.item ? 'enquiry-line' : 'enquiry-line is-foreign', id: line.id },
-    lineDescription(line, { source: line.sourceText, unknownEyelets: eyeletsNotSettled }),
+    lineDescription(line, { source: line.sourceText, unknownEyelets: eyeletsNotSettled, afterSource: line.isFromDocument ? [compareButton(line)] : [] }),
     ...fieldsOf(line, onCorrect),
     ...(rows.length > 0 ? [element('div', { className: 'issues' }, ...rows)] : []),
     ...(isOwn ? [element(

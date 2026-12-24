@@ -1,14 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { modelReply, readingOf, tarpaulin } from '../worker/stand-ins.js';
-import { focusedId, isFocusInSight, openPanelBeforeEach, tabTo } from './panel.js';
+import { focusedId, isFocusInSight, openPanelBeforeEach, tabTo, useCheck } from './panel.js';
 
 const PHONE = { width: 390, height: 700 };
-// What the page needs of Turnstile. `answer` is the callback it calls back with.
-const checkAnswering = (answer) => `window.turnstile = {
-  render: (area, options) => { setTimeout(() => options['${answer}']?.('human'), 50); return 'widget'; },
-  remove: () => {},
-};`;
 
 const panel = openPanelBeforeEach();
 let page;
@@ -16,14 +11,8 @@ beforeEach(async () => {
   ({ page } = panel);
   panel.standIns.calls.anthropic.length = 0;
   panel.standIns.replies.anthropic = () => modelReply(readingOf([tarpaulin]));
-  await useCheck('callback');
+  await useCheck(page);
 });
-
-const useCheck = async (answer) => {
-  await page.unroute('https://challenges.cloudflare.com/**');
-  await page.route('https://challenges.cloudflare.com/**', (route) =>
-    (answer ? route.fulfill({ contentType: 'text/javascript', body: checkAnswering(answer) }) : route.abort()));
-};
 
 const openVariant = async () => {
   await page.click('#read-enquiry');
@@ -112,7 +101,7 @@ test('a second message typed while the first is being read stays where it is', a
 });
 
 test('while the check waits for a click, the page asks for it instead of saying that it reads', async () => {
-  await useCheck('no-answer-yet');
+  await useCheck(page, 'no-answer-yet');
   await page.click('#new-enquiry');
   await page.fill('#message-text', '12 sztuk 4 x 3 m');
   await page.click('#read-message');
@@ -122,7 +111,7 @@ test('while the check waits for a click, the page asks for it instead of saying 
 
 for (const [situation, answer] of [['refuses the visitor', 'error-callback'], ['is blocked by the browser', null]]) {
   test(`when the check ${situation}, the text stays and typing by hand still works`, async () => {
-    await useCheck(answer);
+    await useCheck(page, answer);
     await page.click('#new-enquiry');
     await page.fill('#message-text', 'Dwie plandeki 3 x 2 m');
     await page.click('#read-message');
@@ -200,7 +189,7 @@ test('a message with nothing to order says so', async () => {
   panel.standIns.replies.anthropic = () => modelReply(readingOf([]));
   await page.click('#new-enquiry');
   await page.click('#read-message');
-  assert.match(await page.innerText('#message-problem'), /Najpierw wpisz/);
+  assert.match(await page.innerText('#message-problem'), /Najpierw wklej treść wiadomości albo wgraj PDF/);
   assert.equal(await focusedId(page), 'message-text');
   await page.fill('#message-text', 'Dziękuję za rozmowę');
   await page.click('#read-message');

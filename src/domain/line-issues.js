@@ -1,3 +1,4 @@
+import { differencesIn, isFromDocument } from './differences.js';
 import { statedIn } from './reading.js';
 
 const LIKELY_SIDE_MM = { min: 200, max: 30_000 };
@@ -6,6 +7,8 @@ const LIKELY_MAX_QUANTITY = 200;
 const normalise = (text) => text.toLowerCase().replace(/\s+/g, ' ').trim();
 
 const isUnlikelySide = (side) => side !== null && (side < LIKELY_SIDE_MM.min || side > LIKELY_SIDE_MM.max);
+
+const isEmpty = (value) => value === null || value === '';
 
 /** A thing we do not sell has no price, so nothing but its quantity is worth asking for. */
 const neededFields = (item) => {
@@ -34,8 +37,20 @@ const readingIssues = (line, readItem, { enquiryBody, isDecided }) => {
   const conflict = readItem.conflict.trim();
   return [
     ...(conflict && !isDecided ? [{ kind: 'conflict', field: 'conflict', blocking: false, stated: conflict }] : []),
-    ...(isQuoted ? [] : [{ kind: 'sourceNotFound', field: 'sourceText', blocking: false }]),
+    // What stands in the document cannot be looked for here, so the page asks to compare the two.
+    ...(isQuoted || isFromDocument(readItem) ? [] : [{ kind: 'sourceNotFound', field: 'sourceText', blocking: false }]),
   ];
+};
+
+/** Both values stay beside the field, also after one has been chosen, so that a wrong press can be put right. */
+const differenceIssues = (line, item, readItem) => {
+  const needed = neededFields(item);
+  return differencesIn(readItem)
+    .filter(({ field }) => item || needed.includes(field))
+    .map(({ field, message, document }) => {
+      const isOpen = isEmpty(line[field]);
+      return { kind: 'difference', field, blocking: isOpen && needed.includes(field), isOpen, message, document };
+    });
 };
 
 /**
@@ -46,8 +61,11 @@ const readingIssues = (line, readItem, { enquiryBody, isDecided }) => {
 export const lineIssues = (line, item, { enquiryBody, readItem, isCorrected = false }) => {
   const empty = neededFields(item).filter((field) => line[field] === null);
   const isDecided = isCorrected && empty.length === 0;
+  const differences = readItem ? differenceIssues(line, item, readItem) : [];
+  const isTold = (field) => differences.some((difference) => difference.field === field);
   return [
-    ...empty.map((field) => emptyField(field, readItem)),
+    ...differences,
+    ...empty.filter((field) => !isTold(field)).map((field) => emptyField(field, readItem)),
     ...(item ? [] : [{ kind: 'notInCatalogue', field: 'catalogueCode', blocking: true }]),
     // The limits are those of tarpaulins: 500 leaflets are nothing unusual.
     ...(item ? unlikelyFields(line) : []).map((field) => ({ kind: 'unlikely', field, blocking: false })),

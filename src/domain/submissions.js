@@ -1,11 +1,11 @@
 const MAX_MESSAGE = 6000;
 const MIN_SHARED_WORDS = 0.5;
 
-/** Returns the message to read, or the code of what is wrong with it. */
-export const parseMessage = (text) => {
+/** Returns the message to read, or the code of what is wrong with it. With a document the message may be empty. */
+export const parseMessage = (text, { mayBeEmpty = false } = {}) => {
   if (typeof text !== 'string') return { problem: 'badRequest' };
   const message = text.replaceAll('\r\n', '\n').trim();
-  if (message === '') return { problem: 'emptyMessage' };
+  if (message === '' && !mayBeEmpty) return { problem: 'emptyMessage' };
   return message.length > MAX_MESSAGE ? { problem: 'messageTooLong' } : { message };
 };
 

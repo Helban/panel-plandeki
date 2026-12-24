@@ -8,16 +8,17 @@ import { SAMPLE_MESSAGES } from '../src/domain/sample-messages.js';
 import { SAMPLE_READINGS } from '../src/domain/sample-readings.js';
 import { READING_MODEL } from '../src/reader/model.js';
 import { readMessage } from '../src/reader/read-message.js';
-import { requestDigest } from './request-digest.js';
+import { requestDigest, sampleDocument } from './request-digest.js';
 
 const TIMEOUT_MS = 60_000;
 const target = new URL('../src/domain/sample-readings.js', import.meta.url);
 const client = new Anthropic({ maxRetries: 0, timeout: TIMEOUT_MS });
 
 const readings = await Promise.all(Object.entries(SAMPLE_MESSAGES).map(async ([id, message]) => {
-  const request = requestDigest(message);
+  const document = sampleDocument(id);
+  const request = requestDigest({ message, document });
   if (SAMPLE_READINGS[id]?.request === request) return [id, SAMPLE_READINGS[id]];
-  const { raw } = await readMessage(client, { model: READING_MODEL, message });
+  const { raw } = await readMessage(client, { model: READING_MODEL, message, document });
   console.log(`${id}: read`);
   return [id, { model: READING_MODEL, request, raw }];
 }));

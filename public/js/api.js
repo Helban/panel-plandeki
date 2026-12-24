@@ -24,16 +24,25 @@ export const rememberShownRole = (role) => { shownRole = role; };
 /** The copy this tab is showing: the Worker refuses to show or change any other one in its place. */
 const shownCopyHeader = () => (shownCopy ? { 'X-Panel-Copy': shownCopy } : {});
 
-const post = (path, body = {}) =>
+const send = (path, { headers = {}, body }) =>
   inTurn(async () => {
     const answer = await request(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...shownCopyHeader(), ...(shownRole && { 'X-Panel-Role': shownRole }) },
-      body: JSON.stringify(body),
+      headers: { ...headers, ...shownCopyHeader(), ...(shownRole && { 'X-Panel-Role': shownRole }) },
+      body,
     });
     rememberShownRole(answer.role);
     return answer;
   });
+
+const post = (path, body = {}) => send(path, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/** The browser names the type of a form itself, together with what separates its parts. */
+const postForm = (path, fields) => {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
+  return send(path, { body: form });
+};
 
 /** Not a view of the panel, so it needs no turn. */
 export const fetchSiteKey = () => request('/api/human-check');
@@ -42,7 +51,11 @@ export const fetchPanel = () => inTurn(() => request('/api/panel', { headers: sh
 
 export const readEnquiry = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/read`);
 
-export const addEnquiry = (submission) => post('/api/enquiries', submission);
+/** A file is sent only to be read. Whoever types the lines by hand keeps it. */
+export const addEnquiry = ({ file = null, ...submission }) => {
+  if (!file || submission.byHand) return post('/api/enquiries', { ...submission, hasDocument: file !== null });
+  return postForm('/api/enquiries/with-document', { message: submission.message, token: submission.token, document: file });
+};
 
 export const addLine = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/lines`);
 
