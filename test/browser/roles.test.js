@@ -187,5 +187,6 @@ test('a click that began while the page still showed the office is not done as t
 test('the crew is told on a phone too that the company is invented', async () => {
   await page.setViewportSize(PHONE);
   await switchTo('crew');
-  assert.match(await page.innerText('.about'), /Firma jest zmyślona/);
+  assert.ok(await page.isVisible('.about'));
+  assert.match(await page.innerText('.about'), /^Firma jest zmyślona, panel działa\.$/);
 });
