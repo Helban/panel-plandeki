@@ -2,10 +2,12 @@ import { eventRecord } from './history.js';
 import { panelView } from './panel-view.js';
 import { linesFromReading } from './reading.js';
 import { PAST_ENQUIRIES, pastOrderRecords } from './sample-orders.js';
+import { workingTime } from './sample-days.js';
 import { SAMPLE_READINGS } from './sample-readings.js';
 
 const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
+// Minutes after midnight UTC, inside office hours in Poland.
+const RECEIVED_AT_MINUTES = 8 * 60 + 12;
 
 // Invented on purpose and visibly so: example.com addresses, zero phone numbers, tax ids whose
 // check digit is wrong and a town that does not exist.
@@ -61,7 +63,7 @@ const openEnquiries = (now) => [
   {
     id: 'wiata',
     customer_id: 'siedem-sekow',
-    subject: 'Plandeki na wiatę, prośba o cenę',
+    subject: 'Plandeki na wiatę',
     body: 'Dzień dobry, potrzebujemy plandek na wiatę magazynową. 6 sztuk 4 x 3 m, szare, oczka co 50 cm, '
       + 'i jedna większa na wjazd, szerokość 5 m, też szara. Montaż u nas na placu, najlepiej w ciągu trzech '
       + 'tygodni. Ile to wyjdzie?',
@@ -75,7 +77,7 @@ const openEnquiries = (now) => [
     body: 'Hej, chcemy zasłonić ogródek od wiatru. Dwie plandeki przezroczyste 3,5 m na 2,2 m, oczka co 30 cm. '
       + 'Zawiesimy sami.',
     status: 'read',
-    received_at: now - DAY_MS - 3 * HOUR_MS,
+    received_at: workingTime(now, -1, RECEIVED_AT_MINUTES + 95),
   },
   {
     id: 'naczepa',
@@ -84,7 +86,7 @@ const openEnquiries = (now) => [
     body: 'Proszę o wycenę plandeki na przyczepę, 6 m x 2,5 m, granatowa, oczka co 25 cm. Jedna sztuka, odbiór '
       + 'własny.',
     status: 'read',
-    received_at: now - 3 * DAY_MS,
+    received_at: workingTime(now, -3, RECEIVED_AT_MINUTES + 48),
   },
   {
     id: 'slomiane-bele',
@@ -92,7 +94,7 @@ const openEnquiries = (now) => [
     subject: 'Przykrycie na bele',
     body: 'Dzień dobry, trzeba nam przykryć słomę. 3 plandeki 8 na 6 metrów, zielone, oczka co metr. Bez montażu.',
     status: 'read',
-    received_at: now - 5 * DAY_MS,
+    received_at: workingTime(now, -5, RECEIVED_AT_MINUTES + 21),
   },
 ];
 
@@ -108,7 +110,7 @@ export const storedReadingOf = (enquiryId, now) => {
 
 const pastEnquiries = (now) =>
   PAST_ENQUIRIES.map(({ id, customer_id: customerId, subject, body, receivedDaysAgo }) =>
-    ({ id, customer_id: customerId, subject, body, status: 'quoted', received_at: now - receivedDaysAgo * DAY_MS }));
+    ({ id, customer_id: customerId, subject, body, status: 'quoted', received_at: workingTime(now, -receivedDaysAgo, RECEIVED_AT_MINUTES) }));
 
 const enquiryRecords = (now) => {
   const enquiries = [...openEnquiries(now), ...pastEnquiries(now)];

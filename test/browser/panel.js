@@ -9,7 +9,7 @@ const TIMEOUT_MS = 5000;
 export const openPanelBeforeEach = () => {
   const panel = {
     newVisitorPage: async () => {
-      const context = await panel.browser.newContext({ viewport: DESKTOP });
+      const context = await panel.browser.newContext({ viewport: DESKTOP, locale: 'pl-PL' });
       context.setDefaultTimeout(TIMEOUT_MS);
       return context.newPage();
     },

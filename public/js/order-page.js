@@ -23,6 +23,10 @@ const dayFact = (order, onSetDay) => {
     field,
     element('button', { type: 'submit', id: 'save-day' }, texts.saveDay),
   );
+  const unsaved = element('p', { id: 'unsaved-day', className: 'late', hidden: true }, texts.dayNotSaved);
+  const showUnsaved = () => { unsaved.hidden = field.value === order.day; };
+  field.addEventListener('input', showUnsaved);
+  field.addEventListener('restored', showUnsaved);
   form.addEventListener('submit', (submission) => {
     submission.preventDefault();
     onSetDay(order.number, field.value);
@@ -31,6 +35,7 @@ const dayFact = (order, onSetDay) => {
     element('h2', {}, element('label', { htmlFor: field.id }, label)),
     element('p', { id: 'saved-day', className: isLate(order) ? 'late' : '' }, dayText(order)),
     form,
+    unsaved,
   ];
 };
 

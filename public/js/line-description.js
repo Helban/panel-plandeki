@@ -1,18 +1,14 @@
+import { areaOf } from './area.js';
 import { element } from './dom.js';
 import { drawing } from './drawing.js';
 import { formatDecimal, formatMoney, formatSpacing } from './format.js';
 import texts from './texts/pl.js';
 
-const SQUARE_MILLIMETRES_IN_SQUARE_METRE = 1_000_000;
-
 const priceExplanation = (line) => {
   if (!line.price) return null;
   const isByArea = line.item.unit === 'm2';
-  const amount = isByArea
-    ? (line.quantity * line.widthMm * line.heightMm) / SQUARE_MILLIMETRES_IN_SQUARE_METRE
-    : line.quantity;
   const material = texts.materialPrice({
-    amount: formatDecimal(amount),
+    amount: formatDecimal(isByArea ? areaOf(line) : line.quantity),
     unit: isByArea ? texts.units.m2 : texts.units.piece,
     price: formatMoney(line.item.priceNet),
   });

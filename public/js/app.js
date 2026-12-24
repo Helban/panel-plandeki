@@ -6,6 +6,7 @@ import { keepFocus } from './keep-focus.js';
 import { navigation } from './navigation.js';
 import { onReturn } from './on-return.js';
 import { stageName } from './order-facts.js';
+import { showMoved } from './order-list-page.js';
 import { pointerReleased } from './pointer.js';
 import { PanelError } from './request.js';
 import { screenAt } from './screen.js';
@@ -91,8 +92,12 @@ const goTo = (address) => {
   else location.hash = address;
 };
 
+/** Goes to the screen the address asks for with `?start=`, if it still does: an expired copy never got that far. */
 const startAgain = async () => {
-  if (await update(api.startOver())) goTo(addressOf.enquiry(panel.enquiries[0].id));
+  if (!await update(api.startOver())) return;
+  const address = startAddress(location.search, panel.enquiries) ?? addressOf.enquiry(panel.enquiries[0].id);
+  if (location.search) history.replaceState(null, '', `/${location.hash}`);
+  goTo(address);
 };
 
 const quoteNumbered = (number) => panel.quotes.find((quote) => quote.number === number);
@@ -116,6 +121,7 @@ const actions = {
     // On the list the order keeps its own control, on its page the focus goes to the new stage.
     const isOnList = document.getElementById(`move-${number}`) !== null;
     if (!await update(api.moveOrder(number, stage), isOnList ? `move-${number}` : 'order-stage')) return;
+    if (isOnList) showMoved(number);
     announce(texts.orderMoved(number, stageName(stage, panel.orders.find((order) => order.number === number))));
   },
   onSetDay: async (number, day) => {
@@ -126,7 +132,7 @@ const actions = {
 /** `?start=` picks the first screen and then leaves the address, so that a refresh stays where the person is. */
 const openStart = (loaded) => {
   const address = startAddress(location.search, loaded.enquiries);
-  if (address && !location.hash) history.replaceState(null, '', `/${address}`);
+  if (address) history.replaceState(null, '', `/${location.hash || address}`);
   return loaded;
 };
 

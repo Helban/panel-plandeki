@@ -56,6 +56,11 @@
   border-bottom: 1px solid var(--line);
 }
 
+.order-row.is-moved {
+  background: var(--message);
+  box-shadow: 0 0 0 0.5rem var(--message);
+}
+
 .late {
   color: var(--warning);
   font-weight: 650;
@@ -157,6 +162,10 @@
   border: 1px solid var(--field-border);
   border-radius: var(--radius);
   background: var(--paper);
+}
+
+#unsaved-day {
+  margin-top: 0.5rem;
 }
 
 .history-title {

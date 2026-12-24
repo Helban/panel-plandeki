@@ -1,12 +1,12 @@
 import { eventRecord } from './history.js';
 import { STAGES } from './orders.js';
 import { quoteRecords } from './quote.js';
+import { workingDay, workingTime } from './sample-days.js';
 
 const MINUTE_MS = 60 * 1000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
+const ANSWERED_AT_MINUTES = 8 * 60 + 40;
+const MOVED_AT_MINUTES = 11 * 60 + 15;
 const INSTALLED_AT_MS = 13 * 60 * MINUTE_MS;
-const SUNDAY = 0;
-const SATURDAY = 6;
 const FIRST_NUMBER = 41;
 
 /** Enquiries that have already become orders. Days are counted from the day the copy is made. */
@@ -47,18 +47,11 @@ export const PAST_ENQUIRIES = [
   },
 ];
 
-/** A working day as yyyy-mm-dd, because nobody installs on a Sunday. A weekend is left away from today. */
-const workingDay = (now, inDays) => {
-  const date = new Date(now + inDays * DAY_MS);
-  while ([SATURDAY, SUNDAY].includes(date.getUTCDay())) date.setUTCDate(date.getUTCDate() + Math.sign(inDays));
-  return date.toISOString().slice(0, 10);
-};
-
 const eventsOf = (enquiry, { number, day, stage, times }) => {
   const event = (at, actor, kind, change) => eventRecord({ enquiryId: enquiry.id, at, actor, kind, ...change });
   const moves = STAGES.slice(1, STAGES.indexOf(stage) + 1);
   const movedAt = (to, index) =>
-    (to === 'done' ? Date.parse(day) + INSTALLED_AT_MS : times.planned + (index + 1) * DAY_MS);
+    (to === 'done' ? Date.parse(day) + INSTALLED_AT_MS : workingTime(times.accepted, index + 1, MOVED_AT_MINUTES));
   return [
     event(times.prepared, 'office', 'quotePrepared', { to: number }),
     event(times.sent, 'office', 'quoteSent', { to: number }),
@@ -69,12 +62,15 @@ const eventsOf = (enquiry, { number, day, stage, times }) => {
   ];
 };
 
-const timesOf = (receivedAt) => ({
-  prepared: receivedAt + 70 * MINUTE_MS,
-  sent: receivedAt + 75 * MINUTE_MS,
-  accepted: receivedAt + DAY_MS,
-  planned: receivedAt + DAY_MS + 30 * MINUTE_MS,
-});
+const timesOf = (receivedAt) => {
+  const accepted = workingTime(receivedAt, 1, ANSWERED_AT_MINUTES);
+  return {
+    prepared: receivedAt + 70 * MINUTE_MS,
+    sent: receivedAt + 75 * MINUTE_MS,
+    accepted,
+    planned: accepted + 30 * MINUTE_MS,
+  };
+};
 
 const orderRecords = (enquiry, { number, order: { stage, inDays }, address, now }) => {
   const times = timesOf(enquiry.receivedAt);

@@ -1,17 +1,14 @@
 import { addressOf } from './address.js';
+import { areaOf } from './area.js';
 import { element } from './dom.js';
 import { formatDecimal } from './format.js';
 import { dayText, isLate, moveButtons, STAGES } from './order-facts.js';
 import texts from './texts/pl.js';
 
-const SQUARE_MILLIMETRES_IN_SQUARE_METRE = 1_000_000;
-
 const amountOf = ({ lines }) => {
   const pieces = lines.reduce((sum, { quantity }) => sum + quantity, 0);
-  const area = lines
-    .filter(({ item }) => item.unit === 'm2')
-    .reduce((sum, { quantity, widthMm, heightMm }) => sum + quantity * widthMm * heightMm, 0);
-  return texts.orderAmount(pieces, formatDecimal(area / SQUARE_MILLIMETRES_IN_SQUARE_METRE));
+  const area = lines.reduce((sum, line) => sum + areaOf(line), 0);
+  return texts.orderAmount(pieces, formatDecimal(area));
 };
 
 const moveControl = (order, onMove) => {
@@ -28,7 +25,7 @@ const moveControl = (order, onMove) => {
 const orderRow = (order, onMove) =>
   element(
     'li',
-    { className: 'order-row' },
+    { className: 'order-row', id: `order-${order.number}` },
     element(
       'div',
       {},
@@ -41,7 +38,7 @@ const orderRow = (order, onMove) =>
   );
 
 /** The nearest day first; an order without a day waits at the end. */
-const byDay = (a, b) => (a.day || '9').localeCompare(b.day || '9') || a.number - b.number;
+export const byDay = (a, b) => (a.day || '9').localeCompare(b.day || '9') || a.number - b.number;
 
 const stageGroup = (stage, orders, onMove) => {
   const inStage = orders.filter((order) => order.stage === stage).toSorted(byDay);
@@ -74,3 +71,11 @@ export const orderListScreen = ({ enquiries, orders }, { onMove }) => ({
   ],
   bar: { text: [], actions: [] },
 });
+
+/** The order has just jumped to another group, on a phone usually out of sight: brings it back and marks it. */
+export const showMoved = (number) => {
+  const row = document.getElementById(`order-${number}`);
+  row.classList.add('is-moved');
+  const { top, bottom } = row.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight) row.scrollIntoView({ block: 'center' });
+};

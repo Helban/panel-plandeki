@@ -57,7 +57,7 @@ TypeScript support and cannot load `cloudflare.config.ts`.
   and does not prolong the life of the copy.
 - An order without installation is "collected", never "installed".
 - `/?start=zapytanie` opens the unread enquiry, `/?start=zlecenia` the orders. The parameter leaves the
-  address at once, so a refresh stays where the person is.
+  address with the first screen, so a refresh stays where the person is.
 - A reading may only name codes from the catalogue. Any other code counts as no match.
 - All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong
   check digit, a town that does not exist.

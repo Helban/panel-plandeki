@@ -11,7 +11,9 @@ const moneyFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency
 const decimalFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3 });
 const momentFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
-const calendarFormat = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'long' });
+const CALENDAR_DAY = { weekday: 'short', day: 'numeric', month: 'long' };
+const calendarFormat = new Intl.DateTimeFormat('pl-PL', CALENDAR_DAY);
+const calendarFormatWithYear = new Intl.DateTimeFormat('pl-PL', { ...CALENDAR_DAY, year: 'numeric' });
 
 export const formatMoney = (grosze) => moneyFormat.format(grosze / GROSZE_IN_ZLOTY);
 
@@ -27,8 +29,14 @@ export const formatMoment = (timestamp) => momentFormat.format(timestamp);
 
 export const formatDay = (timestamp) => dayFormat.format(timestamp);
 
-/** For a day kept as yyyy-mm-dd. Read at noon, or a time zone could turn it into the day before. */
-export const formatCalendarDay = (day) => calendarFormat.format(new Date(`${day}T12:00`));
+/**
+ * For a day kept as yyyy-mm-dd, with the year unless it is this one. Read at noon, or a time zone could turn
+ * it into the day before.
+ */
+export const formatCalendarDay = (day) => {
+  const date = new Date(`${day}T12:00`);
+  return (date.getFullYear() === new Date().getFullYear() ? calendarFormat : calendarFormatWithYear).format(date);
+};
 
 /** Today where the person is, as yyyy-mm-dd. */
 export const today = () => {

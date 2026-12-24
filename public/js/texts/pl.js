@@ -117,10 +117,11 @@ export default {
   lateDay: (day) => `${day}, po terminie`,
   saveDay: 'Zapisz termin',
   daySaved: 'Termin zapisany.',
+  dayNotSaved: 'Ten termin nie jest jeszcze zapisany.',
   installationAddress: 'Adres montażu',
   customerAddress: 'Klient',
-  withInstallation: 'z montażem',
-  withoutInstallation: 'bez montażu',
+  withInstallation: '„z montażem”',
+  withoutInstallation: '„bez montażu”',
   historyTitle: 'Historia',
   actors: {
     office: 'Biuro',
@@ -183,7 +184,7 @@ export default {
     unavailable: 'Strona oferty chwilowo nie odpowiada. Spróbuj jeszcze raz za chwilę.',
   },
   errors: {
-    copyExpired: 'Twoja kopia wygasła, zacznij nową. Kopie znikają po 7 dniach bez zmian albo po przebudowie dema.',
+    copyExpired: 'Twoja kopia wygasła, zacznij nową. Kopie znikają po 7 dniach bez zmian, po przebudowie dema albo po „Zacznij od nowa” w innej karcie.',
     tooManyCopies: 'Z tego adresu powstało przed chwilą dużo kopii. Spróbuj za minutę, przykładowe dane możesz oglądać dalej.',
     lockedByQuote: 'To zapytanie ma ofertę, więc jego pozycje są zablokowane. Żeby je zmienić, wycofaj ofertę.',
     notPriced: 'Oferty nie da się przygotować, dopóki każda pozycja nie ma ceny.',

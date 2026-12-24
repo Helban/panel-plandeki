@@ -16,8 +16,9 @@ const press = async (id, key = 'Enter') => {
 
 const dayAfter = (daysAway) => new Date(Date.now() + daysAway * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-/** Types a date the way the browser shows its parts, whatever its language: only the saved value matters. */
-const typeDay = (day) => page.locator('#order-day').evaluate((field, value) => { field.value = value; }, day);
+// The same typed either way round, because the browser decides whether the day or the month comes first.
+const TYPED_DAY = `${new Date().getFullYear() + 1}-06-06`;
+const TYPED_DIGITS = `0606${TYPED_DAY.slice(0, 4)}`;
 
 const historyText = async () => (await page.innerText('.history')).replace(/\s+/g, ' ');
 
@@ -43,8 +44,9 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     await page.waitForSelector('#order-day');
 
     await tabTo(page, 'order-day');
-    await typeDay(dayAfter(10));
-    await press('save-day');
+    await page.keyboard.type(TYPED_DIGITS);
+    assert.equal(await page.inputValue('#order-day'), TYPED_DAY);
+    await page.keyboard.press('Enter');
     await page.waitForFunction(() => !/Bez terminu/.test(document.querySelector('#saved-day').textContent));
     for (const stage of ['inSewing', 'ready', 'done']) {
       await press(`move-45-${stage}`);
@@ -62,7 +64,7 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
 test('?start=zlecenia opens the orders with the new enquiry on top, and a refresh stays there', async () => {
   await page.goto(`${panel.address}/?start=zlecenia`);
   await page.waitForSelector('.order-row');
-  assert.equal(await page.innerText('.unread a'), 'Plandeki na wiatę, prośba o cenę');
+  assert.equal(await page.innerText('.unread a'), 'Plandeki na wiatę');
   const [unread, firstOrder] = await Promise.all([page.locator('.unread').boundingBox(), page.locator('.order-row').first().boundingBox()]);
   assert.ok(unread.y < firstOrder.y);
   assert.equal(new URL(page.url()).search, '');
@@ -80,6 +82,25 @@ test('?start=zapytanie opens the unread enquiry, on a phone too', async () => {
   assert.ok(await page.isVisible('#read-enquiry'));
   await page.goto(`${panel.address}/?start=nonsense`);
   await page.waitForSelector('#read-enquiry');
+});
+
+test('a returning visitor whose copy expired still gets to the start the link asked for', async () => {
+  const cookie = { name: '__Host-panel', value: `${'f'.repeat(64)}.${'0'.repeat(64)}`, url: panel.address.replace('http:', 'https:'), secure: true };
+  await page.context().addCookies([cookie]);
+  await page.goto(`${panel.address}/?start=zlecenia`);
+  await page.click('#notice button');
+  await page.waitForSelector('.order-row');
+  assert.equal(page.url(), `${panel.address}/#zlecenia`);
+});
+
+test('a phone shows where the moved order went', async () => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`${panel.address}/#zlecenia`);
+  await page.click(`#move-${SAMPLE_ORDER}`);
+  await page.click(`#move-${SAMPLE_ORDER}-done`);
+  await page.waitForSelector('.is-moved');
+  const row = await page.locator(`#order-${SAMPLE_ORDER}`).boundingBox();
+  assert.ok(row.y >= 0 && row.y + row.height <= PHONE.height, JSON.stringify(row));
 });
 
 test('moving an order on the list takes it to the other stage and keeps the keyboard on it', async () => {
@@ -108,14 +129,17 @@ test('a date waiting for its button survives a redraw, and an empty one takes th
   await page.goto(`${panel.address}/#zlecenie/${SAMPLE_ORDER}`);
   await page.waitForSelector('#order-day');
   const saved = await page.innerText('#saved-day');
-  await typeDay(dayAfter(20));
+  await page.fill('#order-day', dayAfter(20));
+  assert.ok(await page.isVisible('#unsaved-day'));
   await page.click(`#move-${SAMPLE_ORDER}-ready`);
   await page.waitForSelector('.facts .is-ready');
   assert.deepEqual([await page.inputValue('#order-day'), await page.innerText('#saved-day')], [dayAfter(20), saved]);
+  assert.ok(await page.isVisible('#unsaved-day'));
 
-  await typeDay('');
+  await page.fill('#order-day', '');
   await page.click('#save-day');
   await page.waitForFunction(() => document.querySelector('#saved-day').textContent === 'Bez terminu');
+  assert.equal(await page.isVisible('#unsaved-day'), false);
   assert.match(await historyText(), /Usunięto termin: /);
 });
 
@@ -127,6 +151,7 @@ test('"start again" asks first, and only "yes" brings the sample data back', asy
 
   await press('start-again');
   assert.equal(await page.innerText('#confirm-start-again'), 'Usuń i zacznij od nowa');
+  assert.equal(await focusedId(page), 'keep-copy');
   await page.keyboard.press('Escape');
   assert.equal(await focusedId(page), 'start-again');
   assert.ok(await page.isVisible('.facts .is-done'));
@@ -138,4 +163,24 @@ test('"start again" asks first, and only "yes" brings the sample data back', asy
   assert.equal(await page.isVisible('#start-again'), false);
   await page.goto(`${panel.address}/#zlecenie/${SAMPLE_ORDER}`);
   await page.waitForSelector('.facts .is-toSew');
+});
+
+test('pressing "start again" twice while the copy is being deleted leaves a working page', async () => {
+  await page.goto(`${panel.address}/#zlecenie/${SAMPLE_ORDER}`);
+  await page.click(`#move-${SAMPLE_ORDER}-done`);
+  await page.waitForSelector('.facts .is-done');
+  const { promise: secondPress, resolve: release } = Promise.withResolvers();
+  await page.route('**/api/start-over', async (route) => {
+    await secondPress;
+    await route.continue();
+  });
+  await page.click('#start-again');
+  await page.click('#confirm-start-again');
+  await page.locator('#start-again').evaluate((button) => button.click());
+  release();
+  await page.waitForSelector('#read-enquiry');
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  await page.click('#read-enquiry');
+  await page.waitForSelector('.enquiry-line');
+  assert.ok(await page.isEnabled('#start-again'));
 });
