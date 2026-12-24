@@ -35,6 +35,7 @@ export const orderStatus = (order) =>
  */
 export const stageChoices = (order, onMove) => {
   const now = element('span', { id: 'order-stage', className: 'stage-now', tabIndex: -1 }, orderStatus(order));
+  now.setAttribute('aria-current', 'true');
   const others = moveButtons(order, onMove);
   others.splice(STAGES.indexOf(order.stage), 0, now);
   return element('div', { className: 'choices stage-choices', role: 'group', ariaLabel: texts.stage }, ...others);

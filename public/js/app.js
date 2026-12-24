@@ -1,7 +1,7 @@
 import { addressOf, asksForOrders, asksForStart, placeAt, startAddress } from './address.js';
 import * as api from './api.js';
 import { customerAddress } from './customer-api.js';
-import { announce, element } from './dom.js';
+import { announce, element, showLoaded } from './dom.js';
 import { currentStep, guideContent } from './guide.js';
 import { keepFocus } from './keep-focus.js';
 import { navigation } from './navigation.js';
@@ -59,7 +59,8 @@ const drawGuide = () => {
 /** Every screen has a name in the tab and in the history of the browser. The bare address keeps the name of the whole demo. */
 const showTitle = () => {
   const heading = location.hash && document.querySelector(document.body.classList.contains('shows-list') ? '.list-title' : '#page-title');
-  document.title = heading ? texts.screenTitle(heading.textContent) : START_TITLE;
+  // The first piece only: the number of things on a list comes after it.
+  document.title = heading ? texts.screenTitle(heading.firstChild.textContent) : START_TITLE;
 };
 
 const draw = () => {
@@ -129,6 +130,7 @@ const update = async (pendingPanel, fallbackId = 'lines', beforeDraw = () => {})
     await pointerReleased();
     beforeDraw();
     keepFocus(draw, fallbackId);
+    showLoaded();
     quietBell();
     return true;
   } catch (error) {
@@ -138,8 +140,8 @@ const update = async (pendingPanel, fallbackId = 'lines', beforeDraw = () => {})
     // Back to what is saved, so a refused number does not look as if it were kept. Only the field the person
     // is still in keeps its text, next to the notice.
     if (panel) keepFocus(draw, fallbackId);
-    else pageArea.replaceChildren();
     showError(error.code);
+    showLoaded();
     return false;
   }
 };

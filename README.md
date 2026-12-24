@@ -113,7 +113,7 @@ It ends with an error at the first thing that does not work, so the timer can ra
   the same way: the message stays next to an empty form, and the rest of the panel works without the model.
 - The weekly check is a program, and Turnstile is there to stop programs. The header `X-Check-Key` with the right key takes the
   place of that one check; every limit still holds. Without `CHECK_KEY` on the server nobody passes this way.
-- Search engines may list the start page of the public address only. A quote, the API and every other address say `noindex`.
+- Search engines may list the start page of the public address only. A quote, the API, the scripts and every other address say `noindex`.
 - Every stage of an order keeps its place among the buttons, the present one too: a second press in the same spot must not
   take the order back.
 - The daily numbers live outside the visitors' copies, so starting again does not reset them. Addresses are kept only

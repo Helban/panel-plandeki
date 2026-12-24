@@ -87,6 +87,10 @@ test('every screen has a name in the tab, and the list on a phone has a heading'
   await page.waitForFunction(() => document.title === 'Zlecenia, Plandeki Wichura');
   await page.click(`#open-${SAMPLE_ORDER}`);
   await page.waitForFunction(() => document.title === 'Osłony na taras, Plandeki Wichura');
+  await page.click('#role-owner');
+  await page.click('#section-today');
+  await page.click('#today-late');
+  await page.waitForFunction(() => document.title === 'Zlecenia po terminie, Plandeki Wichura');
   await page.setViewportSize(PHONE);
   await page.goto(`${panel.address}/#zapytania`);
   await page.waitForFunction(() => document.title === 'Zapytania, Plandeki Wichura');
@@ -122,4 +126,40 @@ test('after the "no" of a customer the quote leads back to its lines', async () 
   await page.waitForSelector('#quote-state');
   await page.click('#bar-actions .primary');
   await page.waitForSelector('#ogrodek-1-quantity');
+});
+
+/** How far things have moved on their own since the page was opened, the way browsers count it. */
+const shiftOf = (page) => page.evaluate(() => new Promise((resolve) => {
+  let shift = 0;
+  new PerformanceObserver((list) => { for (const { value } of list.getEntries()) shift += value; }).observe({ type: 'layout-shift', buffered: true });
+  setTimeout(() => resolve(shift), 300);
+}));
+
+test('nothing jumps while the panel or a quote is loading on a phone', async () => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`${panel.address}/#zapytanie/ogrodek`);
+  await page.click('#prepare-quote');
+  await page.click('#send-quote');
+  await page.waitForSelector('#accept-quote');
+  const quoteAddress = page.url();
+  await page.route('**/api/**', async (route) => {
+    await new Promise((resolve) => { setTimeout(resolve, 400); });
+    await route.continue();
+  });
+  for (const [address, sign] of [[quoteAddress, '#accept-quote'], [`${panel.address}/`, '#page-title']]) {
+    await page.goto('about:blank');
+    await page.goto(address);
+    assert.ok(await page.isVisible('#loading'), address);
+    await page.waitForSelector(sign);
+    const shift = await shiftOf(page);
+    assert.ok(shift < 0.02, `${address}: ${shift}`);
+    assert.equal(await page.isVisible('#loading'), false);
+  }
+});
+
+test('a panel that cannot be loaded says so', async () => {
+  await page.route('**/api/panel', (route) => route.abort());
+  await page.reload();
+  await page.waitForSelector('#notice p');
+  assert.match(await page.innerText('#notice'), /Panel chwilowo nie odpowiada/);
 });

@@ -10,8 +10,25 @@
   <link rel="stylesheet" href="/css/lines.css">
   <link rel="stylesheet" href="/css/customer.css">
   <script type="module" src="/js/customer-app.js"></script>
+  <link rel="modulepreload" href="/js/action.js">
+  <link rel="modulepreload" href="/js/address.js">
+  <link rel="modulepreload" href="/js/area.js">
+  <link rel="modulepreload" href="/js/customer-api.js">
+  <link rel="modulepreload" href="/js/dom.js">
+  <link rel="modulepreload" href="/js/drawing.js">
+  <link rel="modulepreload" href="/js/format.js">
+  <link rel="modulepreload" href="/js/keep-focus.js">
+  <link rel="modulepreload" href="/js/line-description.js">
+  <link rel="modulepreload" href="/js/locked-line.js">
+  <link rel="modulepreload" href="/js/on-return.js">
+  <link rel="modulepreload" href="/js/pointer.js">
+  <link rel="modulepreload" href="/js/queue.js">
+  <link rel="modulepreload" href="/js/request.js">
+  <link rel="modulepreload" href="/js/sums.js">
+  <link rel="modulepreload" href="/js/texts/pl.js">
 </head>
-<body>
+<body class="is-loading">
+  <p id="loading">Wczytuję ofertę</p>
   <div id="demo-bar" role="status"></div>
   <div class="sheet">
     <header class="letterhead">
@@ -19,7 +36,7 @@
       <p>Plandeki i osłony na wymiar, z montażem</p>
     </header>
     <main>
-      <div id="page" tabindex="-1"><p>Wczytuję ofertę</p></div>
+      <div id="page" tabindex="-1"></div>
       <div id="notice" role="alert"></div>
     </main>
     <footer class="disclaimer"><p>Dokument przykładowy, firma zmyślona. To część dema Adama Kramarczyka, <a href="https://helban.dev/">helban.dev</a>.</p></footer>

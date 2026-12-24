@@ -1,7 +1,7 @@
 import { actionButton, actionLink } from './action.js';
 import { addressOf } from './address.js';
 import { acceptQuote, fetchCustomerQuote, rejectQuote } from './customer-api.js';
-import { element } from './dom.js';
+import { element, showLoaded } from './dom.js';
 import { formatDay } from './format.js';
 import { keepFocus } from './keep-focus.js';
 import { lockedLines } from './locked-line.js';
@@ -80,6 +80,7 @@ const update = async (pendingVisit) => {
   // After a failure too: the buttons work once, and the redraw brings back fresh ones.
   keepFocus(draw, 'answer-given');
   noticeArea.replaceChildren(...notice);
+  showLoaded();
   const news = notice[0] ?? (visit.quote.status !== statusBefore && document.getElementById('answer-given'));
   if (statusBefore && news) news.scrollIntoView({ block: 'nearest' });
 };

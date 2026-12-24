@@ -48,7 +48,7 @@ test('on a phone the crew finishes an order with big buttons and sees no money a
   assert.doesNotMatch(text, /zł|[Nn]etto|cen[ay]|undefined|NaN/);
 });
 
-for (const size of [PHONE, { width: 360, height: 640 }]) {
+for (const size of [PHONE, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
   test(`the first screen of a ${size.width} x ${size.height} phone shows the crew when, where and what to press`, async () => {
     await page.setViewportSize(size);
     await open(`#zlecenie/${SAMPLE_ORDER}`, '#order-day');

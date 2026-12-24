@@ -138,6 +138,21 @@ button.danger {
   outline: none;
 }
 
+/* What stands above the content arrives together with it: shown any earlier, the content would jump down. */
+.is-loading :is(main, .sheet) {
+  visibility: hidden;
+}
+
+#loading {
+  position: fixed;
+  inset: 45% 0 auto;
+  text-align: center;
+}
+
+body:not(.is-loading) #loading {
+  display: none;
+}
+
 .choices {
   display: flex;
   flex-wrap: wrap;

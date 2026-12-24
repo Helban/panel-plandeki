@@ -17,7 +17,7 @@ test('only the start page of the public address may be found by a search engine'
   assert.equal(await robotsOf(`${ORIGIN}/?start=zlecenia`), null);
   assert.equal(await robotsOf(`${ORIGIN}/oferta`), 'noindex');
   assert.equal(await robotsOf(`${ORIGIN}/api/panel`), 'noindex');
-  assert.equal(await robotsOf(`${ORIGIN}/no-such-page`), 'noindex');
+  for (const path of ['/no-such-page', '/js/app.js', '/css/base.css', '/fonts/LICENSE.txt']) assert.equal(await robotsOf(`${ORIGIN}${path}`), 'noindex', path);
   assert.equal(await robotsOf('https://panel-check.test/'), 'noindex');
 });
 

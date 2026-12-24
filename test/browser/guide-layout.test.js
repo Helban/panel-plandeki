@@ -26,8 +26,9 @@ for (const width of [768, 1024, 1100, 1280, 1366, 1440, 1512, 1536, 1920]) {
     for (const address of ['#zlecenie/44', '#oferta/45', '#zapytanie/rampa']) {
       await page.goto(`${panel.address}/${address}`);
       await page.waitForFunction((hash) => location.hash === hash && document.querySelector('.locked-net'), address);
-      const [line, net] = await Promise.all(['.locked-line', '.locked-net'].map((part) => page.locator(part).first().boundingBox()));
+      const [line, net, words] = await Promise.all(['.locked-line', '.locked-net', '.locked-line .words'].map((part) => page.locator(part).first().boundingBox()));
       assert.ok(Math.abs(line.x + line.width - (net.x + net.width)) < 2, `${address}: ${JSON.stringify({ line, net })}`);
+      assert.ok(net.x >= words.x, `${address}: under the drawing`);
     }
   });
 }
