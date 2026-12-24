@@ -6,6 +6,13 @@ const panel = openPanelBeforeEach();
 let page;
 beforeEach(() => { ({ page } = panel); });
 
+const PHONE = { width: 390, height: 600 };
+
+const isInSight = async (selector) => {
+  const [box, bar] = await Promise.all([page.locator(selector).boundingBox(), page.locator('#demo-bar').boundingBox()]);
+  return box.height > 0 && box.y >= bar.y + bar.height && box.y + box.height <= page.viewportSize().height;
+};
+
 const press = async (id) => {
   await tabTo(page, id);
   await page.keyboard.press('Enter');
@@ -83,6 +90,29 @@ for (const [name, comeBack] of Object.entries(RETURNS)) {
   });
 }
 
+for (const answer of ['accept', 'reject']) {
+  test(`a phone shows that the "${answer}" got through`, async () => {
+    await page.setViewportSize(PHONE);
+    await sendQuote();
+    await page.click(`#${answer}-quote`);
+    await page.waitForSelector('#answer-given');
+    assert.ok(await isInSight('#answer-given'));
+    assert.doesNotMatch(await page.innerText('#demo-bar'), /Oglądasz/);
+  });
+}
+
+test('the owner whose link died in the meantime still has the way back', async () => {
+  await sendQuote();
+  const office = await page.context().newPage();
+  await office.goto(`${panel.address}/#oferta/1`);
+  await office.click('#withdraw-quote');
+  await office.waitForSelector('#ogrodek-1-quantity');
+  await page.evaluate(RETURNS['switching tabs']);
+  await page.waitForSelector('#notice p');
+  assert.equal(await page.locator('#accept-quote').count(), 0);
+  assert.ok(await page.isVisible('#demo-bar a'));
+});
+
 test('a withdrawn quote opens the enquiry again and kills the link', async () => {
   await sendQuote();
   const link = page.url();
@@ -101,9 +131,17 @@ test('a withdrawn quote opens the enquiry again and kills the link', async () =>
 test('an answer that did not get through can be given again', async () => {
   await sendQuote();
   let attempts = 0;
-  await page.route('**/accept', (route) => (++attempts === 1 ? route.abort() : route.continue()));
-  await page.click('#accept-quote');
-  await page.waitForSelector('#notice p');
+  await page.route('**/accept', (route) => (++attempts <= 2 ? route.abort() : route.continue()));
+  for (const size of [page.viewportSize(), PHONE]) {
+    await page.setViewportSize(size);
+    // The worst place: the button is the last thing on the screen, and everything new comes under it.
+    await page.locator('#accept-quote').evaluate((button) => button.scrollIntoView({ block: 'end' }));
+    await page.click('#accept-quote');
+    await page.waitForSelector('#accept-quote:not([aria-disabled])');
+    await page.waitForSelector('#notice p');
+    assert.ok(await isInSight('#notice'), JSON.stringify(size));
+    assert.doesNotMatch(await page.innerText('#notice'), /[Pp]anel/);
+  }
   await page.click('#accept-quote');
   await page.waitForSelector('#answer-given');
   assert.equal(await page.innerText('#notice'), '');

@@ -87,8 +87,9 @@ export default {
     rejected: (day) => `Rezygnacja z oferty ${day}.`,
   },
   demoBar: {
-    viewing: 'Oglądasz jako klient.',
+    sent: 'Oglądasz jako klient.',
     accepted: 'W panelu powstało zlecenie.',
+    rejected: 'W panelu możesz poprawić pozycje i przygotować nową ofertę.',
     back: 'Wróć do panelu',
   },
   completeToPrice: 'Cena pojawi się, gdy uzupełnisz oznaczone pola.',
@@ -108,11 +109,14 @@ export default {
   },
   invalidMetres: 'Wpisz metry, np. 3,5, najwyżej 1000',
   invalidQuantity: 'Wpisz liczbę sztuk, najwyżej 10\u00a0000',
+  customerErrors: {
+    deadLink: 'Ten link nie działa. Oferta została wycofana albo kopia dema, z której pochodzi, już zniknęła.',
+    alreadyAnswered: 'Ta oferta ma już odpowiedź. Odśwież stronę, żeby ją zobaczyć.',
+    unavailable: 'Strona oferty chwilowo nie odpowiada. Spróbuj jeszcze raz za chwilę.',
+  },
   errors: {
     copyExpired: 'Twoja kopia wygasła, zacznij nową. Kopie znikają po 7 dniach bez zmian albo po przebudowie dema.',
     tooManyCopies: 'Z tego adresu powstało przed chwilą dużo kopii. Spróbuj za minutę, przykładowe dane możesz oglądać dalej.',
-    deadLink: 'Ten link nie działa. Oferta została wycofana albo kopia dema, z której pochodzi, już zniknęła.',
-    alreadyAnswered: 'Ta oferta ma już odpowiedź. Odśwież stronę, żeby ją zobaczyć.',
     lockedByQuote: 'To zapytanie ma ofertę, więc jego pozycje są zablokowane. Żeby je zmienić, wycofaj ofertę.',
     notPriced: 'Oferty nie da się przygotować, dopóki każda pozycja nie ma ceny.',
     quoteMovedOn: 'Status tej oferty zmienił się w międzyczasie, na przykład w innej karcie. Odśwież stronę.',

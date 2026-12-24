@@ -1,4 +1,7 @@
+import { createQueue } from './queue.js';
 import { request } from './request.js';
+
+const enqueue = createQueue();
 
 /**
  * The link carries its secret after the #, which browsers never send: it stays out of server logs and
@@ -8,9 +11,9 @@ export const customerAddress = (copyId, linkSecret) => `/oferta#${copyId}.${link
 
 const authorization = () => ({ Authorization: `Bearer ${location.hash.slice(1)}` });
 
-export const fetchCustomerQuote = () => request('/api/customer-quote', { headers: authorization() });
+export const fetchCustomerQuote = () => enqueue(() => request('/api/customer-quote', { headers: authorization() }));
 
-const answer = (path) => request(path, { method: 'POST', headers: authorization() });
+const answer = (path) => enqueue(() => request(path, { method: 'POST', headers: authorization() }));
 
 export const acceptQuote = () => answer('/api/customer-quote/accept');
 

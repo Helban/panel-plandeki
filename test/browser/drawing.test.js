@@ -23,6 +23,10 @@ const drawingOf = (lineId) => page.locator(`#${lineId} .drawing`).evaluate((pict
     eyeletGaps: [...picture.querySelectorAll('[stroke-linecap=round]')].map((line) =>
       Math.round(line.getTotalLength() / Number(line.getAttribute('stroke-dasharray').split(' ')[1]))),
     shapes: picture.querySelectorAll('*').length,
+    cutLabels: [...picture.querySelectorAll('text')].filter((label) => {
+      const [text, frame] = [label.getBoundingClientRect(), picture.getBoundingClientRect()];
+      return text.top < frame.top || text.bottom > frame.bottom || text.left < frame.left || text.right > frame.right;
+    }).map((label) => label.textContent),
   };
 });
 
@@ -64,7 +68,17 @@ test('a mistyped size gives a strip, not a frozen page', async () => {
   assert.deepEqual([labels[0], eyeletGaps], ['1000 m', []]);
 });
 
-test('eyelets too close to be told apart are left out', async () => {
-  await correct('widthMm', '20');
+test('the size of a flat or a narrow sheet is readable in full', async () => {
+  await correct('heightMm', '0,5');
+  assert.deepEqual((await drawingOf('wiata-1')).cutLabels, []);
+  await correct('widthMm', '0,25');
+  await correct('heightMm', '12,125');
+  assert.deepEqual((await drawingOf('wiata-1')).cutLabels, []);
+});
+
+test('eyelets are on every edge or on none', async () => {
+  await correct('widthMm', '12');
+  assert.deepEqual((await drawingOf('wiata-1')).eyeletGaps, [24, 24, 6, 6, 24, 24, 6, 6]);
+  await correct('widthMm', '40');
   assert.deepEqual((await drawingOf('wiata-1')).eyeletGaps, []);
 });

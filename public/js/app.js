@@ -4,6 +4,7 @@ import { element } from './dom.js';
 import { enquiryList } from './enquiry-list.js';
 import { enquiryScreen } from './enquiry-page.js';
 import { keepFocus } from './keep-focus.js';
+import { onReturn } from './on-return.js';
 import { pointerReleased } from './pointer.js';
 import { quoteScreen } from './quote-page.js';
 import { PanelError } from './request.js';
@@ -119,12 +120,9 @@ window.addEventListener('hashchange', () => {
   opened.focus({ preventScroll: true });
 });
 
-// The customer may have answered in the meantime, in another tab or right before "back".
-document.addEventListener('visibilitychange', () => {
-  if (panel?.copy && document.visibilityState === 'visible') update(fetchPanel());
-});
-window.addEventListener('pageshow', ({ persisted }) => {
-  if (persisted && panel?.copy) update(fetchPanel());
+// The customer may have answered in the meantime.
+onReturn(() => {
+  if (panel?.copy) update(fetchPanel());
 });
 
 update(fetchPanel());

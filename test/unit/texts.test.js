@@ -26,5 +26,15 @@ test('every error code the Worker sends has a sentence, and no sentence is left 
     ...worker.matchAll(/error: '(\w+)'/g),
     ...worker.matchAll(/new Refusal\('(\w+)'\)/g),
   ].map((match) => match[1]);
-  assert.deepEqual([...new Set(sent)].toSorted(), Object.keys(texts.errors).toSorted());
+  const explained = new Set([...Object.keys(texts.errors), ...Object.keys(texts.customerErrors)]);
+  assert.deepEqual([...new Set(sent)].toSorted(), [...explained].toSorted());
+});
+
+test('every state of a quote has its texts', () => {
+  const keysOf = (group) => Object.keys(group).toSorted();
+  const statuses = ['accepted', 'draft', 'rejected', 'sent', 'withdrawn'];
+  for (const group of ['quoteStatuses', 'quoteOnList', 'quoteState']) assert.deepEqual(keysOf(texts[group]), statuses, group);
+  assert.deepEqual(keysOf(texts.lastQuote), ['rejected', 'withdrawn']);
+  assert.deepEqual(keysOf(texts.answerGiven), ['accepted', 'rejected']);
+  assert.deepEqual(keysOf(texts.demoBar), ['accepted', 'back', 'rejected', 'sent']);
 });

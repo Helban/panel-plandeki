@@ -71,6 +71,33 @@ test('the first answer counts', async () => {
   assert.equal((await ordersOf(visitor)).length, 1);
 });
 
+test('a "yes" after a "no" makes no order', async () => {
+  const { visitor, link } = await sentQuote();
+  const customer = openLink(server, link);
+  await customer.reject();
+  assert.deepEqual((await customer.accept()).answer, { error: 'alreadyAnswered' });
+  assert.deepEqual(await ordersOf(visitor), []);
+});
+
+test('repeating the answer does not keep the copy alive', async () => {
+  const { visitor, link } = await sentQuote();
+  const customer = openLink(server, link);
+  await customer.accept();
+  const storage = await storageOf(server, visitor.shownCopy);
+  await storage.exec('UPDATE meta SET updated_at = updated_at - 1000');
+  const [before] = await storage.exec('SELECT updated_at FROM meta');
+  assert.equal((await customer.accept()).status, 200);
+  assert.deepEqual(await storage.exec('SELECT updated_at FROM meta'), [before]);
+});
+
+test('a draft taken back leaves no trace and no gap in the numbers', async () => {
+  const visitor = await pricedEnquiry();
+  const { number } = enquiryIn(await visitor.prepare('wiata'), 'wiata').quote;
+  const panel = await visitor.withdraw(number);
+  assert.deepEqual([panel.answer.quotes, enquiryIn(panel, 'wiata').quote, enquiryIn(panel, 'wiata').status], [[], null, 'read']);
+  assert.equal(enquiryIn(await visitor.prepare('wiata'), 'wiata').quote.number, number);
+});
+
 test('after "no" the enquiry can be corrected and quoted again', async () => {
   const { visitor, number, link } = await sentQuote();
   assert.equal((await openLink(server, link).reject()).answer.quote.status, 'rejected');

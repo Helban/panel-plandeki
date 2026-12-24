@@ -47,6 +47,8 @@ TypeScript support and cannot load `cloudflare.config.ts`.
   quote back or the customer's "no" opens the enquiry again; the old quote stays as it was.
 - The customer's link opens one quote and nothing else. Its secret stands after the `#`, which browsers
   do not send, so it stays out of logs and link previews. A withdrawn quote loses its secret.
+- A draft taken back is deleted, a quote already sent stays on record as withdrawn.
+- After the answer the link still shows the quote, without buttons, so the customer can come back to it.
 - The first answer of the customer counts, and one quote makes at most one order.
 - A reading may only name codes from the catalogue. Any other code counts as no match.
 - All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong

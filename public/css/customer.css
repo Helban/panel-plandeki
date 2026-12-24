@@ -50,7 +50,7 @@ body {
 }
 
 #notice:not(:empty) {
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
   color: var(--warning);
   font-weight: 650;
 }
@@ -68,8 +68,14 @@ address strong {
   display: block;
 }
 
+/* Clear of the sticky bar above and with some air below when they are scrolled into view. */
+.answer-given,
+#notice p {
+  scroll-margin-block: 5rem 1rem;
+}
+
 .answer-given {
-  margin-top: 1.25rem;
+  margin-top: 1.75rem;
   padding: 0.9rem 1.15rem;
   border-radius: var(--radius);
   background: var(--message);

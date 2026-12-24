@@ -30,10 +30,19 @@ export const sendQuote = (sql, number, linkSecret) => {
   sql.exec("UPDATE quotes SET status = 'sent', link_secret = ?, sent_at = ? WHERE number = ?", linkSecret, Date.now(), number);
 };
 
-/** The link dies with the quote, and the enquiry can be corrected and priced again. */
+const deleteQuote = (sql, number) => {
+  sql.exec('DELETE FROM quote_lines WHERE quote_number = ?', number);
+  sql.exec('DELETE FROM quotes WHERE number = ?', number);
+};
+
+/**
+ * The enquiry can be corrected and priced again. A draft nobody has seen just disappears; a quote the
+ * customer has seen stays on record, and its link dies.
+ */
 export const withdrawQuote = (sql, number) => {
   const quote = quoteWithStatus(sql, number, ['draft', 'sent']);
-  sql.exec("UPDATE quotes SET status = 'withdrawn', link_secret = NULL WHERE number = ?", number);
+  if (quote.status === 'draft') deleteQuote(sql, number);
+  else sql.exec("UPDATE quotes SET status = 'withdrawn', link_secret = NULL WHERE number = ?", number);
   setEnquiryStatus(sql, quote.enquiry_id, 'read');
 };
 
@@ -47,11 +56,12 @@ export const numberBehindLink = (sql, linkSecret) =>
  */
 export const answerQuote = (sql, number, answer) => {
   const quote = quoteWithStatus(sql, number, ['sent', 'accepted', 'rejected']);
-  if (quote.status === answer) return;
+  if (quote.status === answer) return false;
   if (quote.status !== 'sent') throw new Refusal('alreadyAnswered');
 
   const now = Date.now();
   sql.exec('UPDATE quotes SET status = ?, answered_at = ? WHERE number = ?', answer, now, number);
   if (answer === 'accepted') insertAll(sql, { orders: [{ quote_number: number, stage: 'toSew', created_at: now }] });
   else setEnquiryStatus(sql, quote.enquiry_id, 'read');
+  return true;
 };

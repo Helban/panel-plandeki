@@ -101,11 +101,14 @@ export class VisitorCopy extends DurableObject {
     return await this.#apply(change) ?? this.#panel();
   }
 
-  /** `change` runs synchronously and throws a Refusal when nothing may change. Returns the refusal, if any. */
+  /**
+   * `change` runs synchronously and throws a Refusal when nothing may change. When it returns false,
+   * everything was already as asked, and that does not make the copy live longer. Returns the refusal, if any.
+   */
   async #apply(change) {
     const { sql } = this.ctx.storage;
     try {
-      this.ctx.storage.transactionSync(() => change(sql));
+      if (this.ctx.storage.transactionSync(() => change(sql)) === false) return null;
     } catch (error) {
       if (error instanceof Refusal) return refused(error.message);
       throw error;
