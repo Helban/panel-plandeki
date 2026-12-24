@@ -56,6 +56,20 @@ test('an unknown height is a torn edge with a question mark, and choosing it clo
   assert.ok(Math.abs(whole.ratio - 5 / 3) < 0.01);
 });
 
+test('a colour with no name of ours is an empty outline, not a guess', async () => {
+  await page.route('**/api/panel', async (route) => {
+    const reply = await route.fetch();
+    const panelShown = await reply.json();
+    const [first, second] = panelShown.enquiries[0].lines;
+    [first.color, second.color] = ['seledynowy', 'Jasnoszary'];
+    await route.fulfill({ response: reply, json: panelShown });
+  });
+  await page.reload();
+  await page.waitForSelector('.drawing');
+  const outlineOf = (lineId) => page.locator(`#${lineId} polygon`).evaluate((sheet) => [sheet.getAttribute('fill'), sheet.hasAttribute('stroke-dasharray')]);
+  assert.deepEqual([await outlineOf('wiata-1'), await outlineOf('wiata-2')], [['#fff', true], ['#87939c', false]]);
+});
+
 test('eyelets nobody asked for are not drawn', async () => {
   assert.deepEqual((await drawingOf('wiata-2')).eyeletGaps, []);
 });

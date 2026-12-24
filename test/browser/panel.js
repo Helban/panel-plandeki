@@ -32,6 +32,18 @@ export const openPanelBeforeEach = () => {
   return panel;
 };
 
+/** Whether the focused control is on the screen and clear of the bars that stick to its edges. */
+export const isFocusInSight = (page) => page.evaluate(() => {
+  const { top, bottom } = document.activeElement.getBoundingClientRect();
+  const isInside = (bar) => bar?.contains(document.activeElement);
+  const edgeOf = (id, side, otherwise) => {
+    const bar = document.getElementById(id);
+    const box = bar?.getBoundingClientRect();
+    return box?.height && !isInside(bar) ? box[side] : otherwise;
+  };
+  return top >= edgeOf('demo-bar', 'bottom', 0) && bottom <= edgeOf('bar', 'top', window.innerHeight);
+});
+
 export const focusedId = (page) => page.evaluate(() => document.activeElement.id);
 
 /** Moves only with the Tab key, the way a person without a mouse does. */

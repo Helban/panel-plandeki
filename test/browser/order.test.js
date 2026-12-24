@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { focusedId, openPanelBeforeEach, tabTo } from './panel.js';
+import { focusedId, isFocusInSight, openPanelBeforeEach, tabTo } from './panel.js';
 
 const PHONE = { width: 390, height: 600 };
 const SAMPLE_ORDER = 44;
@@ -11,6 +11,7 @@ beforeEach(() => { ({ page } = panel); });
 
 const press = async (id, key = 'Enter') => {
   await tabTo(page, id);
+  assert.ok(await isFocusInSight(page), `${id} is under a bar or off the screen`);
   await page.keyboard.press(key);
 };
 
@@ -52,6 +53,7 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
       await press(`move-45-${stage}`);
       await page.waitForSelector(`.facts .is-${stage}`);
       assert.equal(await focusedId(page), 'order-stage');
+      assert.ok(await isFocusInSight(page), stage);
     }
     const history = await historyText();
     assert.match(history, /Biuro Pozycja 1, liczba sztuk: odczytano 6, biuro poprawiło na 12/);

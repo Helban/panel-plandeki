@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { placeAt } from '../../public/js/address.js';
 import { formatCalendarDay } from '../../public/js/format.js';
 import { isLate, STAGES as SHOWN_STAGES } from '../../public/js/order-facts.js';
 import { byDay } from '../../public/js/order-list-page.js';
 import texts from '../../public/js/texts/pl.js';
 import { eventRecord, historyView } from '../../src/domain/history.js';
 import { parseDay, parseStage, STAGES } from '../../src/domain/orders.js';
-import { workingDay } from '../../src/domain/sample-days.js';
+import { easterOf, workingDay } from '../../src/domain/sample-days.js';
 import { samplePanel } from '../../src/domain/sample-data.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,28 +45,39 @@ test('the first correction of a field replaces the reading, a later one replaces
   );
 });
 
-test('sample orders fill every stage and tell a story that could have happened', (context) => {
+const FREE_DAYS = ['01-01', '01-06', '05-01', '05-03', '08-15', '11-01', '11-11', '12-24', '12-25', '12-26'];
+
+const isWorkingMoment = (at) => {
+  const date = new Date(at);
+  const isOfficeHour = date.getUTCHours() >= 8 && date.getUTCHours() < 14;
+  return isOfficeHour && ![0, 6].includes(date.getUTCDay()) && !FREE_DAYS.includes(date.toISOString().slice(5, 10));
+};
+
+test('sample orders tell a story that could have happened, whatever day and hour the copy is made', (context) => {
   context.mock.timers.enable({ apis: ['Date'], now: NOW });
-  // A week of starting days at odd hours, so that weekends and nights fall everywhere.
-  for (let shift = 0; shift < 14; shift++) {
+  const TWO_YEARS_OF_HALF_DAYS = 2 * 2 * 365;
+  for (let shift = 0; shift < TWO_YEARS_OF_HALF_DAYS; shift++) {
     const now = NOW + shift * (DAY_MS / 2) - 9 * 60 * 60 * 1000;
     const { orders } = samplePanel(now);
+    context.mock.timers.setTime(now);
+    const started = new Date(now).toISOString();
     assert.deepEqual(orders.map(({ stage }) => stage).toSorted(), STAGES.toSorted());
+    assert.equal(orders.filter(isLate).length, 1, started);
     for (const { stage, day, history, number } of orders) {
       const times = history.map(({ at }) => at);
-      assert.deepEqual(times, times.toSorted((a, b) => a - b), String(number));
-      assert.ok(times.at(-1) < now, String(number));
-      assert.ok(![0, 6].includes(new Date(day).getUTCDay()), day);
-      for (const at of times) {
-        assert.ok(![0, 6].includes(new Date(at).getUTCDay()), `${number}: ${new Date(at).toISOString()}`);
-        assert.ok(new Date(at).getUTCHours() >= 8 && new Date(at).getUTCHours() < 14, new Date(at).toISOString());
-      }
-      const lastMove = history.findLast(({ kind }) => kind === 'stageMoved');
-      assert.equal(lastMove?.to ?? 'toSew', stage);
+      assert.deepEqual(times, times.toSorted((a, b) => a - b), `${number} from ${started}`);
+      assert.ok(times.at(-1) < now, `${number} from ${started}`);
+      for (const at of [...times, Date.parse(`${day}T12:00Z`)]) assert.ok(isWorkingMoment(at), `${number} from ${started}`);
+      assert.equal(history.findLast(({ kind }) => kind === 'stageMoved')?.to ?? 'toSew', stage);
     }
-    context.mock.timers.setTime(now);
-    assert.equal(orders.filter(isLate).length, 1);
   }
+});
+
+test('Easter Monday and Corpus Christi are free days too', () => {
+  const easterDays = [2026, 2027, 2028, 2029, 2030].map((year) => new Date(easterOf(year)).toISOString().slice(0, 10));
+  assert.deepEqual(easterDays, ['2026-04-05', '2027-03-28', '2028-04-16', '2029-04-01', '2030-04-21']);
+  assert.equal(workingDay(Date.UTC(2027, 2, 29), 0), '2027-03-30');
+  assert.equal(workingDay(Date.UTC(2027, 4, 27), 0), '2027-05-28');
 });
 
 test('a day is late from the next morning on, until the order is done', (context) => {
@@ -78,6 +90,11 @@ test('a day is late from the next morning on, until the order is done', (context
 test('the nearest day stands first and an order without one last', () => {
   const days = [['2027-02-01', 1], ['', 2], ['2026-12-28', 3], ['2026-12-28', 4]].map(([day, number]) => ({ day, number }));
   assert.deepEqual(days.toReversed().toSorted(byDay).map(({ number }) => number), [3, 4, 1, 2]);
+});
+
+test('an address that leads nowhere still opens the right section', () => {
+  const screens = ['#zlecenie/45', '#zlecenie/abc', '#zlecenia', '#oferta/45', '#zapytania', '#nonsense', ''].map((hash) => placeAt(hash).screen);
+  assert.deepEqual(screens, ['order', 'order', 'orderList', 'quote', 'enquiryList', 'enquiry', 'enquiry']);
 });
 
 test('a day of another year says so', (context) => {
