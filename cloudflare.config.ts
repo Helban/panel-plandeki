@@ -38,9 +38,9 @@ export default defineConfig(({ mode }) => {
         COPY_LIFETIME_SECONDS: bindings.text(isCheck ? '30' : SEVEN_DAYS_IN_SECONDS),
         LIMITS: bindings.json({
           readingsPerCopy: 5,
-          readingsPerAddress: 20,
-          readingsPerDay: isCheck ? 20 : 50,
-          // One full check of a version makes about ten copies, all from the same address.
+          // One full check of a version takes about ten copies and three readings, all from the same address.
+          readingsPerAddress: isCheck ? 60 : 20,
+          readingsPerDay: isCheck ? 60 : 50,
           copiesPerAddress: isCheck ? 200 : 50,
           copiesPerDay: 500,
         }),
