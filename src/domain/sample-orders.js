@@ -15,8 +15,6 @@ export const PAST_ENQUIRIES = [
     id: 'pryzma',
     customer_id: 'siedem-stogow',
     subject: 'Plandeka na pryzmę',
-    body: 'Dzień dobry, prosimy o jedną plandekę 12 x 8 m, czarną, oczka co metr. Potrzebujemy też kogoś do '
-      + 'założenia.',
     receivedDaysAgo: 22,
     order: { stage: 'done', inDays: -5 },
   },
@@ -24,7 +22,6 @@ export const PAST_ENQUIRIES = [
     id: 'burty',
     customer_id: 'trzy-osie',
     subject: 'Plandeka na burty',
-    body: 'Zamawiam 1 plandekę 8 m na 2,6 m, czerwona, oczka co 40 cm. Odbierze kierowca.',
     receivedDaysAgo: 15,
     order: { stage: 'ready', inDays: -2 },
   },
@@ -32,8 +29,6 @@ export const PAST_ENQUIRIES = [
     id: 'brama-hali',
     customer_id: 'siedem-sekow',
     subject: 'Zasłony do hali',
-    body: 'Dzień dobry, do hali potrzebne są 3 zasłony 4 x 4 m, niebieskie, oczka co 50 cm. Montaż po Waszej '
-      + 'stronie.',
     receivedDaysAgo: 12,
     order: { stage: 'inSewing', inDays: 3 },
   },
@@ -41,7 +36,6 @@ export const PAST_ENQUIRIES = [
     id: 'taras',
     customer_id: 'cztery-parasole',
     subject: 'Osłony na taras',
-    body: 'Hej, tym razem taras: 2 sztuki 5 x 2,5 m, beżowe, oczka co 50 cm. Prosimy z montażem.',
     receivedDaysAgo: 8,
     order: { stage: 'toSew', inDays: 11 },
   },

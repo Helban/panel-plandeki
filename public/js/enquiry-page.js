@@ -36,6 +36,7 @@ const lineList = (enquiry, onCorrect) => [
     element('h2', { id: 'lines', tabIndex: -1 }, texts.lines),
     element('p', { className: 'soft' }, enquiry.status === 'quoted' ? texts.linesLocked : texts.readingOrigins[enquiry.readingOrigin]),
   ),
+  ...(enquiry.deadline ? [element('p', { className: 'soft' }, texts.deadline(enquiry.deadline))] : []),
   ...lastQuote(enquiry),
   enquiry.status === 'quoted' ? lockedLines(enquiry.lines) : editableLines(enquiry.lines, onCorrect),
 ];

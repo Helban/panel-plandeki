@@ -1,0 +1,41 @@
+const text = { type: 'string' };
+const optionalNumber = { type: ['number', 'null'] };
+const lengthUnit = { type: 'string', enum: ['mm', 'cm', 'm', 'BRAK'] };
+
+/** Every property is required: a model can skip an optional one even when the message has a value for it. */
+const record = (properties) => ({
+  type: 'object',
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+
+/**
+ * The shape of a reading. At most 16 properties may allow null, so only the numbers and the installation do;
+ * a missing text is an empty string. The API refuses `minimum` and `maximum`: ranges are checked in the domain code.
+ */
+export const readingSchema = (catalogueCodes) => record({
+  subject: text,
+  customer: record({ company: text, person: text, email: text, phone: text, taxId: text }),
+  address: text,
+  deadline: text,
+  items: {
+    type: 'array',
+    items: record({
+      sourceText: text,
+      name: text,
+      catalogueCode: { type: 'string', enum: [...catalogueCodes, 'BRAK'] },
+      quantity: optionalNumber,
+      quantityUnit: text,
+      width: optionalNumber,
+      widthUnit: lengthUnit,
+      height: optionalNumber,
+      heightUnit: lengthUnit,
+      color: text,
+      eyeletSpacing: optionalNumber,
+      eyeletUnit: lengthUnit,
+      conflict: text,
+      installation: { type: ['boolean', 'null'] },
+    }),
+  },
+});

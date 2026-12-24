@@ -3,6 +3,7 @@ import { lineIssues } from './line-issues.js';
 import { orderView } from './orders.js';
 import { priceLine, priceTotal } from './price.js';
 import { customerQuoteView } from './quote.js';
+import { statedIn } from './reading.js';
 
 const INSTALLATION_CODE = 'MONTAZ';
 
@@ -12,6 +13,7 @@ const lineFields = (row) => ({
   name: row.name,
   catalogueCode: row.catalogue_code,
   quantity: row.quantity,
+  quantityUnit: row.quantity_unit,
   widthMm: row.width_mm,
   heightMm: row.height_mm,
   color: row.color,
@@ -20,23 +22,27 @@ const lineFields = (row) => ({
   sourceText: row.source_text,
 });
 
-const lineView = (row, catalogue, enquiryBody) => {
+const lineView = (row, { catalogue, enquiryBody, readItems }) => {
   const line = lineFields(row);
   const item = catalogue.get(line.catalogueCode);
-  const issues = lineIssues(line, item, enquiryBody);
+  // A line typed by hand has a position after the last one that was read.
+  const readItem = readItems[line.position - 1] ?? null;
+  const issues = lineIssues(line, item, { enquiryBody, readItem });
   const isPriceable = !issues.some((issue) => issue.blocking);
   return {
     ...line,
     item: item ?? null,
+    eyeletsStated: readItem && statedIn(readItem).eyeletSpacingMm?.text,
     issues,
     price: isPriceable ? priceLine(line, { item, installation: catalogue.get(INSTALLATION_CODE) }) : null,
   };
 };
 
 const enquiryView = (enquiry, { customer, catalogue, lines, reading, latestQuote }) => {
+  const read = reading?.raw ? JSON.parse(reading.raw) : null;
   const lineViews = lines
     .toSorted((a, b) => a.position - b.position)
-    .map((row) => lineView(row, catalogue, enquiry.body));
+    .map((row) => lineView(row, { catalogue, enquiryBody: enquiry.body, readItems: read?.items ?? [] }));
   const isPriced = lineViews.length > 0 && lineViews.every((line) => line.price);
   return {
     id: enquiry.id,
@@ -46,6 +52,7 @@ const enquiryView = (enquiry, { customer, catalogue, lines, reading, latestQuote
     receivedAt: enquiry.received_at,
     customer: { id: customer.id, name: customer.name, person: customer.person, email: customer.email },
     readingOrigin: reading?.origin ?? null,
+    deadline: read?.deadline ?? '',
     lines: lineViews,
     // One unknown size means no total at all: a partial sum would look like the price.
     total: isPriced ? priceTotal(lineViews.map((line) => line.price.net)) : null,

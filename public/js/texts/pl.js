@@ -1,3 +1,5 @@
+const capitalised = (word) => `${word[0].toUpperCase()}${word.slice(1)}`;
+
 export default {
   sections: {
     enquiries: 'Zapytania',
@@ -14,6 +16,16 @@ export default {
   readHint: 'Z wiadomości powstanie lista pozycji z ceną.',
   lines: 'Pozycje',
   installation: 'Montaż',
+  installationChoices: {
+    unknown: 'nie podano',
+    yes: 'tak',
+    no: 'nie',
+  },
+  installationAnswers: {
+    yes: 'Z montażem',
+    no: 'Bez montażu',
+  },
+  deadline: (words) => `Termin według klienta: „${words}”`,
   net: 'Netto',
   noPrice: 'brak ceny',
   vat: 'VAT 23%',
@@ -24,7 +36,7 @@ export default {
     quoted: 'Wycenione',
   },
   readingOrigins: {
-    typed: 'Ten odczyt wpisaliśmy ręcznie. Odczyt przez AI jeszcze powstaje.',
+    stored: 'Tę wiadomość odczytało AI. Wynik zapisaliśmy wcześniej, bez poprawek.',
   },
   fields: {
     quantity: 'Sztuk',
@@ -40,6 +52,7 @@ export default {
   color: (color) => `Kolor ${color}`,
   eyelets: (spacing) => `oczka co ${spacing}`,
   eyeletsNotGiven: 'rozstawu oczek nie podano',
+  eyeletsWithoutUnit: (stated) => `oczka co „${stated}”, bez jednostki`,
   eyeletsToSettle: 'rozstaw oczek do ustalenia',
   sides: (width, height) => `${width} × ${height}\u00a0m`,
   drawing: (width, height) => `Rysunek w skali: szerokość ${width ?? 'nieznana'}, wysokość ${height ?? 'nieznana'}`,
@@ -131,7 +144,7 @@ export default {
   },
   history: {
     place: (position, subject) => `Pozycja ${position}, ${subject}`,
-    filledIn: (place, now) => `${place}: klient nie podał, biuro wpisało ${now}`,
+    filledIn: (place, now) => `${place}: było puste, biuro wpisało ${now}`,
     corrected: (place, before, now) => `${place}: odczytano ${before}, biuro poprawiło na ${now}`,
     changedAgain: (place, before, now) => `${place}: biuro zmieniło ${before} na ${now}`,
     enquiryReceived: () => 'Przyszło zapytanie',
@@ -173,7 +186,11 @@ export default {
     installation: 'montaż',
   },
   issues: {
-    missing: (subject) => `${subject[0].toUpperCase()}${subject.slice(1)}: klient nie podał`,
+    missing: (subject) => `${capitalised(subject)}: klient nie podał`,
+    withoutUnit: (subject, stated) => `${capitalised(subject)}: klient napisał „${stated}”, bez jednostki`,
+    unusable: (subject, stated) => `${capitalised(subject)}: w wiadomości jest „${stated}”, wpisz właściwą wartość`,
+    toFillIn: (subject) => `Uzupełnij: ${subject}`,
+    conflict: (subject, stated) => `Sprawdź: ${stated}`,
     unlikely: (subject) => `Sprawdź, ${subject} wygląda nietypowo`,
     notInCatalogue: () => 'Tej pozycji nie ma w cenniku',
     sourceNotFound: () => 'Sprawdź, tych słów nie ma w wiadomości',

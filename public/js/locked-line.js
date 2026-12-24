@@ -13,7 +13,7 @@ const lockedLine = (line) =>
   element(
     'li',
     { className: 'locked-line' },
-    lineDescription(line, { unknownEyelets: texts.eyeletsToSettle }),
+    lineDescription(line, { unknownEyelets: () => texts.eyeletsToSettle }),
     element('p', { className: 'amount-ordered' }, ...amountOf(line).map((part) => element('span', {}, part))),
     element('p', { className: 'locked-net' }, formatMoney(line.price.net)),
   );

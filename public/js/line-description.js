@@ -22,7 +22,9 @@ const paragraph = (text, className = '') => (text ? [element('p', { className },
 
 /** The drawing and the words of a line, the same in the enquiry, in the quote and for the customer. */
 export const lineDescription = (line, { unknownEyelets, source }) => {
-  const eyelets = line.eyeletSpacingMm === null ? unknownEyelets : texts.eyelets(formatSpacing(line.eyeletSpacingMm));
+  const eyelets = line.eyeletSpacingMm === null
+    ? unknownEyelets(line.eyeletsStated)
+    : texts.eyelets(formatSpacing(line.eyeletSpacingMm));
   const picture = drawing(line);
   return element(
     'div',

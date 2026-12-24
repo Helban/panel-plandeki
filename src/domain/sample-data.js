@@ -1,8 +1,10 @@
+import { CATALOGUE, CATALOGUE_CODES } from './catalogue.js';
 import { eventRecord } from './history.js';
 import { panelView } from './panel-view.js';
 import { linesFromReading } from './reading.js';
 import { PAST_ENQUIRIES, pastOrderRecords } from './sample-orders.js';
 import { workingTime } from './sample-days.js';
+import { SAMPLE_MESSAGES } from './sample-messages.js';
 import { SAMPLE_READINGS } from './sample-readings.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -50,23 +52,11 @@ const CUSTOMERS = [
   },
 ];
 
-// Invented prices, net, in grosze.
-export const CATALOGUE = [
-  { code: 'PL-650', name: 'Plandeka PVC 650 g', unit: 'm2', price_net: 4500 },
-  { code: 'PL-PRZ', name: 'Plandeka przezroczysta', unit: 'm2', price_net: 6200 },
-  { code: 'MONTAZ', name: 'Montaż u klienta', unit: 'piece', price_net: 12000 },
-];
-
-const CATALOGUE_CODES = CATALOGUE.map((item) => item.code);
-
 const openEnquiries = (now) => [
   {
     id: 'wiata',
     customer_id: 'siedem-sekow',
     subject: 'Plandeki na wiatę',
-    body: 'Dzień dobry, potrzebujemy plandek na wiatę magazynową. 6 sztuk 4 x 3 m, szare, oczka co 50 cm, '
-      + 'i jedna większa na wjazd, szerokość 5 m, też szara. Montaż u nas na placu, najlepiej w ciągu trzech '
-      + 'tygodni. Ile to wyjdzie?',
     status: 'new',
     received_at: now - 2 * HOUR_MS,
   },
@@ -74,8 +64,6 @@ const openEnquiries = (now) => [
     id: 'ogrodek',
     customer_id: 'cztery-parasole',
     subject: 'Osłony ogródka na zimę',
-    body: 'Hej, chcemy zasłonić ogródek od wiatru. Dwie plandeki przezroczyste 3,5 m na 2,2 m, oczka co 30 cm. '
-      + 'Zawiesimy sami.',
     status: 'read',
     received_at: workingTime(now, -1, RECEIVED_AT_MINUTES + 95),
   },
@@ -83,8 +71,6 @@ const openEnquiries = (now) => [
     id: 'naczepa',
     customer_id: 'trzy-osie',
     subject: 'Plandeka na przyczepę',
-    body: 'Proszę o wycenę plandeki na przyczepę, 6 m x 2,5 m, granatowa, oczka co 25 cm. Jedna sztuka, odbiór '
-      + 'własny.',
     status: 'read',
     received_at: workingTime(now, -3, RECEIVED_AT_MINUTES + 48),
   },
@@ -92,7 +78,6 @@ const openEnquiries = (now) => [
     id: 'slomiane-bele',
     customer_id: 'siedem-stogow',
     subject: 'Przykrycie na bele',
-    body: 'Dzień dobry, trzeba nam przykryć słomę. 3 plandeki 8 na 6 metrów, zielone, oczka co metr. Bez montażu.',
     status: 'read',
     received_at: workingTime(now, -5, RECEIVED_AT_MINUTES + 21),
   },
@@ -101,25 +86,30 @@ const openEnquiries = (now) => [
 /** The records that reading an enquiry adds, or null when there is no stored reading for it. */
 export const storedReadingOf = (enquiryId, now) => {
   if (!Object.hasOwn(SAMPLE_READINGS, enquiryId)) return null;
-  const reading = SAMPLE_READINGS[enquiryId];
+  const { model, raw } = SAMPLE_READINGS[enquiryId];
   return {
-    readings: [{ enquiry_id: enquiryId, raw: JSON.stringify(reading), origin: 'typed', model: null, read_at: now }],
-    enquiry_lines: linesFromReading(enquiryId, reading, CATALOGUE_CODES),
+    readings: [{ enquiry_id: enquiryId, raw, origin: 'stored', model, read_at: now }],
+    enquiry_lines: linesFromReading(enquiryId, JSON.parse(raw), CATALOGUE_CODES),
   };
 };
 
-const pastEnquiries = (now) =>
-  PAST_ENQUIRIES.map(({ id, customer_id: customerId, subject, body, receivedDaysAgo }) =>
-    ({ id, customer_id: customerId, subject, body, status: 'quoted', received_at: workingTime(now, -receivedDaysAgo, RECEIVED_AT_MINUTES) }));
+const pastEnquiries = (now) => PAST_ENQUIRIES.map(({ id, customer_id: customerId, subject, receivedDaysAgo }) => ({
+  id,
+  customer_id: customerId,
+  subject,
+  status: 'quoted',
+  received_at: workingTime(now, -receivedDaysAgo, RECEIVED_AT_MINUTES),
+}));
 
 const enquiryRecords = (now) => {
-  const enquiries = [...openEnquiries(now), ...pastEnquiries(now)];
+  const enquiries = [...openEnquiries(now), ...pastEnquiries(now)]
+    .map((enquiry) => ({ ...enquiry, body: SAMPLE_MESSAGES[enquiry.id] }));
   const read = enquiries
     .filter((enquiry) => enquiry.status !== 'new')
     .map((enquiry) => storedReadingOf(enquiry.id, enquiry.received_at + HOUR_MS));
   return {
     customers: CUSTOMERS,
-    catalogue_items: CATALOGUE,
+    catalogue_items: CATALOGUE.map(({ code, name, unit, priceNet }) => ({ code, name, unit, price_net: priceNet })),
     enquiries,
     readings: read.flatMap(({ readings }) => readings),
     enquiry_lines: read.flatMap(({ enquiry_lines: lines }) => lines),

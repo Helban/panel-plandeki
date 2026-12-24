@@ -1,26 +1,24 @@
+import { answersTo } from './answers.js';
 import { element } from './dom.js';
 import { formatMetres, formatMoney, parseMetres, parseWholeNumber } from './format.js';
 import { lineDescription } from './line-description.js';
 import { numberField } from './number-field.js';
 import texts from './texts/pl.js';
 
-const COMMON_SIDES_MM = [2500, 3000, 3500];
 const SIDES = ['widthMm', 'heightMm'];
 
 const fieldId = (line, field) => `${line.id}-${field}`;
 
 const issueId = (line, field) => `${fieldId(line, field)}-issue`;
 
-const choiceId = (line, field, side) => `${fieldId(line, field)}-${side}`;
-
 /** Takes the person to the first thing that keeps the enquiry without a price. */
 export const showFirstMissing = (lines) => {
   const line = lines.find(({ price }) => !price);
   const { field } = line.issues.find(({ blocking }) => blocking);
+  const issueRow = document.getElementById(issueId(line, field)).parentElement;
   document.getElementById(line.id).scrollIntoView({ block: 'end' });
   // The ready choices first: the field itself would bring up the keyboard of a phone, right over them.
-  const choice = document.getElementById(choiceId(line, field, COMMON_SIDES_MM[0]));
-  (choice ?? document.getElementById(fieldId(line, field)))?.focus({ preventScroll: true });
+  (issueRow.querySelector('button') ?? document.getElementById(fieldId(line, field)))?.focus({ preventScroll: true });
 };
 
 const correctionField = (line, field, onCorrect) => {
@@ -41,14 +39,21 @@ const correctionField = (line, field, onCorrect) => {
 
 const installationField = (line, onCorrect) => {
   const id = fieldId(line, 'installation');
-  const checkbox = element('input', { id, type: 'checkbox', checked: line.installation === true });
-  checkbox.setAttribute('aria-label', texts.fieldOfLine(texts.installation, line.position));
-  checkbox.addEventListener('change', () => onCorrect(line.id, 'installation', checkbox.checked));
+  const { unknown, yes, no } = texts.installationChoices;
+  const options = [
+    ...(line.installation === null ? [element('option', { value: '', disabled: true, selected: true }, unknown)] : []),
+    element('option', { value: 'yes', selected: line.installation === true }, yes),
+    element('option', { value: 'no', selected: line.installation === false }, no),
+  ];
+  const choice = element('select', { id }, ...options);
+  choice.setAttribute('aria-label', texts.fieldOfLine(texts.installation, line.position));
+  if (line.installation === null) choice.setAttribute('aria-describedby', issueId(line, 'installation'));
+  choice.addEventListener('change', () => onCorrect(line.id, 'installation', choice.value === 'yes'));
   return element(
     'div',
-    { className: 'field' },
+    { className: line.installation === null ? 'field is-missing' : 'field' },
     element('label', { htmlFor: id }, texts.installation),
-    element('span', { className: 'checkbox' }, checkbox),
+    element('span', { className: 'with-unit' }, choice),
   );
 };
 
@@ -60,32 +65,29 @@ const netAmount = (line) =>
     element('span', { className: line.price ? 'amount' : 'amount soft' }, line.price ? formatMoney(line.price.net) : texts.noPrice),
   );
 
-const sideChoices = (line, field, onCorrect) => {
-  const choices = element('div', { className: 'choices' });
-  for (const side of COMMON_SIDES_MM) {
-    const button = element('button', { type: 'button', id: choiceId(line, field, side) }, `${formatMetres(side)} m`);
-    button.setAttribute('aria-label', `${texts.fields[field]} ${formatMetres(side)} m`);
-    button.addEventListener('click', () => onCorrect(line.id, field, side));
-    choices.append(button);
-  }
-  return choices;
-};
-
-const issueRow = (line, { kind, field }, onCorrect) => {
-  const row = element(
+const issueRow = (line, issue, onCorrect) => {
+  const { kind, field, stated } = issue;
+  const answers = answersTo(issue).map(({ key, label, name, value }) => {
+    const button = element('button', { type: 'button', id: `${fieldId(line, field)}-${key}` }, label);
+    button.setAttribute('aria-label', name);
+    button.addEventListener('click', () => onCorrect(line.id, field, value));
+    return button;
+  });
+  return element(
     'div',
     { className: 'issue-row' },
-    element('span', { className: 'issue', id: issueId(line, field) }, texts.issues[kind](texts.subjects[field])),
+    element('span', { className: 'issue', id: issueId(line, field) }, texts.issues[kind](texts.subjects[field], stated)),
+    ...(answers.length > 0 ? [element('div', { className: 'choices' }, ...answers)] : []),
   );
-  if (kind === 'missing' && SIDES.includes(field)) row.append(sideChoices(line, field, onCorrect));
-  return row;
 };
+
+const eyeletsNotSettled = (stated) => (stated ? texts.eyeletsWithoutUnit(stated) : texts.eyeletsNotGiven);
 
 export const enquiryLine = (line, onCorrect) => {
   const item = element(
     'li',
     { className: 'enquiry-line', id: line.id },
-    lineDescription(line, { source: line.sourceText, unknownEyelets: texts.eyeletsNotGiven }),
+    lineDescription(line, { source: line.sourceText, unknownEyelets: eyeletsNotSettled }),
     correctionField(line, 'quantity', onCorrect),
     correctionField(line, 'widthMm', onCorrect),
     correctionField(line, 'heightMm', onCorrect),

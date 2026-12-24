@@ -145,3 +145,20 @@ test('the message is text: markup in it is shown, never run', async () => {
   assert.equal(await page.locator('.message img').count(), 0);
   assert.match(await page.innerText('.message'), /<img src=x/);
 });
+
+test('installation the client did not mention is "not stated", not "no", and waits for an answer', async () => {
+  const straw = '#slomiane-bele-1-installation';
+  await page.goto(`${panel.address}/#zapytanie/slomiane-bele`);
+  await page.waitForSelector(straw);
+  assert.equal(await page.locator(`${straw} option:checked`).innerText(), 'nie podano');
+  assert.equal(await page.innerText(`${straw}-issue`), 'Montaż: klient nie podał');
+  await page.click('#show-missing');
+  assert.equal(await focusedId(), 'slomiane-bele-1-installation-yes');
+
+  await page.click(`${straw}-no`);
+  await page.waitForSelector('.sums');
+  assert.match(await total(), /^Netto 6 480,00/);
+  await page.selectOption(straw, 'yes');
+  await page.waitForFunction(() => document.querySelector('#bar-text').textContent.includes('840,00'));
+  assert.match(await total(), /^Netto 6 840,00/);
+});

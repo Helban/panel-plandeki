@@ -24,5 +24,8 @@
     "globals": "17.15.1",
     "playwright": "1.66.1",
     "vite": "8.4.5"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0"
   }
 }

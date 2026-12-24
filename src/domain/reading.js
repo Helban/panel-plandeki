@@ -1,24 +1,67 @@
-import { toMillimetres } from './units.js';
+import { isQuantity, isSide } from './corrections.js';
+import { isCountedInPieces, toMillimetres } from './units.js';
 
-const NO_MATCH = 'BRAK';
+const NOT_GIVEN = 'BRAK';
+const MAX_TEXT = 300;
 
 const storedFlag = (flag) => (flag === null ? null : Number(flag));
 
-/** Turns a raw reading into rows of enquiry_lines. Codes that are not in our catalogue count as no match. */
-export const linesFromReading = (enquiryId, reading, catalogueCodes) =>
-  reading.items.map((item, index) => ({
-    id: `${enquiryId}-${index + 1}`,
+/** The schema cannot limit the length of a text, so the code does. */
+const clip = (text) => text.trim().slice(0, MAX_TEXT);
+
+const usableSide = (value, unit) => {
+  const side = toMillimetres({ value, unit });
+  return isSide(side) ? side : null;
+};
+
+/** The model may change the case of a listed value. A code that is not in our catalogue counts as no match. */
+const matchedCode = (code, catalogueCodes) => catalogueCodes.find((known) => known === code.toUpperCase()) ?? null;
+
+/** Something sold in pieces cannot be ordered in kilograms: then a person has to say how many. */
+const usableQuantity = ({ quantity, quantityUnit }, isMatched) =>
+  (isQuantity(quantity) && (!isMatched || isCountedInPieces(quantityUnit)) ? quantity : null);
+
+const lineFromItem = (item, catalogueCodes) => {
+  const code = matchedCode(item.catalogueCode, catalogueCodes);
+  return {
+    name: clip(item.name),
+    catalogue_code: code,
+    quantity: usableQuantity(item, code !== null),
+    quantity_unit: code !== null || isCountedInPieces(item.quantityUnit) ? '' : clip(item.quantityUnit),
+    width_mm: usableSide(item.width, item.widthUnit),
+    height_mm: usableSide(item.height, item.heightUnit),
+    color: clip(item.color),
+    eyelet_spacing_mm: usableSide(item.eyeletSpacing, item.eyeletUnit),
+    installation: storedFlag(item.installation),
+    source_text: item.sourceText.trim(),
+  };
+};
+
+export const lineId = (enquiryId, position) => `${enquiryId}-${position}`;
+
+/** Turns a reading into rows of enquiry_lines. The position of a line is the place of its item in the reading. */
+export const linesFromReading = (enquiryId, { items }, catalogueCodes) =>
+  items.map((item, index) => ({
+    id: lineId(enquiryId, index + 1),
     enquiry_id: enquiryId,
     position: index + 1,
-    name: item.name,
-    catalogue_code: item.catalogueCode !== NO_MATCH && catalogueCodes.includes(item.catalogueCode)
-      ? item.catalogueCode
-      : null,
-    quantity: item.quantity,
-    width_mm: toMillimetres({ value: item.width, unit: item.sizeUnit }),
-    height_mm: toMillimetres({ value: item.height, unit: item.sizeUnit }),
-    color: item.color,
-    eyelet_spacing_mm: toMillimetres({ value: item.eyeletSpacing, unit: item.eyeletUnit }),
-    installation: storedFlag(item.installation),
-    source_text: item.sourceText,
+    ...lineFromItem(item, catalogueCodes),
   }));
+
+const decimalComma = (number) => String(number).replace('.', ',');
+
+const stated = (number, unit) => (number === null ? null : { unit, text: [decimalComma(number), unit].filter(Boolean).join(' ') });
+
+const statedSize = (number, unit) => stated(number, unit.toUpperCase() === NOT_GIVEN ? null : unit);
+
+/**
+ * What the client wrote in a field, also when it was not usable: "4" without a unit, or "25 kg" of a thing sold
+ * in pieces. A size without a unit has the unit null.
+ */
+export const statedIn = (item) => ({
+  quantity: stated(item.quantity, isCountedInPieces(item.quantityUnit) ? '' : item.quantityUnit),
+  widthMm: statedSize(item.width, item.widthUnit),
+  heightMm: statedSize(item.height, item.heightUnit),
+  eyeletSpacingMm: statedSize(item.eyeletSpacing, item.eyeletUnit),
+  installation: null,
+});

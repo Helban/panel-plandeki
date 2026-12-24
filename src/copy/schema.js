@@ -2,7 +2,7 @@
  * Raise it with every change of the tables or of the sample data. A copy made by an older version is
  * treated as expired: demo data is not worth migrating.
  */
-export const COPY_VERSION = 6;
+export const COPY_VERSION = 7;
 
 export const TABLES = [
   `CREATE TABLE meta (
@@ -48,6 +48,7 @@ export const TABLES = [
     name TEXT NOT NULL,
     catalogue_code TEXT REFERENCES catalogue_items (code),
     quantity INTEGER,
+    quantity_unit TEXT NOT NULL,
     width_mm INTEGER,
     height_mm INTEGER,
     color TEXT NOT NULL,

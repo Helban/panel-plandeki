@@ -15,7 +15,8 @@ test('every status, reading origin and issue the Worker can send has a text', ()
     assert.ok(texts.statuses[status], status);
     if (readingOrigin) assert.ok(texts.readingOrigins[readingOrigin], readingOrigin);
   }
-  const kinds = [...sources('src').matchAll(/issues\.push\({ kind: '(\w+)'|=> \({ kind: '(\w+)'/g)].map((match) => match[1] ?? match[2]);
+  const named = readFileSync('src/domain/line-issues.js', 'utf8').matchAll(/kind: ([^,}]+)/g);
+  const kinds = [...named].flatMap(([, choice]) => choice.match(/'\w+'/g)).map((kind) => kind.slice(1, -1));
   assert.deepEqual([...new Set(kinds)].toSorted(), Object.keys(texts.issues).toSorted());
 });
 

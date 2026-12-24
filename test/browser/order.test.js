@@ -59,7 +59,7 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     }
     const history = await historyText();
     assert.match(history, /Biuro Pozycja 1, liczba sztuk: odczytano 6, biuro poprawiło na 12/);
-    assert.match(history, /Biuro Pozycja 2, wysokość: klient nie podał, biuro wpisało 3 m/);
+    assert.match(history, /Biuro Pozycja 2, wysokość: było puste, biuro wpisało 3 m/);
     assert.match(history, /Klient Przyjęto ofertę nr 45, powstało zlecenie .*Ustawiono termin.*było „Gotowe”, jest „Zamontowane”$/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   });

@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import { parseCorrection } from '../../src/domain/corrections.js';
 import { lineIssues } from '../../src/domain/line-issues.js';
 import { linesFromReading } from '../../src/domain/reading.js';
-import { samplePanel, sampleRecords } from '../../src/domain/sample-data.js';
+import { panelView } from '../../src/domain/panel-view.js';
+import { sampleRecords, storedReadingOf } from '../../src/domain/sample-data.js';
 import { SAMPLE_READINGS } from '../../src/domain/sample-readings.js';
+import { requestDigest } from '../../scripts/request-digest.js';
 import { toMillimetres } from '../../src/domain/units.js';
 
 const NOW = Date.UTC(2026, 11, 23, 12);
@@ -13,8 +15,13 @@ const BODY = 'Prosimy o 6 sztuk 4 x 3 m, szare.';
 const complete = {
   quantity: 6, widthMm: 4000, heightMm: 3000, installation: false, sourceText: '6 sztuk 4 x 3 m',
 };
-const issuesOf = (change, item = TARPAULIN) =>
-  lineIssues({ ...complete, ...change }, item, BODY).map(({ kind, field, blocking }) => `${kind} ${field}${blocking ? ' !' : ''}`);
+const readItem = {
+  name: 'Plandeka', catalogueCode: 'PL-650', quantity: 6, quantityUnit: 'szt.', width: 4, widthUnit: 'm', height: 3, heightUnit: 'm',
+  color: 'szary', eyeletSpacing: null, eyeletUnit: 'BRAK', installation: false, conflict: '', sourceText: '6 sztuk 4 x 3 m',
+};
+const nothingRead = { ...readItem, quantity: null, width: null, height: null, installation: null };
+const issuesOf = (change, item = TARPAULIN, read = nothingRead) =>
+  lineIssues({ ...complete, ...change }, item, { enquiryBody: BODY, readItem: read }).map(({ kind, field, blocking }) => `${kind} ${field}${blocking ? ' !' : ''}`);
 
 test('sizes become whole millimetres, and a size without a unit is unknown', () => {
   assert.equal(toMillimetres({ value: 3.5, unit: 'm' }), 3500);
@@ -32,6 +39,7 @@ test('whatever the price needs and the client left out blocks the price', () => 
   assert.deepEqual(issuesOf({ heightMm: null }), ['missing heightMm !']);
   assert.deepEqual(issuesOf({ quantity: null, installation: null }), ['missing quantity !', 'missing installation !']);
   assert.deepEqual(issuesOf({}, null), ['notInCatalogue catalogueCode !']);
+  assert.deepEqual(issuesOf({ widthMm: null, installation: null }, null), ['notInCatalogue catalogueCode !']);
   assert.deepEqual(issuesOf({ widthMm: null, heightMm: null }, { unit: 'piece' }), []);
 });
 
@@ -51,21 +59,51 @@ test('the last number that looks normal and the first that does not', () => {
   assert.deepEqual(issuesOf({ quantity: 201 }), ['unlikely quantity']);
 });
 
-test('a code from outside the catalogue is no match', () => {
-  const item = { ...SAMPLE_READINGS.wiata.items[0], catalogueCode: 'PL-999' };
-  assert.equal(linesFromReading('wiata', { items: [item] }, ['PL-650'])[0].catalogue_code, null);
+test('an empty field says why it is empty', () => {
+  const issuesFor = (item) => {
+    const [row] = linesFromReading('wiata', { items: [item] }, ['PL-650']);
+    const line = { ...complete, quantity: row.quantity, widthMm: row.width_mm, heightMm: row.height_mm };
+    return lineIssues(line, TARPAULIN, { enquiryBody: BODY, readItem: item }).map(({ kind, field, stated }) => [kind, field, stated]);
+  };
+  assert.deepEqual(issuesFor({ ...readItem, width: 4.5, widthUnit: 'BRAK' }), [['withoutUnit', 'widthMm', '4,5']]);
+  assert.deepEqual(issuesFor({ ...readItem, height: 5000 }), [['unusable', 'heightMm', '5000 m']]);
+  assert.deepEqual(issuesFor({ ...readItem, quantity: 36, quantityUnit: 'm²' }), [['unusable', 'quantity', '36 m²']]);
+  assert.deepEqual(issuesFor({ ...readItem, quantity: 2.5 }), [['unusable', 'quantity', '2,5']]);
+  assert.deepEqual(
+    issuesFor({ ...readItem, quantity: null, conflict: 'Raz 8, raz 6 sztuk.' }),
+    [['toFillIn', 'quantity', undefined], ['conflict', 'conflict', 'Raz 8, raz 6 sztuk.']],
+  );
+  assert.deepEqual(issuesOf({ widthMm: null }, TARPAULIN, null), ['toFillIn widthMm !']);
 });
 
-test('sample readings quote their messages and miss only the height of the gate', () => {
-  const records = sampleRecords(NOW);
-  for (const enquiry of records.enquiries) {
-    const lines = linesFromReading(enquiry.id, SAMPLE_READINGS[enquiry.id], records.catalogue_items.map(({ code }) => code));
-    for (const line of lines) assert.ok(enquiry.body.includes(line.source_text), line.source_text);
+test('a code from outside the catalogue is no match, and only its unit may be something else than pieces', () => {
+  const rowOf = (change) => linesFromReading('wiata', { items: [{ ...readItem, ...change }] }, ['PL-650'])[0];
+  assert.equal(rowOf({ catalogueCode: 'PL-999' }).catalogue_code, null);
+  assert.equal(rowOf({ catalogueCode: 'pl-650' }).catalogue_code, 'PL-650');
+  const wire = rowOf({ catalogueCode: 'BRAK', quantity: 25, quantityUnit: 'kg' });
+  assert.deepEqual([wire.quantity, wire.quantity_unit], [25, 'kg']);
+  assert.equal(rowOf({ quantityUnit: 'Sztuk' }).quantity_unit, '');
+});
+
+test('the stored readings answer the messages, instructions and model used today', () => {
+  for (const { id, body } of sampleRecords(NOW).enquiries) {
+    assert.equal(SAMPLE_READINGS[id].request, requestDigest(body), `${id}: run scripts/read-samples.js`);
   }
-  for (const enquiry of samplePanel(NOW).enquiries.filter(({ status }) => status === 'read')) {
-    assert.deepEqual(enquiry.lines.flatMap(({ issues }) => issues), [], enquiry.id);
-    assert.ok(enquiry.total.net > 0);
-  }
+});
+
+test('sample readings quote their messages and leave open only what the customers left out', () => {
+  const { enquiries, customers, catalogue_items: catalogue, ...rest } = sampleRecords(NOW);
+  const read = storedReadingOf('wiata', NOW);
+  const { enquiries: views } = panelView({
+    ...rest,
+    enquiries,
+    customers,
+    catalogue_items: catalogue,
+    readings: [...rest.readings, ...read.readings],
+    enquiry_lines: [...rest.enquiry_lines, ...read.enquiry_lines],
+  });
+  const open = views.flatMap(({ id, lines }) => lines.flatMap(({ issues }) => issues.map(({ kind, field }) => `${id} ${kind} ${field}`)));
+  assert.deepEqual(open.toSorted(), ['slomiane-bele missing installation', 'wiata missing heightMm']);
 });
 
 test('a correction takes only our fields and sensible values', () => {

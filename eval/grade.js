@@ -1,0 +1,80 @@
+import { CATALOGUE, CATALOGUE_CODES } from '../src/domain/catalogue.js';
+import { lineIssues } from '../src/domain/line-issues.js';
+import { linesFromReading } from '../src/domain/reading.js';
+
+const accepted = (expected) => (Array.isArray(expected) ? expected : [expected]);
+const isOneOf = (value, expected) => accepted(expected).includes(value);
+const hasStem = (text, expected) => accepted(expected).some((stem) => (stem === null ? text === '' : text.toLowerCase().includes(stem)));
+
+/** What is compared, each with the field of an issue that would warn about it. */
+const FIELDS = {
+  catalogueCode: ({ line, expected }) => isOneOf(line.catalogueCode, expected.code),
+  quantity: ({ line, expected }) => isOneOf(line.quantity, expected.quantity),
+  quantityUnit: ({ line, expected }) => line.quantityUnit.toLowerCase().startsWith(expected.unit) && (expected.unit !== '' || line.quantityUnit === ''),
+  widthMm: ({ line, expected }) => isOneOf(line.widthMm, expected.width),
+  heightMm: ({ line, expected }) => isOneOf(line.heightMm, expected.height),
+  color: ({ line, expected }) => expected.code === null || hasStem(line.color, expected.color),
+  eyeletSpacingMm: ({ line, expected }) => expected.code === null || isOneOf(line.eyeletSpacingMm, expected.eyelets),
+  installation: ({ line, expected }) => isOneOf(line.installation, expected.installation),
+  name: ({ line, expected }) => !expected.name || hasStem(line.name, expected.name),
+};
+const FIELD_COUNT = Object.keys(FIELDS).length;
+
+const lineView = (row) => ({
+  name: row.name,
+  catalogueCode: row.catalogue_code,
+  quantity: row.quantity,
+  quantityUnit: row.quantity_unit,
+  widthMm: row.width_mm,
+  heightMm: row.height_mm,
+  color: row.color,
+  eyeletSpacingMm: row.eyelet_spacing_mm,
+  installation: row.installation === null ? null : row.installation === 1,
+  sourceText: row.source_text,
+});
+
+const wrongFields = (line, expected) => Object.keys(FIELDS).filter((field) => !FIELDS[field]({ line, expected }));
+
+/** A mark on the field itself, or one that tells the person to compare the whole line with the message. */
+const isMarked = (issues, field) => issues.some((issue) => issue.field === field || ['conflict', 'sourceNotFound'].includes(issue.kind));
+
+/** Takes the read line that differs least from what was expected. */
+const takeClosest = (lines, expected) => {
+  const [closest] = lines.toSorted((a, b) => wrongFields(a.line, expected).length - wrongFields(b.line, expected).length);
+  if (closest) lines.splice(lines.indexOf(closest), 1);
+  return closest;
+};
+
+const gradeLine = ({ line, issues }, expected, { conflict }) => {
+  const wrong = wrongFields(line, expected);
+  const isDoubtful = conflict && !isMarked(issues, conflict);
+  return {
+    values: FIELD_COUNT,
+    silent: [...wrong.filter((field) => !isMarked(issues, field)), ...(isDoubtful ? ['conflict'] : [])]
+      .map((field) => `${field}: ${line[field] ?? 'puste'}`),
+    marked: wrong.filter((field) => isMarked(issues, field)),
+    needless: issues.filter(({ kind }) => kind === 'sourceNotFound' || (kind === 'conflict' && !conflict)).map(({ kind }) => kind),
+  };
+};
+
+/** Goes through the same code as the panel, so a mark counts only if a person would really see it. */
+export const gradeReading = (enquiry, raw) => {
+  const reading = JSON.parse(raw);
+  const lines = linesFromReading(enquiry.id, reading, CATALOGUE_CODES).map((row, index) => {
+    const line = lineView(row);
+    const item = CATALOGUE.find(({ code }) => code === line.catalogueCode);
+    return { line, issues: lineIssues(line, item, { enquiryBody: enquiry.text, readItem: reading.items[index] }) };
+  });
+  const grades = enquiry.items.map((expected) => {
+    const closest = takeClosest(lines, expected);
+    return closest
+      ? gradeLine(closest, expected, enquiry)
+      : { values: FIELD_COUNT, silent: [`brak pozycji ${expected.name ?? expected.code}`], marked: [], needless: [] };
+  });
+  return {
+    values: grades.reduce((sum, { values }) => sum + values, 0),
+    silent: [...grades.flatMap(({ silent }) => silent), ...lines.map(({ line }) => `zbędna pozycja ${line.name}`)],
+    marked: grades.flatMap(({ marked }) => marked),
+    needless: grades.flatMap(({ needless }) => needless),
+  };
+};

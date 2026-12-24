@@ -3,7 +3,8 @@
 A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and
 installs them. Built so far: enquiries turned into items, corrected by a person, priced by code and
 sent as a quote the customer accepts by link, then followed as an order through its stages, with a day
-and a history. The readings are typed in by hand for now; the model that will read them comes later. Every visitor gets a private copy that disappears seven days after the last change.
+and a history. The sample messages were read by Claude; the answers are stored as the model wrote them.
+Every visitor gets a private copy that disappears seven days after the last change.
 
 ## Run
 
@@ -20,6 +21,11 @@ TypeScript support and cannot load `cloudflare.config.ts`.
     npm run lint
     npm run deploy        # needs `npx cf auth login` once
 
+The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
+
+    node scripts/read-samples.js                     # reads the sample messages again, after a change of one or of the instructions
+    node scripts/compare-models.js results.json 3    # each model, three rounds over eval/enquiries.js, graded against the key
+
 `npx cf deploy --mode check` deploys a separate Worker, `panel-plandeki-check`, whose copies live
 30 seconds. A new version goes there first.
 
@@ -27,10 +33,12 @@ TypeScript support and cannot load `cloudflare.config.ts`.
 
 - `src/worker.js` entrypoint. `src/api/` HTTP: routes, session cookie, answers.
 - `src/copy/` the Durable Object with one visitor's data, and its tables.
+- `src/reader/` what the model is told, the shape of its answer, the call. The Worker and the scripts share it.
 - `src/domain/` logic without platform objects: units, prices, what needs a second look, sample data,
   what the page shows.
 - `public/` files the browser gets exactly as they are here. `index.html` + `js/app.js` is the panel,
   `oferta.html` + `js/customer-app.js` the page behind a customer's link. `public/js/texts/` one file per language.
+- `eval/` invented enquiries with the right answers, and the grader that puts readings through the panel's own code.
 - `test/unit/` logic, `test/worker/` the built Worker over HTTP, `test/browser/` the page in Chromium.
 - `cloudflare.config.ts` name, bindings, Durable Object class, lifetime of a copy.
 
@@ -59,14 +67,32 @@ TypeScript support and cannot load `cloudflare.config.ts`.
 - An order without installation is "collected", never "installed".
 - `/?start=zapytanie` opens the unread enquiry, `/?start=zlecenia` the orders. The parameter leaves the
   address with the first screen, so a refresh stays where the person is.
+- The model only reads. It never counts, sets a price or fills in what the message leaves out: an empty field says
+  whether the client left it out, wrote it without a unit, or wrote something that cannot be used.
+- "Not stated" is not "no": an item whose message does not mention installation has no price until a person decides.
 - A reading may only name codes from the catalogue. Any other code counts as no match.
 - All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong
   check digit, a town that does not exist.
+
+## Which model reads
+
+`claude-sonnet-5-6`, measured on 24 December 2026 on 28 invented enquiries, three times each:
+
+| | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|
+| wrong values without a warning, of 1215 | 6 | 0 |
+| time of one reading, median / longest | 3.6 s / 7.6 s | 2.3 s / 6.1 s |
+| cost of one reading | 0.0007 USD | 0.0090 USD |
+
+All six were messages giving two different numbers for the same thing: Haiku picked one and did not say so. Fifteen
+items fit in the limit of 4000 output tokens, thirty do not.
 
 ## Traps
 
 - Changing the tables or the sample data requires a higher `COPY_VERSION` in `src/copy/schema.js`.
   Older copies then count as expired; there are no migrations.
+- `src/domain/sample-readings.js` is generated. A unit test goes red when a sample message, the instructions, the
+  catalogue or the model no longer match the stored answers.
 - Only `create()` may write to an object without tables. Any other method that wrote first would bring
   an empty object to life for every stale cookie.
 - The session cookie is `Secure`, so the panel cannot work over plain http. The Worker redirects, and for that

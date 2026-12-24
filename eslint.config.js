@@ -3,7 +3,7 @@ import globals from 'globals';
 import js from '@eslint/js';
 
 export default defineConfig([
-  { ignores: ['node_modules/', '.cloudflare/', '**/*.ts'] },
+  { ignores: ['node_modules/', '.cloudflare/', '**/*.ts', 'src/domain/sample-readings.js'] },
   {
     files: ['**/*.js'],
     plugins: { js },
@@ -34,7 +34,7 @@ export default defineConfig([
     languageOptions: { globals: { ...globals.browser } },
   },
   {
-    files: ['*.config.js', 'test/**/*.js', 'scripts/**/*.js'],
+    files: ['*.config.js', 'test/**/*.js', 'scripts/**/*.js', 'eval/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
     rules: { 'max-lines-per-function': 'off', 'no-console': 'off' },
   },
