@@ -46,7 +46,10 @@ const readLive = async ({ request, env, message }, { copy, secret }) => {
     await copy.returnReading(secret);
     return { reading: typedByHand('unavailable') };
   }
-  return { reading: await askModel(env, message) };
+  const reading = await askModel(env, message);
+  // The day keeps its count, because a failed call may have cost money. The visitor got nothing for it.
+  if (reading.problem === 'unavailable') await copy.returnReading(secret);
+  return { reading };
 };
 
 /** Decides what the message will be read by before anything is written. Returns null when it has to be the model. */

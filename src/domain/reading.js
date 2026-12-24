@@ -21,9 +21,14 @@ const usableSpacing = (value, unit) => (value === 0 ? 0 : usableSide(value, unit
 /** The model may change the case of a listed value. A code that is not in our catalogue counts as no match. */
 const matchedCode = (code, catalogueCodes) => catalogueCodes.find((known) => known === code.toUpperCase()) ?? null;
 
-/** Something sold in pieces cannot be ordered in kilograms: then a person has to say how many. */
-const usableQuantity = ({ quantity, quantityUnit }, isMatched) =>
-  (isQuantity(quantity) && (!isMatched || isCountedInPieces(quantityUnit)) ? quantity : null);
+/**
+ * What we sell is counted in whole pieces: for "36 m²" of it a person has to say how many. Of things we do not
+ * sell any amount stays as it was written, 2.5 tonnes too.
+ */
+const usableQuantity = ({ quantity, quantityUnit }, isMatched) => {
+  const isUsable = isMatched ? isQuantity(quantity) && isCountedInPieces(quantityUnit) : quantity > 0;
+  return isUsable ? quantity : null;
+};
 
 const lineFromItem = (item, catalogueCodes) => {
   const code = matchedCode(item.catalogueCode, catalogueCodes);

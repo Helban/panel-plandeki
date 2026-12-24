@@ -27,13 +27,13 @@ export const catalogueField = (line, catalogue, onMatchLine) => {
 };
 
 /** What the visitor has to know when nothing, or nothing of ours, came out of a message. */
-export const readingNews = ({ itemsRead, readingProblem, lines }, unread) => {
+export const readingNews = ({ itemsRead, readingProblem, lines }, sample) => {
   if (readingProblem) {
     return [element(
       'p',
       { id: 'reading-news', className: 'news' },
       texts.readingProblems[readingProblem],
-      ...(unread ? [' ', element('a', { href: addressOf.enquiry(unread.id) }, texts.toSample)] : []),
+      ...(sample ? [` ${texts.orSample} `, element('a', { href: addressOf.enquiry(sample.id) }, texts.toSample), '.'] : []),
     )];
   }
   if (itemsRead === 0 && lines.length === 0) return [element('p', { id: 'reading-news', className: 'news' }, texts.nothingFound)];

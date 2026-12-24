@@ -1,3 +1,4 @@
+import { isQuantity } from '../domain/corrections.js';
 import { emptyLine } from '../domain/reading.js';
 import { storedReadingOf } from '../domain/sample-data.js';
 import { recordEvent } from './events.js';
@@ -40,11 +41,11 @@ export const correctLine = (sql, lineId, { field, column, stored }) => {
   return true;
 };
 
-/** What was ordered in kilograms says nothing about pieces, so then a person has to give the number again. */
+/** An amount in kilograms, or one too big for a line, says nothing about pieces: a person has to give the number again. */
 export const matchLine = (sql, lineId, code) => {
   const line = unlockedLine(sql, lineId);
   if (line.catalogue_code === code) return false;
-  const quantity = line.quantity_unit === '' ? line.quantity : null;
+  const quantity = line.quantity_unit === '' && isQuantity(line.quantity) ? line.quantity : null;
   sql.exec("UPDATE enquiry_lines SET catalogue_code = ?, quantity = ?, quantity_unit = '' WHERE id = ?", code, quantity, lineId);
   const { name } = sql.exec('SELECT name FROM catalogue_items WHERE code = ?', code).one();
   recordEvent(sql, line.enquiry_id, { actor: 'office', kind: 'lineMatched', linePosition: line.position, to: name });

@@ -31,7 +31,7 @@ const correctionField = (line, field, onCorrect) => {
     describedBy: line.issues.some((issue) => issue.field === field) ? issueId(line, field) : null,
     unit: isSide ? texts.units.metre : null,
     saved: line[field],
-    format: isSide ? formatMetres : String,
+    format: isSide ? formatMetres : (quantity) => String(quantity).replace('.', ','),
     parse: isSide ? parseMetres : parseWholeNumber,
     invalidText: isSide ? texts.invalidMetres : texts.invalidQuantity,
     onSave: (value) => onCorrect(line.id, field, value),

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { SAMPLE_MESSAGES } from '../../src/domain/sample-messages.js';
 import { modelReply, readingOf, startStandIns, tarpaulin } from './stand-ins.js';
-import { enquiryIn, newVisitor, orderIn, startServer } from './visitor.js';
+import { enquiryIn, newVisitor, orderIn, startServer, storageOf } from './visitor.js';
 
 const TWELVE = SAMPLE_MESSAGES.wiata.replace('6 sztuk', '12 sztuk');
 
@@ -130,6 +130,26 @@ test('things from another trade stay on the list, are matched or removed, and on
   await visitor.send('POST', '/api/customer-quote/accept', { headers: { Authorization: `Bearer ${visitor.shownCopy}.${linkSecret}` } });
   visitor.shownCopy = sent.answer.copy;
   assert.equal(orderIn(await visitor.open(), quote.number).address, 'Zmyślin 1');
+});
+
+test('an amount too big for a line is asked for again once the thing is matched', async () => {
+  const leaflets = { ...tarpaulin, name: 'Ulotka', catalogueCode: 'BRAK', quantity: 25_000 };
+  standIns.replies.anthropic = () => modelReply(readingOf([leaflets]));
+  const visitor = newVisitor(server);
+  assert.equal(newest(await visitor.submit({ message: '25000 ulotek' })).lines[0].quantity, 25_000);
+  assert.equal(newest(await visitor.match('nowe-1-1', 'PL-650')).lines[0].quantity, null);
+});
+
+test('an outage does not use up the readings of the copy', async () => {
+  const visitor = newVisitor(server);
+  standIns.replies.anthropic = () => ({ status: 529, body: { type: 'error', error: { type: 'overloaded_error', message: 'x' } } });
+  await visitor.submit({ message: TWELVE });
+  const { answer: { copy } } = await visitor.open();
+  const storage = await storageOf(server, copy);
+  assert.deepEqual(await storage.exec('SELECT live_readings FROM meta'), [{ live_readings: 0 }]);
+  Object.assign(standIns.replies, usualReplies);
+  await visitor.submit({ message: TWELVE });
+  assert.deepEqual(await storage.exec('SELECT live_readings FROM meta'), [{ live_readings: 1 }]);
 });
 
 test('a sender we know by e-mail or tax id is not added twice', async () => {

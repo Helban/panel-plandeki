@@ -35,6 +35,11 @@ const lastQuote = ({ status, quote }) =>
     ? [element('p', { className: 'last-quote' }, texts.lastQuote[quote.status], ' ', element('a', { href: addressOf.quote(quote.number) }, texts.showQuote(quote.number)))]
     : []);
 
+/** A sample the visitor can still finish: one with a quote is locked. */
+const openSample = (enquiries) =>
+  enquiries.find(({ status }) => status === 'new')
+  ?? enquiries.find(({ status, readingOrigin }) => status === 'read' && readingOrigin === 'stored');
+
 const lineList = (enquiry, panel, actions) => [
   element(
     'div',
@@ -42,7 +47,7 @@ const lineList = (enquiry, panel, actions) => [
     element('h2', { id: 'lines', tabIndex: -1 }, texts.lines),
     element('p', { className: 'soft' }, enquiry.status === 'quoted' ? texts.linesLocked : texts.readingOrigins[enquiry.readingOrigin]),
   ),
-  ...readingNews(enquiry, panel.enquiries.find(({ status }) => status === 'new') ?? panel.enquiries.find(({ readingOrigin }) => readingOrigin === 'stored')),
+  ...readingNews(enquiry, openSample(panel.enquiries)),
   ...(enquiry.deadline ? [element('p', { className: 'soft' }, texts.deadline(enquiry.deadline))] : []),
   ...lastQuote(enquiry),
   enquiry.status === 'quoted' ? lockedLines(enquiry.lines) : editableLines(enquiry, panel, actions),

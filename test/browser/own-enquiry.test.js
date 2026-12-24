@@ -111,6 +111,15 @@ test('a second message typed while the first is being read stays where it is', a
   assert.equal(await page.inputValue('#message-text'), 'Drugie zapytanie');
 });
 
+test('while the check waits for a click, the page asks for it instead of saying that it reads', async () => {
+  await useCheck('no-answer-yet');
+  await page.click('#new-enquiry');
+  await page.fill('#message-text', '12 sztuk 4 x 3 m');
+  await page.click('#read-message');
+  await page.waitForFunction(() => document.querySelector('.compose [role=status]').textContent.includes('zaznacz je'));
+  assert.equal(panel.standIns.calls.anthropic.length, 0);
+});
+
 for (const [situation, answer] of [['refuses the visitor', 'error-callback'], ['is blocked by the browser', null]]) {
   test(`when the check ${situation}, the text stays and typing by hand still works`, async () => {
     await useCheck(answer);
@@ -146,6 +155,20 @@ test('when the service fails, the message stays beside an empty form that leads 
   await page.click('#prepare-quote');
   await page.waitForSelector('#send-quote');
   assert.match(await page.innerText('#bar-text'), /540,00/);
+});
+
+test('the way to a sample leads to one that is still open, also after the first one has a quote', async () => {
+  await page.click('#read-enquiry');
+  await page.click('#wiata-2-heightMm-3000');
+  await page.click('#prepare-quote');
+  await page.waitForSelector('#send-quote');
+  panel.standIns.replies.anthropic = () => ({ status: 529, body: { type: 'error', error: { type: 'overloaded_error', message: 'x' } } });
+  await page.click('#new-enquiry');
+  await page.fill('#message-text', '2 sztuki 3 x 2 m');
+  await page.click('#read-message');
+  await page.click('#reading-news a');
+  await page.waitForFunction(() => document.querySelector('h1').textContent === 'Osłony ogródka na zimę');
+  assert.ok(await page.isVisible('#ogrodek-1-quantity'));
 });
 
 test('things of another trade are listed and can be matched, removed and added to', async () => {

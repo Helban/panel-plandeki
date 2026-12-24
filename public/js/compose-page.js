@@ -51,9 +51,11 @@ const submitter = ({ field, original, buttons, progress, checkArea, problem }, o
       return;
     }
     const [sent, sentFrom] = [draft, location.hash];
-    showBusy(true, byHand ? '' : texts.compose.reading);
+    const needsCheck = !byHand && !isUntouched(message, original);
+    showBusy(true, needsCheck ? texts.compose.checking : '');
     try {
-      const token = byHand || isUntouched(message, original) ? null : await passHumanCheck(checkArea);
+      const token = needsCheck ? await passHumanCheck(checkArea) : null;
+      if (needsCheck) showBusy(true, texts.compose.reading);
       if (await onCompose({ message, basedOn: original?.id ?? null, byHand, token }, sentFrom) && draft === sent) draft = null;
     } catch (error) {
       if (!(error instanceof PanelError)) throw error;

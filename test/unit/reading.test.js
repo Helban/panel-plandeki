@@ -87,6 +87,16 @@ test('a conflict is settled by a correction, but only when nothing is left to fi
   assert.deepEqual(kindsFor({}, true), []);
 });
 
+test('of things we do not sell any amount is kept and none looks odd', () => {
+  for (const quantity of [500, 25_000, 2.5]) {
+    const item = { ...readItem, name: 'Ulotka', catalogueCode: 'BRAK', quantity, sourceText: '6 sztuk 4 x 3 m' };
+    const [row] = linesFromReading('wiata', { items: [item] }, ['PL-650']);
+    assert.equal(row.quantity, quantity);
+    const kinds = lineIssues({ ...complete, quantity }, undefined, { enquiryBody: BODY, readItem: item }).map(({ kind }) => kind);
+    assert.deepEqual(kinds, ['notInCatalogue']);
+  }
+});
+
 test('no eyelets at all is an answer, not a missing one', () => {
   const spacingOf = (change) => linesFromReading('wiata', { items: [{ ...readItem, ...change }] }, ['PL-650'])[0].eyelet_spacing_mm;
   assert.equal(spacingOf({ eyeletSpacing: 0, eyeletUnit: 'BRAK' }), 0);

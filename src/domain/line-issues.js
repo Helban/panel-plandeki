@@ -49,7 +49,8 @@ export const lineIssues = (line, item, { enquiryBody, readItem, isCorrected = fa
   return [
     ...empty.map((field) => emptyField(field, readItem)),
     ...(item ? [] : [{ kind: 'notInCatalogue', field: 'catalogueCode', blocking: true }]),
-    ...unlikelyFields(line).map((field) => ({ kind: 'unlikely', field, blocking: false })),
+    // The limits are those of tarpaulins: 500 leaflets are nothing unusual.
+    ...(item ? unlikelyFields(line) : []).map((field) => ({ kind: 'unlikely', field, blocking: false })),
     ...(readItem ? readingIssues(line, readItem, { enquiryBody, isDecided }) : []),
   ];
 };
