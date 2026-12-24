@@ -1,11 +1,16 @@
 # panel-plandeki
 
-A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and
-installs them. Built so far: enquiries turned into items, corrected by a person, priced by code and
-sent as a quote the customer accepts by link, then followed as an order through its stages, with a day
-and a history. Three roles share the panel: the office, the owner who approves big quotes, and the crew, whose
-view for a phone has no prices. Every customer has a card with their history, the owner a page with the numbers
-of the day, and the orders can be taken out to a spreadsheet. The sample messages were read by Claude beforehand; a changed or pasted message is read live.
+https://panel.helban.dev, in Polish.
+
+A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and installs
+them. An enquiry written as an e-mail becomes a list of items. A person corrects it, code counts the price, and
+the customer accepts the quote behind a link. The quote then becomes an order with a day, stages and a history.
+
+Three roles share the panel: the office, the owner who approves big quotes, and the crew, whose view for a phone
+has no prices. Every customer has a card, the owner has a page with the numbers of the day, and the orders can be
+saved as a file for Excel. Claude read the sample messages beforehand and reads a changed or pasted one live. There
+are no user accounts, no connected mailbox and no e-mails sent: the page says so.
+
 Every visitor gets a private copy that disappears seven days after the last change.
 
 ## Run
@@ -23,7 +28,7 @@ TypeScript support and cannot load `cloudflare.config.ts`.
     npm run lint
     npm run deploy        # needs `npx cf auth login` once
 
-The deployed Worker needs two secrets, `ANTHROPIC_API_KEY` and `TURNSTILE_SECRET` (`npx cf workers secrets update`).
+The deployed Worker needs three secrets, `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET` and `CHECK_KEY` (`npx cf workers secrets update`).
 Tests replace both services with stand-ins from `test/worker/stand-ins.js`. The local server has no secrets, so there a
 live reading ends with the empty form.
 
@@ -31,6 +36,10 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 
     node scripts/read-samples.js                     # reads the sample messages again, after a change of one or of the instructions
     node scripts/compare-models.js results.json 3    # each model, three rounds over eval/enquiries.js, graded against the key
+
+`scripts/check-live.js <address>` goes over a deployed version right after a deploy. `CHECK_KEY=... node scripts/weekly-check.js`
+is for a weekly timer: it walks the public panel to a price in a browser and has one message read live, about one cent.
+It ends with an error at the first thing that does not work, so the timer can raise an alarm.
 
 `npx cf deploy --mode check` deploys a separate Worker, `panel-plandeki-check`, whose copies live
 30 seconds. A new version goes there first.
@@ -102,6 +111,11 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 - Before a live reading is paid for: the length of the message, Turnstile, a limit on bursts from one address, then a place among
   the 5 readings of the copy, the 20 of the address and the 50 of everybody that day (UTC). Every failure after Turnstile ends
   the same way: the message stays next to an empty form, and the rest of the panel works without the model.
+- The weekly check is a program, and Turnstile is there to stop programs. The header `X-Check-Key` with the right key takes the
+  place of that one check; every limit still holds. Without `CHECK_KEY` on the server nobody passes this way.
+- Search engines may list the start page of the public address only. A quote, the API and every other address say `noindex`.
+- Every stage of an order keeps its place among the buttons, the present one too: a second press in the same spot must not
+  take the order back.
 - The daily numbers live outside the visitors' copies, so starting again does not reset them. Addresses are kept only
   as an HMAC under a key that is thrown away at midnight. An IPv6 address counts by its /64 network.
 - A copy takes about 300 changes (switching the role counts as one), 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a
@@ -151,6 +165,8 @@ Haiku picked one value every time and did not say so. Fifteen items fit in the l
 - `public/_headers` covers static files only. The Worker sets its own headers in `src/api/responses.js`.
 - Safari keeps no `Secure` cookie on plain http, localhost included: the page tests cannot run in WebKit, a
   deployed address can. It also refuses a date field that a person has emptied, hence the button that removes the day.
+- What a style sheet says about page breaks stops at the edge of a size container, and the lines of a quote are one. The printed
+  total stays with the last line because that line keeps room for it (`css/customer.css`).
 - For a minute or so after a deploy the old and the new version answer in turns, and a new Worker can
   reach a Durable Object still running the old class. New routes then give 404 or 503, and files
   come in the old version. `scripts/check-live.js` waits until every file is the new one three times in a row.

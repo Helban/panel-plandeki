@@ -162,7 +162,7 @@ main {
 }
 
 .about-demo p {
-  max-width: var(--measure);
+  text-wrap: pretty;
 }
 
 #notice p {
