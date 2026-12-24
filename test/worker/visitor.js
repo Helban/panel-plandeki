@@ -3,7 +3,8 @@ import { bindings } from 'cf/config';
 
 export const ORIGIN = 'https://panel.test';
 
-const LIMITS = { readingsPerCopy: 5, readingsPerAddress: 20, readingsPerDay: 50, copiesPerAddress: 1000 };
+const LIMITS = { readingsPerCopy: 5, readingsPerAddress: 20, readingsPerDay: 50, copiesPerAddress: 1000, copiesPerDay: 1000 };
+const TIMEOUTS_MS = { turnstile: 500, model: 1000 };
 
 /** `services` are the addresses of stand-ins for Turnstile and the Claude API, see stand-ins.js. */
 export const startServer = async ({ lifetimeSeconds = 600, limits = {}, services = {} } = {}) => {
@@ -13,6 +14,7 @@ export const startServer = async ({ lifetimeSeconds = 600, limits = {}, services
       envOverrides: {
         COPY_LIFETIME_SECONDS: bindings.text(String(lifetimeSeconds)),
         LIMITS: bindings.json({ ...LIMITS, ...limits }),
+        TIMEOUTS_MS: bindings.json(TIMEOUTS_MS),
         TURNSTILE_SITE_KEY: bindings.text('1x00000000000000000000AA'),
         TURNSTILE_SECRET: bindings.text('test'),
         TURNSTILE_URL: bindings.text(services.turnstile ?? 'http://127.0.0.1:9/'),
@@ -25,8 +27,17 @@ export const startServer = async ({ lifetimeSeconds = 600, limits = {}, services
   return server;
 };
 
+let lastAddress = 0;
+
+/** Every visitor has an address of their own, unless a test is about sharing one. */
+export const nextAddress = () => {
+  lastAddress += 1;
+  return `198.51.${Math.floor(lastAddress / 256)}.${lastAddress % 256}`;
+};
+
 /** A browser as far as these tests need one: it keeps its cookie and remembers the copy it was shown. */
 export const newVisitor = (server) => {
+  const address = nextAddress();
   const visitor = {
     cookie: null,
     shownCopy: null,
@@ -36,6 +47,7 @@ export const newVisitor = (server) => {
         body: body && JSON.stringify(body),
         headers: {
           Origin: ORIGIN,
+          'CF-Connecting-IP': address,
           ...(visitor.cookie && { Cookie: visitor.cookie }),
           ...(visitor.shownCopy && { 'X-Panel-Copy': visitor.shownCopy }),
           ...headers,

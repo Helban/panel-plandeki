@@ -90,6 +90,27 @@ test('one press while a message is being read is enough, and the buttons say the
   assert.equal(await page.locator('a[href^="#zapytanie/nowe-"]').count(), 1);
 });
 
+test('a second message typed while the first is being read stays where it is', async () => {
+  let finish;
+  const held = new Promise((resolve) => { finish = resolve; });
+  panel.standIns.replies.anthropic = async () => {
+    await held;
+    return modelReply(readingOf([tarpaulin]));
+  };
+  await openVariant();
+  await page.fill('#message-text', '12 sztuk 4 x 3 m');
+  await page.click('#read-message');
+  await page.waitForFunction(() => document.querySelector('.compose [role=status]').textContent.includes('Czytam'));
+  await page.click('#new-enquiry');
+  await page.fill('#message-text', 'Drugie zapytanie');
+  finish();
+  await page.waitForSelector('a[href="#zapytanie/nowe-1"]');
+  assert.equal(new URL(page.url()).hash, '#nowe-zapytanie');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.inputValue('#message-text'), 'Drugie zapytanie');
+});
+
 for (const [situation, answer] of [['refuses the visitor', 'error-callback'], ['is blocked by the browser', null]]) {
   test(`when the check ${situation}, the text stays and typing by hand still works`, async () => {
     await useCheck(answer);
@@ -191,5 +212,32 @@ for (const width of [320, 390, 834, 1280]) {
     await page.click('#read-message');
     await page.waitForSelector('#nowe-1-2');
     assert.equal(await isTooWide(), false);
+  });
+
+  test(`long words of a message fit a ${width} px wide quote, order and customer's page`, async () => {
+    await page.setViewportSize({ width, height: 700 });
+    const word = 'Bezspacji'.repeat(8);
+    panel.standIns.replies.anthropic = () => modelReply(readingOf([tarpaulin], {
+      subject: word, address: word, deadline: word, customer: { company: word, person: word, email: '', phone: word, taxId: '' },
+    }));
+    const widthIsKept = async (name) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), name);
+    await page.goto(`${panel.address}/#nowe-zapytanie`);
+    await page.fill('#message-text', '12 sztuk 4 x 3 m');
+    await page.click('#read-message');
+    await page.waitForSelector('#prepare-quote');
+    await widthIsKept('enquiry');
+    await page.click('#prepare-quote');
+    await page.waitForSelector('#send-quote');
+    await widthIsKept('quote');
+    await page.click('#send-quote');
+    await page.waitForSelector('#accept-quote');
+    await widthIsKept('customer');
+    await page.click('#accept-quote');
+    await page.click('#show-order');
+    await page.waitForSelector('#order-day');
+    await widthIsKept('order');
+    await page.click('#section-orders');
+    await page.waitForSelector('.stages');
+    await widthIsKept('orders');
   });
 }

@@ -1,4 +1,4 @@
-import { addressOf, placeAt, startAddress } from './address.js';
+import { addressOf, startAddress } from './address.js';
 import * as api from './api.js';
 import { customerAddress } from './customer-api.js';
 import { announce, element } from './dom.js';
@@ -107,11 +107,11 @@ const quoteNumbered = (number) => panel.quotes.find((quote) => quote.number === 
 /** What the screens can do. */
 const actions = {
   onRead: (enquiryId) => update(api.readEnquiry(enquiryId)),
-  onCompose: async (submission) => {
+  onCompose: async (submission, sentFrom) => {
     if (!await update(api.addEnquiry(submission))) return false;
     const [added] = panel.enquiries;
-    // Whoever has gone to look at something else while the message was being read stays there.
-    if (placeAt(location.hash).screen === 'compose') goTo(addressOf.enquiry(added.id));
+    // Whoever has gone to do something else while the message was being read stays there.
+    if (location.hash === sentFrom) goTo(addressOf.enquiry(added.id));
     announce(texts.enquiryAdded(added.lines.length));
     return true;
   },

@@ -38,7 +38,10 @@ export default defineConfig(({ mode }) => {
           readingsPerAddress: 20,
           readingsPerDay: isCheck ? 20 : 50,
           copiesPerAddress: 50,
+          copiesPerDay: 500,
         }),
+        // Fifteen items take about 11 s to read, an answer cut at the limit of tokens about 19 s.
+        TIMEOUTS_MS: bindings.json({ turnstile: 5000, model: 25_000 }),
         TURNSTILE_SITE_KEY: bindings.text(isCheck ? ALWAYS_PASSES_SITE_KEY : '0x4AAAAAAG_kTVQ3Enxx_3M0'),
         TURNSTILE_SECRET: bindings.secret(),
         TURNSTILE_URL: bindings.text('https://challenges.cloudflare.com/turnstile/v0/siteverify'),

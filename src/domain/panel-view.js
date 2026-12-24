@@ -4,7 +4,7 @@ import { lineIssues } from './line-issues.js';
 import { orderView } from './orders.js';
 import { priceLine, priceTotal } from './price.js';
 import { customerQuoteView } from './quote.js';
-import { statedIn } from './reading.js';
+import { clip, statedIn } from './reading.js';
 
 const INSTALLATION_CODE = 'MONTAZ';
 
@@ -56,7 +56,7 @@ const enquiryView = (enquiry, { customer, catalogue, lines, reading, events, lat
     readingOrigin: reading?.origin ?? null,
     itemsRead: read?.items.length ?? null,
     readingProblem: reading?.problem ?? null,
-    deadline: read?.deadline ?? '',
+    deadline: clip(read?.deadline ?? ''),
     lines: lineViews,
     // One unknown size means no total at all: a partial sum would look like the price.
     total: isPriced ? priceTotal(lineViews.map((line) => line.price.net)) : null,

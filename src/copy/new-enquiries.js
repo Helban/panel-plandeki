@@ -13,11 +13,10 @@ const MAX_OWN_ENQUIRIES = 30;
 const SUBJECT_CHARACTERS = 40;
 const COPY_MARK = ' (kopia)';
 
-const nextOwnNumber = (sql) => {
-  const { count } = sql.exec('SELECT COUNT(*) AS count FROM enquiries WHERE id LIKE ?', `${OWN_ENQUIRY}%`).one();
-  if (count >= MAX_OWN_ENQUIRIES) throw new Refusal('tooManyEnquiries');
-  return count + 1;
-};
+const countOwn = (sql) => sql.exec('SELECT COUNT(*) AS count FROM enquiries WHERE id LIKE ?', `${OWN_ENQUIRY}%`).one().count;
+
+/** Asked before a reading is paid for, too. */
+export const hasAllOwnEnquiries = (sql) => countOwn(sql) >= MAX_OWN_ENQUIRIES;
 
 const originalOf = (sql, { message, basedOn }) => {
   const [original] = sql.exec('SELECT * FROM enquiries WHERE id = ?', basedOn).toArray();
@@ -58,7 +57,8 @@ const headerOf = (sql, submission, { read, number }) => {
 /** A message the visitor pasted or changed, together with what was read from it, or with an empty form. */
 export const addEnquiry = (sql, submission) => {
   const { message, reading } = submission;
-  const number = nextOwnNumber(sql);
+  if (hasAllOwnEnquiries(sql)) throw new Refusal('tooManyEnquiries');
+  const number = countOwn(sql) + 1;
   const id = `${OWN_ENQUIRY}${number}`;
   const now = Date.now();
   const read = reading.raw ? JSON.parse(reading.raw) : null;

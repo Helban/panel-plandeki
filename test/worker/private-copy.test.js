@@ -120,7 +120,11 @@ test('both pages keep the security headers of a static file', async () => {
   for (const [path, title] of [['/', /panel zamówień/], ['/oferta', /<title>Oferta/]]) {
     const reply = await server.fetch(`${ORIGIN}${path}`);
     assert.equal(reply.headers.get('X-Frame-Options'), 'DENY');
-    assert.match(reply.headers.get('Content-Security-Policy'), /default-src 'self'/);
+    assert.equal(
+      reply.headers.get('Content-Security-Policy'),
+      "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; "
+        + "img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    );
     assert.match(await reply.text(), title);
   }
 });

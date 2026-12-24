@@ -1,7 +1,5 @@
 import { ApiError } from './responses.js';
 
-const TIMEOUT_MS = 5000;
-
 /** Thrown when Turnstile itself gives no answer: nobody has failed the check, but nobody has passed it either. */
 export class CheckUnavailableError extends Error {
   name = 'CheckUnavailableError';
@@ -13,7 +11,7 @@ const askTurnstile = async (env, answer) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(answer),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(env.TIMEOUTS_MS.turnstile),
     });
     return await reply.json();
   } catch (error) {

@@ -20,6 +20,11 @@ test('every status, reading origin and issue the Worker can send has a text', ()
   assert.deepEqual([...new Set(kinds)].toSorted(), Object.keys(texts.issues).toSorted());
 });
 
+test('every way a live reading can fail has a sentence', () => {
+  const failures = [...sources('src').matchAll(/(?:typedByHand|new ReadingError)\('(\w+)'/g)].map((match) => match[1]);
+  assert.deepEqual([...new Set(failures)].toSorted(), Object.keys(texts.readingProblems).toSorted());
+});
+
 test('every event the Worker can record has a sentence', () => {
   const named = [...sources('src').matchAll(/'((?:enquiry|quote|draft|day|stage|line)[A-Z]\w+)'/g)].map((match) => match[1]);
   const kinds = [...new Set(named)].filter((name) => !(name in texts.errors));
@@ -32,6 +37,7 @@ test('every error code the Worker sends has a sentence, and no sentence is left 
   const sent = [
     ...worker.matchAll(/new ApiError\(\d+, '(\w+)'\)/g),
     ...worker.matchAll(/error: '(\w+)'/g),
+    ...worker.matchAll(/refused\('(\w+)'\)/g),
     ...worker.matchAll(/problem: '(\w+)'/g),
     ...worker.matchAll(/new Refusal\('(\w+)'\)/g),
   ].map((match) => match[1]);

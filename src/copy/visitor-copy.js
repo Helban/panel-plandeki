@@ -2,13 +2,15 @@ import { DurableObject } from 'cloudflare:workers';
 import { customerView, panelView } from '../domain/panel-view.js';
 import { sampleRecords } from '../domain/sample-data.js';
 import { addLine, correctLine, matchLine, readEnquiry, removeLine } from './enquiry-changes.js';
-import { addEnquiry } from './new-enquiries.js';
+import { addEnquiry, hasAllOwnEnquiries } from './new-enquiries.js';
 import { moveOrder, setOrderDay } from './order-changes.js';
 import { answerQuote, numberBehindLink, prepareQuote, sendQuote, withdrawQuote } from './quote-changes.js';
 import { insertAll, loadPanelRecords } from './records.js';
 import { Refusal } from './refusal.js';
 import { COPY_VERSION, TABLES } from './schema.js';
 
+// With 50 copies a day one address then stays below the 100 000 rows the free plan lets the whole account write.
+const MAX_EVENTS = 350;
 const ALARM_RETRY_MS = 60 * 60 * 1000;
 
 const digestOf = (secret) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
@@ -53,9 +55,17 @@ export class VisitorCopy extends DurableObject {
     const digest = await digestOf(secret);
     if (!this.#opensWith(digest)) return refused('no-copy');
     if (this.#isOutdated()) return this.#expire();
+    const { sql } = this.ctx.storage;
+    if (hasAllOwnEnquiries(sql)) return refused('tooManyEnquiries');
     const isReserved = this.#meta().live_readings < limit;
-    if (isReserved) this.ctx.storage.sql.exec('UPDATE meta SET live_readings = live_readings + 1');
+    if (isReserved) sql.exec('UPDATE meta SET live_readings = live_readings + 1');
     return { ok: true, isReserved };
+  }
+
+  /** For a reading that was not made after all, because the day had none left. */
+  async returnReading(secret) {
+    const digest = await digestOf(secret);
+    if (this.#opensWith(digest)) this.ctx.storage.sql.exec('UPDATE meta SET live_readings = live_readings - 1');
   }
 
   addLine(secret, enquiryId) {
@@ -134,6 +144,7 @@ export class VisitorCopy extends DurableObject {
     const digest = await digestOf(secret);
     if (!this.#opensWith(digest)) return refused('no-copy');
     if (this.#isOutdated()) return this.#expire();
+    if (this.#isWornOut()) return refused('tooManyChanges');
     return await this.#apply(change) ?? this.#panel();
   }
 
@@ -190,6 +201,11 @@ export class VisitorCopy extends DurableObject {
   #isOutdated() {
     const { version, updated_at: updatedAt } = this.#meta();
     return version !== COPY_VERSION || Date.now() >= updatedAt + this.#lifetimeMs();
+  }
+
+  /** Every change leaves an event. Nobody trying the demo out makes this many, a script writing without end would. */
+  #isWornOut() {
+    return this.ctx.storage.sql.exec('SELECT MAX(id) AS last FROM events').one().last >= MAX_EVENTS;
   }
 
   async #expire() {

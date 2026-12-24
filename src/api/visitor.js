@@ -34,7 +34,9 @@ const createCopy = async (request, env) => {
   const { success } = await env.NEW_COPIES.limit({ key: address });
   if (!success) throw new ApiError(429, 'tooManyCopies');
   // Every copy writes about 80 rows, and the free plan of the platform stops the whole account at 100 000 a day.
-  const isWithinDay = await env.DAILY_USE.getByName('today').reserve('copy', { address, perAddress: env.LIMITS.copiesPerAddress });
+  const isWithinDay = await env.DAILY_USE.getByName('today').reserve('copy', {
+    address, perAddress: env.LIMITS.copiesPerAddress, perDay: env.LIMITS.copiesPerDay,
+  });
   if (!isWithinDay) throw new ApiError(429, 'tooManyCopiesToday');
 
   const id = env.COPIES.newUniqueId();
@@ -52,9 +54,16 @@ export const changePanel = async (request, env, change) => {
   const stub = copyStub(env, session.copyId);
   if (!stub) throw new ApiError(410, 'copyExpired');
 
-  const outcome = await change(stub, session.secret);
-  // A refused first change sends no cookie, so nobody could ever open the copy made for it.
-  if (!outcome.ok && !existing) await stub.remove(session.secret);
+  // A first change that does not go through sends no cookie, so nobody could ever open the copy made for it.
+  const dropNewCopy = () => (existing ? null : stub.remove(session.secret));
+  let outcome;
+  try {
+    outcome = await change(stub, session.secret);
+  } catch (error) {
+    await dropNewCopy();
+    throw error;
+  }
+  if (!outcome.ok) await dropNewCopy();
   return { session, panel: { copy: session.copyId, ...unwrap(outcome) } };
 };
 

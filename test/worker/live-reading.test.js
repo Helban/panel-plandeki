@@ -59,6 +59,10 @@ const FAILURES = {
   'the spend limit is reached': { anthropic: () => ({ status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'x' } } }) },
   'the model refuses': { anthropic: () => modelReply(readingOf([]), { stopReason: 'refusal' }) },
   'the answer never matched the schema': { anthropic: () => modelReply({ items: 'x' }, { stopReason: 'schema_enforcement_failed' }) },
+  'the answer has an item in another shape': { anthropic: () => modelReply(readingOf([{ ...tarpaulin, eyeletUnit: 7 }])) },
+  'the answer is empty': { anthropic: () => ({ body: {} }) },
+  'the model never answers': { anthropic: () => new Promise(() => {}) },
+  'Turnstile never answers': { turnstile: () => new Promise(() => {}) },
   'the answer is not a reading': { anthropic: () => modelReply({ items: 'x' }) },
   'Turnstile is down': { turnstile: () => ({ status: 500, body: { success: false, 'error-codes': ['internal-error'] } }) },
 };
@@ -149,4 +153,31 @@ test('a line added by hand never takes the place of a removed one', async () => 
   await visitor.removeLine('nowe-1-1');
   const { lines } = newest(await visitor.addLine('nowe-1'));
   assert.deepEqual(lines.map(({ id, issues }) => [id, issues[0].kind]), [['nowe-1-3', 'toFillIn']]);
+});
+
+test('a copy takes 30 own enquiries, and the next one is not paid for', async () => {
+  const visitor = newVisitor(server);
+  for (let index = 0; index < 30; index++) await visitor.submit({ message: `Zapytanie ${index}`, byHand: true });
+  assert.deepEqual((await visitor.submit({ message: TWELVE })).answer, { error: 'tooManyEnquiries' });
+  assert.equal(standIns.calls.anthropic.length, 0);
+});
+
+test('an enquiry takes 40 lines, and a copy only so many changes', async () => {
+  const visitor = newVisitor(server);
+  await visitor.submit({ message: 'Zapytanie', byHand: true });
+  for (let line = 1; line < 40; line++) await visitor.addLine('nowe-1');
+  assert.deepEqual((await visitor.addLine('nowe-1')).answer, { error: 'tooManyLines' });
+
+  let refused = null;
+  for (let change = 0; change < 400 && !refused; change++) {
+    const { status, answer } = await visitor.correct('nowe-1-1', 'quantity', 1 + (change % 2));
+    if (status !== 200) refused = answer;
+  }
+  assert.deepEqual(refused, { error: 'tooManyChanges' });
+  assert.equal((await visitor.open()).status, 200);
+});
+
+test('a giant request is refused before it is read', async () => {
+  const { status, answer } = await newVisitor(server).submit({ message: 'x'.repeat(31_000), token: 'human' });
+  assert.deepEqual([status, answer], [413, { error: 'badRequest' }]);
 });

@@ -7,9 +7,6 @@ import { ReadingError, readMessage } from '../reader/read-message.js';
 import { CheckUnavailableError, requireHuman } from './human-check.js';
 import { ApiError } from './responses.js';
 
-// Fifteen items take about 11 s and an answer cut at the limit of tokens about 19 s.
-const TIMEOUT_MS = 25_000;
-
 const typedByHand = (problem = null) => ({ origin: 'manual', raw: null, model: null, problem });
 
 const logFailure = (error) => console.error(JSON.stringify({
@@ -20,7 +17,7 @@ const logFailure = (error) => console.error(JSON.stringify({
 
 const askModel = async (env, message) => {
   // One paid call for one reserved place: the library must not repeat it on its own.
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_URL, maxRetries: 0, timeout: TIMEOUT_MS });
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_URL, maxRetries: 0, timeout: env.TIMEOUTS_MS.model });
   try {
     const { raw } = await readMessage(client, { model: READING_MODEL, message });
     return { origin: 'live', raw, model: READING_MODEL, problem: null };
@@ -38,12 +35,17 @@ const isAffordable = (env, address) => {
 
 /** Whoever cannot get a live reading, for whatever reason, goes on with an empty form next to the message. */
 const readLive = async ({ request, env, message }, { copy, secret }) => {
-  const { success: isCalm } = await env.READING_BURSTS.limit({ key: copy.id.toString() });
+  const address = visitorAddress(request);
+  const { success: isCalm } = await env.READING_BURSTS.limit({ key: address });
   if (!isCalm) return { reading: typedByHand('unavailable') };
 
   const place = await copy.reserveReading(secret, env.LIMITS.readingsPerCopy);
   if (!place.ok) return { refusal: place };
-  if (!place.isReserved || !await isAffordable(env, visitorAddress(request))) return { reading: typedByHand('unavailable') };
+  if (!place.isReserved) return { reading: typedByHand('copyUsedUp') };
+  if (!await isAffordable(env, address)) {
+    await copy.returnReading(secret);
+    return { reading: typedByHand('unavailable') };
+  }
   return { reading: await askModel(env, message) };
 };
 

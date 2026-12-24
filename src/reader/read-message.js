@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { SOLD_BY_SIZE } from '../domain/catalogue.js';
 import { readingInstructions } from './instructions.js';
+import { matchesSchema } from './matches-schema.js';
 import { readingSchema } from './reading-schema.js';
 
 const MAX_TOKENS = 4000;
@@ -36,22 +37,27 @@ const call = async (client, request) => {
   }
 };
 
-/** The schema makes the answer valid, so anything else is a fault of the service and not something to show. */
-const requireItems = (raw) => {
+const parsed = (text) => {
   try {
-    if (Array.isArray(JSON.parse(raw).items)) return;
+    return JSON.parse(text);
   } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
+    if (error instanceof SyntaxError) return null;
+    throw error;
   }
-  throw new ReadingError('unavailable', new Error('the answer is not a reading'));
+};
+
+/** What the model wrote, or a ReadingError: a refusal or an answer in another shape is nothing a person can use. */
+const answerOf = ({ stop_reason: stopReason, content = [] }, schema) => {
+  if (stopReason === 'max_tokens') throw new ReadingError('tooLong');
+  const answer = content.findLast(({ type }) => type === 'text');
+  if (stopReason !== 'end_turn' || !answer) throw new ReadingError('unavailable', new Error(`stop reason ${stopReason}`));
+  if (!matchesSchema(parsed(answer.text), schema)) throw new ReadingError('unavailable', new Error('the answer is not a reading'));
+  return answer.text;
 };
 
 /** Reads one message. `raw` is exactly what the model wrote. */
 export const readMessage = async (client, { model, message }) => {
-  const reply = await call(client, { model, ...requestFor(message) });
-  if (reply.stop_reason === 'max_tokens') throw new ReadingError('tooLong');
-  const answer = reply.content.findLast(({ type }) => type === 'text');
-  if (reply.stop_reason !== 'end_turn' || !answer) throw new ReadingError('unavailable', new Error(`stop reason ${reply.stop_reason}`));
-  requireItems(answer.text);
-  return { raw: answer.text, usage: reply.usage };
+  const request = requestFor(message);
+  const reply = await call(client, { model, ...request });
+  return { raw: answerOf(reply, request.output_config.format.schema), usage: reply.usage };
 };

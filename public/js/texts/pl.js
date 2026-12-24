@@ -58,6 +58,7 @@ export default {
   enquiryAdded: (lines) => `Zapytanie dodane, liczba pozycji: ${lines}`,
   readingProblems: {
     unavailable: 'Dzisiejszy limit odczytów się skończył albo usługa nie odpowiada. Wpisz pozycje ręcznie albo dokończ na przykładzie:',
+    copyUsedUp: 'Ta kopia wykorzystała już swoje odczyty na żywo. Wpisz pozycje ręcznie, zacznij od nowa albo dokończ na przykładzie:',
     tooLong: 'To zapytanie jest za długie dla dema. Wklej jego część, do około 15 pozycji, wpisz pozycje ręcznie albo dokończ na przykładzie:',
   },
   toSample: 'otwórz przykładowe zapytanie',
@@ -243,11 +244,12 @@ export default {
   errors: {
     copyExpired: 'Twoja kopia wygasła, zacznij nową. Kopie znikają po 7 dniach bez zmian, po przebudowie dema albo po „Zacznij od nowa” w innej karcie.',
     tooManyCopies: 'Z tego adresu powstało przed chwilą dużo kopii. Spróbuj za minutę, przykładowe dane możesz oglądać dalej.',
-    tooManyCopiesToday: 'Z tego adresu powstało dziś bardzo dużo kopii. Przykładowe dane możesz oglądać dalej, a zmieniać znowu od jutra.',
+    tooManyCopiesToday: 'Dzisiejszy limit nowych kopii się skończył. Przykładowe dane możesz oglądać dalej, a zmieniać znowu od jutra.',
     emptyMessage: 'Najpierw wpisz albo wklej treść wiadomości.',
     messageTooLong: 'Ta wiadomość jest za długa dla dema. Wklej jej część, najwyżej 6000 znaków.',
     notVerified: 'Nie udało się sprawdzić, czy piszesz jako człowiek. Spróbuj jeszcze raz albo wpisz pozycje ręcznie.',
     tooManyEnquiries: 'W tej kopii jest już 30 własnych zapytań. Zacznij od nowa, żeby dodać następne.',
+    tooManyChanges: 'W tej kopii jest już bardzo dużo zmian i następne się nie zmieszczą. Zacznij od nowa, żeby klikać dalej.',
     tooManyLines: 'To zapytanie ma już 40 pozycji i więcej się nie zmieści.',
     lockedByQuote: 'To zapytanie ma ofertę, więc jego pozycje są zablokowane. Żeby je zmienić, wycofaj ofertę.',
     notPriced: 'Oferty nie da się przygotować, dopóki każda pozycja nie ma ceny.',

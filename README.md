@@ -74,11 +74,14 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
   address with the first screen, so a refresh stays where the person is.
 - The model only reads. It never counts, sets a price or fills in what the message leaves out: an empty field says
   whether the client left it out, wrote it without a unit, or wrote something that cannot be used.
-- Before a live reading is paid for: the length of the message, Turnstile, a limit on bursts, then a place among the 5
-  readings of the copy, the 20 of the address and the 50 of everybody that day (UTC). Every failure after Turnstile ends
+- Before a live reading is paid for: the length of the message, Turnstile, a limit on bursts from one address, then a place among
+  the 5 readings of the copy, the 20 of the address and the 50 of everybody that day (UTC). Every failure after Turnstile ends
   the same way: the message stays next to an empty form, and the rest of the panel works without the model.
 - The daily numbers live outside the visitors' copies, so starting again does not reset them. Addresses are kept only
   as an HMAC under a key that is thrown away at midnight. An IPv6 address counts by its /64 network.
+- A copy takes about 300 changes, 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a
+  day, everybody together 500. Without these a script could write the 100 000 rows a day at which the free plan stops
+  every object on the account.
 - A sample nobody has changed is answered from its stored reading, for free.
 - A thing we do not sell stays on the list without a price until a person matches it to the catalogue or removes it.
 - When a message gives two values for the same thing, the field stays empty, both stand beside it, and a person decides.
@@ -103,6 +106,8 @@ Haiku picked one value every time and did not say so. Fifteen items fit in the l
 
 ## Traps
 
+- `panel-plandeki-check` lets everybody through Turnstile, because it uses the public test key. Its `ANTHROPIC_API_KEY`
+  is therefore set to a real key only for the time of a check, and to `off` afterwards.
 - Changing the tables or the sample data requires a higher `COPY_VERSION` in `src/copy/schema.js`.
   Older copies then count as expired; there are no migrations.
 - `src/domain/sample-readings.js` is generated. A unit test goes red when a sample message, the instructions, the

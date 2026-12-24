@@ -30,7 +30,7 @@ const readTimes = async (visitor, times, options) => {
 
 test('one copy gets its number of readings, then an empty form', async () => {
   await withLimits({ readingsPerCopy: 2 }, async (server) => {
-    assert.deepEqual(await readTimes(newVisitor(server), 3), [null, null, 'unavailable']);
+    assert.deepEqual(await readTimes(newVisitor(server), 3), [null, null, 'copyUsedUp']);
     assert.equal(standIns.calls.anthropic.length, 2);
   });
 });
@@ -66,9 +66,34 @@ test('everybody together has a daily limit, and a limit of zero turns live readi
   });
 });
 
+test('a day without readings does not use up the readings of the copy', async () => {
+  await withLimits({ readingsPerDay: 0, readingsPerCopy: 1 }, async (server) => {
+    assert.deepEqual(await readTimes(newVisitor(server), 3), Array(3).fill('unavailable'));
+  });
+});
+
+test('parallel requests do not slip past a limit', async () => {
+  await withLimits({ readingsPerCopy: 2 }, async (server) => {
+    const visitor = newVisitor(server);
+    await visitor.read('wiata');
+    const answers = await Promise.all(Array.from({ length: 4 }, (_, index) => visitor.submit({ message: `${MESSAGE} ${index}` })));
+    assert.ok(answers.every(({ status }) => status === 200));
+    assert.equal(standIns.calls.anthropic.length, 2);
+  });
+});
+
+test('everybody together can make only so many copies a day', async () => {
+  await withLimits({ copiesPerDay: 1 }, async (server) => {
+    assert.equal((await newVisitor(server).read('wiata')).status, 200);
+    assert.equal((await newVisitor(server).read('wiata')).status, 429);
+  });
+});
+
 test('quick repeated readings are held back even below the daily limits', async () => {
   await withLimits({ readingsPerCopy: 100, readingsPerAddress: 100 }, async (server) => {
-    const problems = await readTimes(newVisitor(server), 7);
+    // New copies all the time, so only the address can hold them back.
+    const problems = [];
+    for (let visit = 0; visit < 7; visit++) problems.push(...await readTimes(newVisitor(server), 1, from('203.0.113.9')));
     assert.deepEqual(problems.slice(0, 5), Array(5).fill(null));
     assert.equal(problems[6], 'unavailable');
   });

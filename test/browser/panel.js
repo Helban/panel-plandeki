@@ -1,7 +1,7 @@
 import { after, afterEach, before, beforeEach } from 'node:test';
 import * as playwright from 'playwright';
 import { startStandIns } from '../worker/stand-ins.js';
-import { startServer } from '../worker/visitor.js';
+import { nextAddress, startServer } from '../worker/visitor.js';
 
 // BROWSER=firefox or BROWSER=webkit runs the same tests in another engine, once it is installed.
 const engine = playwright.default[process.env.BROWSER ?? 'chromium'];
@@ -12,7 +12,7 @@ const TIMEOUT_MS = 5000;
 export const openPanelBeforeEach = () => {
   const panel = {
     newVisitorPage: async () => {
-      const context = await panel.browser.newContext({ viewport: DESKTOP, locale: 'pl-PL' });
+      const context = await panel.browser.newContext({ viewport: DESKTOP, locale: 'pl-PL', extraHTTPHeaders: { 'CF-Connecting-IP': nextAddress() } });
       context.setDefaultTimeout(TIMEOUT_MS);
       return context.newPage();
     },

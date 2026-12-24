@@ -1,7 +1,8 @@
 // Checks a deployed panel as two separate visitors.
-// Usage: node scripts/check-live.js <address> [seconds a copy lives, to wait for its removal]
+// Usage: node scripts/check-live.js <address> [seconds a copy lives, to wait for its removal] [off]
 // With the seconds given it is the address of `--mode check`, where the Turnstile test key lets this script
-// through, and then it also reads one message live. That costs about one cent.
+// through, and then it also reads one message live. That costs about one cent. With `off` the API key there has
+// been replaced by a wrong one, and the way to a price has to work without the model.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -11,7 +12,7 @@ const ROLLOUT_LIMIT_MS = 120_000;
 const ROLLOUT_POLL_MS = 2000;
 const GOOD_ROUNDS_IN_A_ROW = 3;
 
-const [address, lifetimeSeconds] = process.argv.slice(2);
+const [address, lifetimeSeconds, keyState] = process.argv.slice(2);
 if (!address) throw new Error('Give the address of the panel');
 const origin = new URL(address).origin;
 
@@ -60,7 +61,7 @@ const newVisitor = () => {
     openLink: (link) => send('/api/customer-quote', { headers: { Authorization: `Bearer ${link}` } }),
     submit: (submission) => send('/api/enquiries', { method: 'POST', body: JSON.stringify(submission) }),
     accept: (link) => send('/api/customer-quote/accept', { method: 'POST', headers: { Authorization: `Bearer ${link}` } }),
-    chooseHeight: () => send('/api/lines/wiata-2', { method: 'POST', body: '{"field":"heightMm","value":3000}' }),
+    correct: (lineId, field, value) => send(`/api/lines/${lineId}`, { method: 'POST', body: JSON.stringify({ field, value }) }),
   };
 };
 
@@ -76,7 +77,7 @@ console.log('noindex: ok');
 const owner = newVisitor();
 const stranger = newVisitor();
 assert.equal((await owner.readEnquiry()).status, 200);
-assert.equal((await owner.chooseHeight()).status, 200);
+assert.equal((await owner.correct('wiata-2', 'heightMm', 3000)).status, 200);
 assert.deepEqual(gateEnquiry(await owner.open()).total, { net: 475500, vat: 109365, gross: 584865 });
 assert.equal(gateEnquiry(await stranger.open()).status, 'new');
 console.log('4 755,00 / 1 093,65 / 5 848,65 after a refresh, and only for its owner: ok');
@@ -107,10 +108,20 @@ assert.deepEqual(await intruder.submit({ message: TWELVE }), { status: 403, pane
 console.log('no live reading without a passed check: ok');
 
 if (lifetimeSeconds) {
-  const { panel: live } = await newVisitor().submit({ message: TWELVE, basedOn: 'wiata', token: 'XXXX.DUMMY.TOKEN.XXXX' });
+  const visitor = newVisitor();
+  const { panel: live } = await visitor.submit({ message: TWELVE, basedOn: 'wiata', token: 'XXXX.DUMMY.TOKEN.XXXX' });
   const [read] = live.enquiries;
-  assert.deepEqual([read.readingOrigin, read.readingProblem, read.lines.map(({ quantity }) => quantity)], ['live', null, [12, 1]]);
-  console.log('a changed message is read live: ok');
+  if (keyState === 'off') {
+    assert.deepEqual([read.readingOrigin, read.readingProblem, read.body], ['manual', 'unavailable', TWELVE]);
+    for (const [field, value] of [['quantity', 2], ['widthMm', 3000], ['heightMm', 2000], ['installation', false]]) {
+      await visitor.correct(read.lines[0].id, field, value);
+    }
+    assert.equal((await visitor.open()).panel.enquiries[0].total.net, 54000);
+    console.log('without the model the message stays and the form leads to a price: ok');
+  } else {
+    assert.deepEqual([read.readingOrigin, read.readingProblem, read.lines.map(({ quantity }) => quantity)], ['live', null, [12, 1]]);
+    console.log('a changed message is read live: ok');
+  }
 
   await sleep((Number(lifetimeSeconds) + EXPIRY_MARGIN_SECONDS) * 1000);
   assert.deepEqual(await owner.open(), { status: 410, panel: { error: 'copyExpired' } });
