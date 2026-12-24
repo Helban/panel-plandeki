@@ -12,9 +12,13 @@ const unreadMail = ({ enquiries }, role) =>
   (role === 'office' ? enquiries.filter(({ status }) => status === 'new') : [])
     .map(({ id, received_at: at }) => ({ at, actor: 'customer', kind: 'enquiryReceived', enquiryId: id }));
 
-const newsFor = ({ events }, role) =>
+/** A quote that has been decided about or taken back waits for nobody, so it leaves the owner's bell. */
+const isStillTrue = ({ kind, new_value: number }, quotes) =>
+  kind !== 'quoteWaiting' || quotes.some((quote) => quote.number === number && quote.status === 'waiting');
+
+const newsFor = ({ events, quotes }, role) =>
   events
-    .filter(({ actor, kind }) => actor !== role && NEWS[role].includes(kind))
+    .filter((event) => event.actor !== role && NEWS[role].includes(event.kind) && isStillTrue(event, quotes))
     .toSorted((a, b) => b.id - a.id)
     .map((event) => ({
       at: event.happened_at,

@@ -53,6 +53,10 @@ dialog .choices {
   padding: 0 1.25rem 0.75rem;
 }
 
+#sections:empty {
+  display: none;
+}
+
 #sections a {
   display: inline-flex;
   align-items: center;

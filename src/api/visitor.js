@@ -5,6 +5,7 @@ import { ApiError } from './responses.js';
 import { createSecret, readSession } from './session.js';
 
 const SHOWN_COPY_HEADER = 'X-Panel-Copy';
+const SHOWN_ROLE_HEADER = 'X-Panel-Role';
 
 const unwrap = (outcome) => {
   if (outcome.ok) return outcome.panel;
@@ -45,7 +46,10 @@ const createCopy = async (request, env) => {
   return session;
 };
 
-/** Runs one change on the visitor's copy. The first change creates the copy. */
+/**
+ * Runs one change on the visitor's copy. The first change creates the copy. The copy also hears which role
+ * the tab is showing, because another tab may have switched it since.
+ */
 export const changePanel = async (request, env, change) => {
   const existing = readSession(request.headers.get('Cookie'));
   requireShownCopy(request, existing);
@@ -58,7 +62,7 @@ export const changePanel = async (request, env, change) => {
   const dropNewCopy = () => (existing ? null : stub.remove(session.secret));
   let outcome;
   try {
-    outcome = await change(stub, session.secret);
+    outcome = await change(stub, { secret: session.secret, shownRole: request.headers.get(SHOWN_ROLE_HEADER) });
   } catch (error) {
     await dropNewCopy();
     throw error;

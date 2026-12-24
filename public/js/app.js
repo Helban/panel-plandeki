@@ -38,6 +38,7 @@ const draw = () => {
   sectionArea.replaceChildren(...navigation(panel.role, section));
   ownCopyArea.hidden = !panel.copy;
   listArea.replaceChildren(...list);
+  listArea.hidden = list.length === 0;
   // Taking the form out of the page and putting it back would drop the focus and restart the check inside it.
   const isInPlace = page.length === pageArea.childNodes.length && page.every((node, index) => node === pageArea.childNodes[index]);
   if (!isInPlace) pageArea.replaceChildren(...page);
@@ -70,6 +71,16 @@ const showError = (code) => {
   );
 };
 
+/** After a switch made in another tab the page has to show the role the visitor is really in. */
+const showRealRole = async () => {
+  try {
+    panel = await api.fetchPanel();
+  } catch (error) {
+    // The notice about the refused change comes anyway, and a second one would say nothing more.
+    if (!(error instanceof PanelError)) throw error;
+  }
+};
+
 /**
  * Shows the panel that comes back. Returns whether the change went through. `fallbackId` takes the keyboard
  * when the pressed control is gone.
@@ -83,6 +94,7 @@ const update = async (pendingPanel, fallbackId = 'lines') => {
     return true;
   } catch (error) {
     if (!(error instanceof PanelError)) throw error;
+    if (error.code === 'roleChanged') await showRealRole();
     await pointerReleased();
     // Back to what is saved, so a refused number does not look as if it were kept. Only the field the person
     // is still in keeps its text, next to the notice.
@@ -179,12 +191,24 @@ const actions = {
   },
 };
 
+/** The link promises a screen of the office, and the last visit may have ended as the crew. */
+const asDesk = async (loaded) => {
+  if (loaded.role !== 'crew') return loaded;
+  try {
+    return await api.switchRole('office');
+  } catch (error) {
+    // A copy with too many changes stays with the crew: better their orders than an empty page.
+    if (!(error instanceof PanelError)) throw error;
+    return loaded;
+  }
+};
+
 /** `?start=` picks the first screen and then leaves the address, so that a refresh stays where the person is. */
 const openStart = async (loaded) => {
   if (!asksForStart(location.search)) return loaded;
-  // The link promises a screen of the office, and the last visit may have ended in another role.
-  const shown = loaded.role === 'crew' ? await api.switchRole('office') : loaded;
-  history.replaceState(null, '', `/${location.hash || startAddress(location.search, shown.enquiries)}`);
+  const shown = await asDesk(loaded);
+  const address = shown.role === 'crew' ? addressOf.orderList : startAddress(location.search, shown.enquiries);
+  history.replaceState(null, '', `/${location.hash || address}`);
   return shown;
 };
 

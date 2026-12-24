@@ -41,6 +41,7 @@ export const newVisitor = (server) => {
   const visitor = {
     cookie: null,
     shownCopy: null,
+    shownRole: null,
     async send(method, path, { body, headers } = {}) {
       const reply = await server.fetch(`${ORIGIN}${path}`, {
         method,
@@ -50,13 +51,14 @@ export const newVisitor = (server) => {
           'CF-Connecting-IP': address,
           ...(visitor.cookie && { Cookie: visitor.cookie }),
           ...(visitor.shownCopy && { 'X-Panel-Copy': visitor.shownCopy }),
+          ...(visitor.shownRole && { 'X-Panel-Role': visitor.shownRole }),
           ...headers,
         },
       });
       const setCookie = reply.headers.get('Set-Cookie');
       if (setCookie) visitor.cookie = setCookie.split(';')[0];
       const answer = await reply.json();
-      if (reply.ok) visitor.shownCopy = answer.copy;
+      if (reply.ok) Object.assign(visitor, { shownCopy: answer.copy, shownRole: answer.role });
       return { status: reply.status, answer, setCookie };
     },
     open: () => visitor.send('GET', '/api/panel'),

@@ -4,6 +4,8 @@ import { enquiryIn, newVisitor, openLink, orderIn, ORIGIN, quoteIn, startServer,
 
 const WAITING_SAMPLE = 45;
 const SAMPLE_ORDER = 44;
+// See src/copy/visitor-copy.js.
+const MAX_EVENTS = 350;
 const NOT_YOUR_ROLE = { status: 403, answer: { error: 'notYourRole' } };
 
 let server;
@@ -47,9 +49,9 @@ test('the customer cannot accept a quote that waits, not even with a secret of i
   const customer = openLink(server, { copyId: visitor.shownCopy, secret });
   assert.equal((await customer.accept()).status, 410);
   const storage = await storageOf(server, visitor.shownCopy);
-  await storage.exec(`UPDATE quotes SET link_secret = '${secret}' WHERE number = ${number}`);
+  await storage.exec('UPDATE quotes SET link_secret = ? WHERE number = ?', secret, number);
   assert.deepEqual([(await customer.accept()).status, (await customer.reject()).status], [422, 422]);
-  assert.deepEqual(await storage.exec(`SELECT * FROM orders WHERE quote_number = ${number}`), []);
+  assert.deepEqual(await storage.exec('SELECT * FROM orders WHERE quote_number = ?', number), []);
   assert.equal(quoteIn(await visitor.open(), number).status, 'waiting');
 });
 
@@ -58,7 +60,7 @@ test('a quote for exactly the limit goes out without the owner, one grosz more d
     const visitor = newVisitor(server);
     await visitor.correct('naczepa-1', 'widthMm', 1000);
     await visitor.correct('naczepa-1', 'heightMm', 1000);
-    await (await storageOf(server, visitor.shownCopy)).exec(`UPDATE catalogue_items SET price_net = ${materialNet} WHERE code = 'PL-650'`);
+    await (await storageOf(server, visitor.shownCopy)).exec("UPDATE catalogue_items SET price_net = ? WHERE code = 'PL-650'", materialNet);
     const prepared = await visitor.prepare('naczepa');
     const { number } = enquiryIn(prepared, 'naczepa').quote;
     return [quoteIn(prepared, number).total.net, quoteIn(prepared, number).status];
@@ -73,7 +75,7 @@ test('a big quote the owner prepares needs nobody else, one sent back can be cor
   const returned = await visitor.withdraw(WAITING_SAMPLE);
   assert.deepEqual([quoteIn(returned, WAITING_SAMPLE), enquiryIn(returned, 'rampa').status], [undefined, 'read']);
   const own = await visitor.prepare('rampa');
-  assert.equal(quoteIn(own, WAITING_SAMPLE).status, 'draft');
+  assert.equal(quoteIn(own, WAITING_SAMPLE + 1).status, 'draft');
   const { bell } = (await visitor.as('office')).answer;
   assert.deepEqual(bell.items.filter(({ actor }) => actor === 'owner').map(({ kind }) => kind), ['quoteReturned']);
 });
@@ -170,7 +172,7 @@ test('news that came after the person looked stays news, and looking twice write
   await visitor.as('crew');
   await visitor.move(SAMPLE_ORDER, 'ready');
   await visitor.as('owner');
-  assert.equal((await visitor.markSeen(latest.at)).answer.bell.unread, 1);
+  assert.equal((await visitor.markSeen(latest.at)).answer.bell.unread, 2);
   assert.equal((await visitor.markSeen(Date.now() + 1000)).answer.bell.unread, 0);
   const storage = await storageOf(server, visitor.shownCopy);
   await storage.exec('UPDATE meta SET updated_at = updated_at - 1000');
@@ -182,7 +184,47 @@ test('news that came after the person looked stays news, and looking twice write
 test('switching roles without end wears the copy out like any other change', async () => {
   const visitor = newVisitor(server);
   await visitor.as('crew');
-  await (await storageOf(server, visitor.shownCopy)).exec('UPDATE meta SET role_switches = 400');
+  await (await storageOf(server, visitor.shownCopy)).exec('UPDATE meta SET role_switches = ? - (SELECT MAX(id) FROM events)', MAX_EVENTS - 2);
+  assert.deepEqual([(await visitor.as('office')).status, (await visitor.as('crew')).status], [200, 200]);
   assert.deepEqual((await visitor.as('office')).answer, { error: 'tooManyChanges' });
   assert.equal((await visitor.markSeen(Date.now())).status, 200);
+});
+
+test('a tab still showing the office cannot act with the rights of the owner', async () => {
+  const visitor = newVisitor(server);
+  await visitor.read('wiata');
+  await visitor.correct('wiata-1', 'quantity', 12);
+  await visitor.correct('wiata-2', 'heightMm', 3000);
+  await visitor.as('owner');
+  const before = (await visitor.open()).answer;
+  visitor.shownRole = 'office';
+  for (const attempt of [visitor.prepare('wiata'), visitor.markSeen(Date.now()), visitor.move(SAMPLE_ORDER, 'done')]) {
+    assert.deepEqual(outcome(await attempt), { status: 422, answer: { error: 'roleChanged' } });
+  }
+  assert.deepEqual((await visitor.open()).answer, before);
+  visitor.shownRole = 'office';
+  assert.equal((await visitor.as('crew')).status, 200, 'the switch itself works from any tab');
+});
+
+test('going through the news step by step writes once, not once for every step', async () => {
+  const visitor = newVisitor(server);
+  await visitor.as('crew');
+  for (const stage of ['inSewing', 'ready', 'done']) await visitor.move(SAMPLE_ORDER, stage);
+  const { items } = (await visitor.as('office')).answer.bell;
+  const seenAt = async () => (await (await storageOf(server, visitor.shownCopy)).exec("SELECT seen_at FROM bells WHERE role = 'office'"))[0].seen_at;
+  const before = await seenAt();
+  for (const { at } of items.slice(1).toReversed()) if (at < items[0].at) await visitor.markSeen(at);
+  assert.equal(await seenAt(), before);
+  await visitor.markSeen(items[0].at);
+  assert.equal(await seenAt(), items[0].at);
+});
+
+test('a quote that waits for nobody any more leaves the bell of the owner', async () => {
+  const waitingFor = ({ answer }) => answer.bell.items.filter(({ kind }) => kind === 'quoteWaiting').length;
+  const visitor = newVisitor(server);
+  await visitor.withdraw(WAITING_SAMPLE);
+  assert.equal(waitingFor(await visitor.as('owner')), 0);
+  const other = newVisitor(server);
+  assert.equal(waitingFor(await other.as('owner')), 1);
+  assert.equal(waitingFor(await other.approve(WAITING_SAMPLE)), 0);
 });

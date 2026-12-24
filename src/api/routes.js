@@ -36,7 +36,7 @@ const change = async ({ request, env }, applyTo) => {
   return json(panel, { cookie: sessionCookie(session) });
 };
 
-const readEnquiry = (call) => change(call, (copy, secret) => copy.readEnquiry(secret, call.params.id));
+const readEnquiry = (call) => change(call, (copy, visitor) => copy.readEnquiry(visitor, call.params.id));
 
 const addEnquiry = async (call) => {
   const { message: text, basedOn, byHand: isByHand, token } = await readBody(call.request);
@@ -45,53 +45,53 @@ const addEnquiry = async (call) => {
 
 const showSiteKey = ({ env }) => json({ siteKey: env.TURNSTILE_SITE_KEY });
 
-const addLine = (call) => change(call, (copy, secret) => copy.addLine(secret, call.params.id));
+const addLine = (call) => change(call, (copy, visitor) => copy.addLine(visitor, call.params.id));
 
-const removeLine = (call) => change(call, (copy, secret) => copy.removeLine(secret, call.params.id));
+const removeLine = (call) => change(call, (copy, visitor) => copy.removeLine(visitor, call.params.id));
 
 const matchLine = async (call) => {
   const code = parseCatalogueCode((await readBody(call.request)).code);
   if (!code) throw new ApiError(422, 'badRequest');
-  return change(call, (copy, secret) => copy.matchLine(secret, call.params.id, code));
+  return change(call, (copy, visitor) => copy.matchLine(visitor, call.params.id, code));
 };
 
 const correctLine = async (call) => {
   const correction = parseCorrection(await readBody(call.request));
   if (!correction) throw new ApiError(422, 'badValue');
-  return change(call, (copy, secret) => copy.correctLine(secret, call.params.id, correction));
+  return change(call, (copy, visitor) => copy.correctLine(visitor, call.params.id, correction));
 };
 
-const prepareQuote = (call) => change(call, (copy, secret) => copy.prepareQuote(secret, call.params.id));
+const prepareQuote = (call) => change(call, (copy, visitor) => copy.prepareQuote(visitor, call.params.id));
 
-const approveQuote = (call) => change(call, (copy, secret) => copy.approveQuote(secret, Number(call.params.number)));
+const approveQuote = (call) => change(call, (copy, visitor) => copy.approveQuote(visitor, Number(call.params.number)));
 
 const sendQuote = (call) =>
-  change(call, (copy, secret) => copy.sendQuote(secret, Number(call.params.number), createSecret()));
+  change(call, (copy, visitor) => copy.sendQuote(visitor, Number(call.params.number), createSecret()));
 
-const withdrawQuote = (call) => change(call, (copy, secret) => copy.withdrawQuote(secret, Number(call.params.number)));
+const withdrawQuote = (call) => change(call, (copy, visitor) => copy.withdrawQuote(visitor, Number(call.params.number)));
 
 const moveOrder = async (call) => {
   const stage = parseStage((await readBody(call.request)).stage);
   if (!stage) throw new ApiError(422, 'badRequest');
-  return change(call, (copy, secret) => copy.moveOrder(secret, Number(call.params.number), stage));
+  return change(call, (copy, visitor) => copy.moveOrder(visitor, Number(call.params.number), stage));
 };
 
 const setOrderDay = async (call) => {
   const day = parseDay((await readBody(call.request)).day, Date.now());
   if (day === null) throw new ApiError(422, 'badDay');
-  return change(call, (copy, secret) => copy.setOrderDay(secret, Number(call.params.number), day));
+  return change(call, (copy, visitor) => copy.setOrderDay(visitor, Number(call.params.number), day));
 };
 
 const switchRole = async (call) => {
   const role = parseRole((await readBody(call.request)).role);
   if (!role) throw new ApiError(422, 'badRequest');
-  return change(call, (copy, secret) => copy.switchRole(secret, role));
+  return change(call, (copy, visitor) => copy.switchRole(visitor, role));
 };
 
 const markSeen = async (call) => {
   const { upTo } = await readBody(call.request);
   if (!Number.isSafeInteger(upTo)) throw new ApiError(422, 'badRequest');
-  return change(call, (copy, secret) => copy.markSeen(secret, upTo));
+  return change(call, (copy, visitor) => copy.markSeen(visitor, upTo));
 };
 
 const showCustomerQuote = async ({ request, env }) => json(await readCustomerQuote(request, env));

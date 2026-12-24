@@ -8,9 +8,13 @@ const SECTIONS = [
   { name: 'orders', address: addressOf.orderList, roles: ['office', 'owner', 'crew'] },
 ];
 
-export const navigation = (role, openSection) =>
-  SECTIONS.filter(({ roles }) => roles.includes(role)).map(({ name, address }) => {
+export const navigation = (role, openSection) => {
+  const sections = SECTIONS.filter(({ roles }) => roles.includes(role));
+  // One section that is already open is no choice, and on a small phone it takes the place of the big button.
+  if (sections.length === 1 && sections[0].name === openSection) return [];
+  return sections.map(({ name, address }) => {
     const link = element('a', { href: address, id: `section-${name}` }, texts.sections[name]);
     if (name === openSection) link.setAttribute('aria-current', 'true');
     return link;
   });
+};

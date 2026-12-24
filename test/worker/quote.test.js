@@ -94,12 +94,12 @@ test('repeating the answer does not keep the copy alive', async () => {
   assert.deepEqual(await storage.exec('SELECT updated_at FROM meta'), [before]);
 });
 
-test('a draft taken back leaves no trace and no gap in the numbers', async () => {
+test('a draft taken back leaves no trace, and its number is not given to another quote', async () => {
   const visitor = await pricedEnquiry();
   const { number } = enquiryIn(await visitor.prepare('wiata'), 'wiata').quote;
   const panel = await visitor.withdraw(number);
   assert.deepEqual([quoteIn(panel, number), enquiryIn(panel, 'wiata').quote, enquiryIn(panel, 'wiata').status], [undefined, null, 'read']);
-  assert.equal(enquiryIn(await visitor.prepare('wiata'), 'wiata').quote.number, number);
+  assert.equal(enquiryIn(await visitor.prepare('ogrodek'), 'ogrodek').quote.number, number + 1);
 });
 
 test('after "no" the enquiry can be corrected and quoted again', async () => {

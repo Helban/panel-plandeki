@@ -34,21 +34,21 @@ const isAffordable = (env, address) => {
 };
 
 /** Whoever cannot get a live reading, for whatever reason, goes on with an empty form next to the message. */
-const readLive = async ({ request, env, message }, { copy, secret }) => {
+const readLive = async ({ request, env, message }, { copy, visitor }) => {
   const address = visitorAddress(request);
   const { success: isCalm } = await env.READING_BURSTS.limit({ key: address });
   if (!isCalm) return { reading: typedByHand('unavailable') };
 
-  const place = await copy.reserveReading(secret, env.LIMITS.readingsPerCopy);
+  const place = await copy.reserveReading(visitor, env.LIMITS.readingsPerCopy);
   if (!place.ok) return { refusal: place };
   if (!place.isReserved) return { reading: typedByHand('copyUsedUp') };
   if (!await isAffordable(env, address)) {
-    await copy.returnReading(secret);
+    await copy.returnReading(visitor.secret);
     return { reading: typedByHand('unavailable') };
   }
   const reading = await askModel(env, message);
   // The day keeps its count, because a failed call may have cost money. The visitor got nothing for it.
-  if (reading.problem === 'unavailable') await copy.returnReading(secret);
+  if (reading.problem === 'unavailable') await copy.returnReading(visitor.secret);
   return { reading };
 };
 
@@ -73,8 +73,12 @@ export const addingEnquiry = async ({ request, env }, { text, basedOn, isByHand,
   if (problem) throw new ApiError(422, problem);
   const ready = await readingWithoutModel({ request, env }, { message, isByHand: isByHand === true, token });
 
-  return async (copy, secret) => {
-    const { reading, refusal } = ready ? { reading: ready } : await readLive({ request, env, message }, { copy, secret });
-    return refusal ?? copy.addEnquiry(secret, { message, basedOn: typeof basedOn === 'string' ? basedOn : null, reading });
+  const enquiryWith = (reading) => ({ message, basedOn: typeof basedOn === 'string' ? basedOn : null, reading });
+
+  return async (copy, visitor) => {
+    if (ready) return copy.addEnquiry(visitor, enquiryWith(ready));
+    const { reading, refusal } = await readLive({ request, env, message }, { copy, visitor });
+    // The shown role was compared before the reading was paid for. A switch made since then must not waste it.
+    return refusal ?? copy.addEnquiry({ secret: visitor.secret }, enquiryWith(reading));
   };
 };

@@ -130,4 +130,29 @@
     grid-column: 1 / -1;
     margin-top: 0.5rem;
   }
+  /* Somebody in the crew has seen the sentence about the company already, and needs the big button on the first screen. */
+  [data-role="crew"] .about {
+    display: none;
+  }
+
+  [data-role="crew"] .side header .role-area {
+    display: contents;
+  }
+
+  [data-role="crew"] #roles {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-top: 0.4rem;
+  }
+
+  [data-role="crew"] .role-note {
+    grid-row: 3;
+  }
+
+  [data-role="crew"] #own-copy {
+    grid-row: 3;
+    grid-column: 2;
+    margin-top: 0.4rem;
+  }
 }
+

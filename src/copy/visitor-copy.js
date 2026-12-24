@@ -40,20 +40,20 @@ export class VisitorCopy extends DurableObject {
   }
 
   async read(secret) {
-    return await this.#refusal(secret, 'look') ?? this.#panel();
+    return await this.#refusal({ secret }, 'look') ?? this.#panel();
   }
 
-  readEnquiry(secret, enquiryId) {
-    return this.#change(secret, 'workOnEnquiries', (sql) => readEnquiry(sql, enquiryId));
+  readEnquiry(visitor, enquiryId) {
+    return this.#change(visitor, 'workOnEnquiries', (sql) => readEnquiry(sql, enquiryId));
   }
 
-  addEnquiry(secret, submission) {
-    return this.#change(secret, 'workOnEnquiries', (sql) => addEnquiry(sql, submission));
+  addEnquiry(visitor, submission) {
+    return this.#change(visitor, 'workOnEnquiries', (sql) => addEnquiry(sql, submission));
   }
 
   /** Takes one of the live readings a copy may have. Starting over gives a new copy, but not a new day. */
-  async reserveReading(secret, limit) {
-    const refusal = await this.#refusal(secret, 'workOnEnquiries');
+  async reserveReading(visitor, limit) {
+    const refusal = await this.#refusal(visitor, 'workOnEnquiries');
     if (refusal) return refusal;
     const { sql } = this.ctx.storage;
     if (hasAllOwnEnquiries(sql)) return refused('tooManyEnquiries');
@@ -68,53 +68,53 @@ export class VisitorCopy extends DurableObject {
     if (this.#opensWith(digest)) this.ctx.storage.sql.exec('UPDATE meta SET live_readings = live_readings - 1');
   }
 
-  addLine(secret, enquiryId) {
-    return this.#change(secret, 'workOnEnquiries', (sql) => addLine(sql, enquiryId));
+  addLine(visitor, enquiryId) {
+    return this.#change(visitor, 'workOnEnquiries', (sql) => addLine(sql, enquiryId));
   }
 
-  removeLine(secret, lineId) {
-    return this.#change(secret, 'workOnEnquiries', (sql) => removeLine(sql, lineId));
+  removeLine(visitor, lineId) {
+    return this.#change(visitor, 'workOnEnquiries', (sql) => removeLine(sql, lineId));
   }
 
-  matchLine(secret, lineId, code) {
-    return this.#change(secret, 'workOnEnquiries', (sql) => matchLine(sql, lineId, code));
+  matchLine(visitor, lineId, code) {
+    return this.#change(visitor, 'workOnEnquiries', (sql) => matchLine(sql, lineId, code));
   }
 
-  correctLine(secret, lineId, correction) {
-    return this.#change(secret, 'workOnEnquiries', (sql) => correctLine(sql, lineId, correction));
+  correctLine(visitor, lineId, correction) {
+    return this.#change(visitor, 'workOnEnquiries', (sql) => correctLine(sql, lineId, correction));
   }
 
-  prepareQuote(secret, enquiryId) {
-    return this.#change(secret, 'workOnQuotes', (sql) => prepareQuote(sql, enquiryId));
+  prepareQuote(visitor, enquiryId) {
+    return this.#change(visitor, 'workOnQuotes', (sql) => prepareQuote(sql, enquiryId));
   }
 
-  approveQuote(secret, number) {
-    return this.#change(secret, 'approveQuotes', (sql) => approveQuote(sql, number));
+  approveQuote(visitor, number) {
+    return this.#change(visitor, 'approveQuotes', (sql) => approveQuote(sql, number));
   }
 
-  sendQuote(secret, number, linkSecret) {
-    return this.#change(secret, 'workOnQuotes', (sql) => sendQuote(sql, number, linkSecret));
+  sendQuote(visitor, number, linkSecret) {
+    return this.#change(visitor, 'workOnQuotes', (sql) => sendQuote(sql, number, linkSecret));
   }
 
-  withdrawQuote(secret, number) {
-    return this.#change(secret, 'workOnQuotes', (sql) => withdrawQuote(sql, number));
+  withdrawQuote(visitor, number) {
+    return this.#change(visitor, 'workOnQuotes', (sql) => withdrawQuote(sql, number));
   }
 
-  moveOrder(secret, number, stage) {
-    return this.#change(secret, 'moveOrders', (sql) => moveOrder(sql, number, stage));
+  moveOrder(visitor, number, stage) {
+    return this.#change(visitor, 'moveOrders', (sql) => moveOrder(sql, number, stage));
   }
 
-  setOrderDay(secret, number, day) {
-    return this.#change(secret, 'planOrders', (sql) => setOrderDay(sql, number, day));
+  setOrderDay(visitor, number, day) {
+    return this.#change(visitor, 'planOrders', (sql) => setOrderDay(sql, number, day));
   }
 
-  switchRole(secret, role) {
-    return this.#change(secret, 'switchRole', (sql) => switchRole(sql, role));
+  switchRole(visitor, role) {
+    return this.#change(visitor, 'switchRole', (sql) => switchRole(sql, role));
   }
 
   /** Works in a worn out copy too: looking at the news must not end in a refusal. */
-  async markSeen(secret, upTo) {
-    return await this.#refusal(secret, 'look') ?? await this.#apply((sql) => markSeen(sql, upTo)) ?? this.#panel();
+  async markSeen(visitor, upTo) {
+    return await this.#refusal(visitor, 'look') ?? await this.#apply((sql) => markSeen(sql, upTo)) ?? this.#panel();
   }
 
   /** What the customer's link opens: one quote, and nothing else of the panel. */
@@ -153,16 +153,21 @@ export class VisitorCopy extends DurableObject {
     }
   }
 
-  /** Why this secret may not do this now, or null when it may. The page hides what a role cannot do, but this decides. */
-  async #refusal(secret, action) {
+  /**
+   * Why this visitor may not do this now, or null when they may. The page hides what a role cannot do, but
+   * this decides. A tab still showing the role from before a switch must not act with the rights of the new one.
+   */
+  async #refusal({ secret, shownRole }, action) {
     const digest = await digestOf(secret);
     if (!this.#opensWith(digest)) return refused('no-copy');
     if (this.#isOutdated()) return this.#expire();
-    return may(this.#meta().role, action) ? null : refused('notYourRole');
+    const { role } = this.#meta();
+    if (shownRole && shownRole !== role && action !== 'switchRole') return refused('roleChanged');
+    return may(role, action) ? null : refused('notYourRole');
   }
 
-  async #change(secret, action, change) {
-    const refusal = await this.#refusal(secret, action);
+  async #change(visitor, action, change) {
+    const refusal = await this.#refusal(visitor, action);
     if (refusal) return refusal;
     if (this.#isWornOut()) return refused('tooManyChanges');
     return await this.#apply(change) ?? this.#panel();

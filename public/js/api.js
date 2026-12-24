@@ -3,6 +3,7 @@ import { request } from './request.js';
 
 const enqueue = createQueue();
 let shownCopy = null;
+let shownRole = null;
 
 /**
  * One request at a time. The first change creates the copy, so a second one sent before the reply would
@@ -11,6 +12,7 @@ let shownCopy = null;
 const inTurn = (send) => enqueue(async () => {
   const answer = await send();
   shownCopy = answer.copy;
+  shownRole = answer.role;
   return answer;
 });
 
@@ -20,7 +22,7 @@ const shownCopyHeader = () => (shownCopy ? { 'X-Panel-Copy': shownCopy } : {});
 const post = (path, body = {}) =>
   inTurn(() => request(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...shownCopyHeader() },
+    headers: { 'Content-Type': 'application/json', ...shownCopyHeader(), ...(shownRole && { 'X-Panel-Role': shownRole }) },
     body: JSON.stringify(body),
   }));
 

@@ -101,12 +101,14 @@ export const storedReadingFor = (message) => {
   return id ? { raw: SAMPLE_READINGS[id].raw, model: SAMPLE_READINGS[id].model } : null;
 };
 
-const quotedEnquiries = (now) => [BIG_ENQUIRY, ...PAST_ENQUIRIES].map(({ id, customer_id: customerId, subject, receivedDaysAgo }) => ({
+const quotedEnquiries = (now) => [BIG_ENQUIRY, ...PAST_ENQUIRIES].map((
+  { id, customer_id: customerId, subject, receivedDaysAgo, receivedAtMinutes = RECEIVED_AT_MINUTES },
+) => ({
   id,
   customer_id: customerId,
   subject,
   status: 'quoted',
-  received_at: workingTime(now, -receivedDaysAgo, RECEIVED_AT_MINUTES),
+  received_at: workingTime(now, -receivedDaysAgo, receivedAtMinutes),
 }));
 
 const enquiryRecords = (now) => {

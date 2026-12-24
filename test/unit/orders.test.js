@@ -7,6 +7,7 @@ import { byDay } from '../../public/js/order-list-page.js';
 import texts from '../../public/js/texts/pl.js';
 import { eventRecord, historyView } from '../../src/domain/history.js';
 import { dayInPoland, isLate, parseDay, parseStage, STAGES } from '../../src/domain/orders.js';
+import { ROLES } from '../../src/domain/roles.js';
 import { easterOf, workingDay } from '../../src/domain/sample-days.js';
 import { samplePanel } from '../../src/domain/sample-data.js';
 
@@ -58,6 +59,8 @@ test('sample orders tell a story that could have happened, whatever day and hour
   for (let shift = 0; shift < TWO_YEARS_OF_HALF_DAYS; shift++) {
     const now = NOW + shift * (DAY_MS / 2) - 9 * 60 * 60 * 1000;
     const { orders } = samplePanel(now);
+    const [office, owner, crew] = ROLES.map((role) => samplePanel(now, role).bell);
+    assert.deepEqual([office.unread, owner.unread, crew.unread, owner.items[0].kind], [1, 1, 0, 'quoteWaiting'], new Date(now).toISOString());
     const started = new Date(now).toISOString();
     assert.deepEqual(orders.map(({ stage }) => stage).toSorted(), STAGES.toSorted());
     assert.equal(orders.filter((order) => order.isLate).length, 1, started);

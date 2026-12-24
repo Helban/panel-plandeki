@@ -22,6 +22,10 @@ const approvalOf = (sql, total, now) => {
   return may(currentRole(sql), 'approveQuotes') ? { status: 'draft', approvedAt: now } : { status: 'waiting', approvedAt: null };
 };
 
+/** A number is never used twice, not even one of a deleted draft: the news and the history still name it. */
+const nextNumber = (sql) =>
+  sql.exec("SELECT MAX(new_value) AS last FROM events WHERE kind IN ('quotePrepared', 'quoteWaiting')").one().last + 1;
+
 /** Copies the lines and their prices, and locks the enquiry they came from. */
 export const prepareQuote = (sql, enquiryId) => {
   const enquiry = enquiryViews(loadPanelRecords(sql)).find(({ id }) => id === enquiryId);
@@ -29,8 +33,7 @@ export const prepareQuote = (sql, enquiryId) => {
   if (enquiry.status === 'quoted') throw new Refusal('lockedByQuote');
   if (!enquiry.total) throw new Refusal('notPriced');
 
-  const { last } = sql.exec('SELECT COALESCE(MAX(number), 0) AS last FROM quotes').one();
-  const number = last + 1;
+  const number = nextNumber(sql);
   const now = Date.now();
   const { status, approvedAt } = approvalOf(sql, enquiry.total, now);
   insertAll(sql, quoteRecords(enquiry, { number, createdAt: now, status, approvedAt }));

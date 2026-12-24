@@ -201,3 +201,22 @@ test('a giant request is refused before it is read', async () => {
   const { status, answer } = await newVisitor(server).submit({ message: 'x'.repeat(31_000), token: 'human' });
   assert.deepEqual([status, answer], [413, { error: 'badRequest' }]);
 });
+
+test('nothing is read, and nothing paid for, on behalf of the crew', async () => {
+  const visitor = newVisitor(server);
+  await visitor.as('crew');
+  assert.deepEqual((await visitor.submit({ message: TWELVE })).answer, { error: 'notYourRole' });
+  assert.equal(standIns.calls.anthropic.length, 0);
+});
+
+test('a paid reading is kept when the role is switched in another tab before it comes back', async () => {
+  const visitor = newVisitor(server);
+  await visitor.read('wiata');
+  const storage = await storageOf(server, visitor.shownCopy);
+  standIns.replies.anthropic = async () => {
+    await storage.exec("UPDATE meta SET role = 'owner'");
+    return usualReplies.anthropic();
+  };
+  const { status, answer } = await visitor.submit({ message: TWELVE });
+  assert.deepEqual([status, answer.role, answer.enquiries[0].readingOrigin], [200, 'owner', 'live']);
+});
