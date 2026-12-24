@@ -2,7 +2,7 @@
  * Raise it with every change of the tables or of the sample data. A copy made by an older version is
  * treated as expired: demo data is not worth migrating.
  */
-export const COPY_VERSION = 2;
+export const COPY_VERSION = 3;
 
 export const TABLES = [
   `CREATE TABLE meta (
@@ -55,4 +55,37 @@ export const TABLES = [
     installation INTEGER,
     source_text TEXT NOT NULL
   ) WITHOUT ROWID`,
+  `CREATE TABLE quotes (
+    number INTEGER PRIMARY KEY,
+    enquiry_id TEXT NOT NULL REFERENCES enquiries (id),
+    status TEXT NOT NULL,
+    link_secret TEXT UNIQUE,
+    net INTEGER NOT NULL,
+    vat INTEGER NOT NULL,
+    gross INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    sent_at INTEGER,
+    answered_at INTEGER
+  )`,
+  `CREATE TABLE quote_lines (
+    quote_number INTEGER NOT NULL REFERENCES quotes (number),
+    position INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    price_net INTEGER NOT NULL,
+    quantity INTEGER NOT NULL,
+    width_mm INTEGER,
+    height_mm INTEGER,
+    color TEXT NOT NULL,
+    eyelet_spacing_mm INTEGER,
+    material_net INTEGER NOT NULL,
+    installation_net INTEGER NOT NULL,
+    PRIMARY KEY (quote_number, position)
+  ) WITHOUT ROWID`,
+  // The key is the quote: whatever happens, one accepted quote makes one order.
+  `CREATE TABLE orders (
+    quote_number INTEGER PRIMARY KEY REFERENCES quotes (number),
+    stage TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
 ];

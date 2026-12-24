@@ -19,4 +19,6 @@ export const loadPanelRecords = (sql) => ({
   catalogue_items: sql.exec('SELECT * FROM catalogue_items').toArray(),
   readings: sql.exec('SELECT * FROM readings').toArray(),
   enquiry_lines: sql.exec('SELECT * FROM enquiry_lines').toArray(),
+  quotes: sql.exec('SELECT * FROM quotes').toArray(),
+  quote_lines: sql.exec('SELECT * FROM quote_lines').toArray(),
 });

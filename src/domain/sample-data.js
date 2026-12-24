@@ -116,6 +116,8 @@ export const sampleRecords = (now) => {
     enquiries: sampleEnquiries,
     readings: alreadyRead.flatMap(({ readings }) => readings),
     enquiry_lines: alreadyRead.flatMap(({ enquiry_lines: lines }) => lines),
+    quotes: [],
+    quote_lines: [],
   };
 };
 

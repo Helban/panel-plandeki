@@ -34,9 +34,9 @@
   box-sizing: border-box;
 }
 
-/* Keeps a focused field clear of the sticky bar with the total, which takes three rows on a phone. */
+/* Keeps a focused field clear of the sticky bar with the total, which takes four rows on a phone. */
 html {
-  scroll-padding-block: 1rem 9.5rem;
+  scroll-padding-block: 1rem 10.5rem;
 }
 
 body {
@@ -48,7 +48,8 @@ body {
 
 h1,
 h2,
-p {
+p,
+dl {
   margin: 0;
 }
 
@@ -71,7 +72,8 @@ input {
   color: inherit;
 }
 
-button {
+button,
+.button {
   min-height: 2.75rem;
   padding: 0 1rem;
   border: 1px solid var(--field-border);
@@ -81,8 +83,15 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+button:hover,
+.button:hover {
   border-color: var(--ink);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 
 button[aria-disabled="true"] {
@@ -90,7 +99,8 @@ button[aria-disabled="true"] {
   cursor: progress;
 }
 
-button.primary {
+button.primary,
+.button.primary {
   min-height: 3rem;
   padding: 0 1.4rem;
   border-color: var(--action);
@@ -98,7 +108,8 @@ button.primary {
   background: var(--action);
 }
 
-button.primary:hover {
+button.primary:hover,
+.button.primary:hover {
   border-color: var(--action-pressed);
   background: var(--action-pressed);
 }

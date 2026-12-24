@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { newVisitor, startServer, statusOf, tablesOf } from './visitor.js';
+import { newVisitor, startServer, statusOf, storageOf, tablesOf } from './visitor.js';
 
 const LIFETIME_SECONDS = 2;
 const POLL_MS = 100;
@@ -51,7 +51,7 @@ for (const [age, makeOutdated] of Object.entries(OUTDATED)) {
       const visitor = newVisitor(server);
       await visitor.read('wiata');
       const { shownCopy } = visitor;
-      const storage = await server.getWorker('panel-plandeki').getDurableObjectStorage('VisitorCopy', { id: shownCopy });
+      const storage = await storageOf(server, shownCopy);
       await storage.exec(makeOutdated);
       assert.equal((await act(visitor)).status, 410);
       assert.deepEqual(await tablesOf(server, shownCopy), []);

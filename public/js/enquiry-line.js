@@ -1,9 +1,9 @@
 import { element } from './dom.js';
-import { formatDecimal, formatMetres, formatMoney, formatSpacing, parseMetres, parseWholeNumber } from './format.js';
+import { formatMetres, formatMoney, parseMetres, parseWholeNumber } from './format.js';
+import { lineDescription } from './line-description.js';
 import { numberField } from './number-field.js';
 import texts from './texts/pl.js';
 
-const SQUARE_MILLIMETRES_IN_SQUARE_METRE = 1_000_000;
 const COMMON_SIDES_MM = [2500, 3000, 3500];
 const SIDES = ['widthMm', 'heightMm'];
 
@@ -21,36 +21,6 @@ export const showFirstMissing = (lines) => {
   // The ready choices first: the field itself would bring up the keyboard of a phone, right over them.
   const choice = document.getElementById(choiceId(line, field, COMMON_SIDES_MM[0]));
   (choice ?? document.getElementById(fieldId(line, field)))?.focus({ preventScroll: true });
-};
-
-const priceExplanation = (line) => {
-  if (!line.price) return null;
-  const isByArea = line.item.unit === 'm2';
-  const amount = isByArea
-    ? (line.quantity * line.widthMm * line.heightMm) / SQUARE_MILLIMETRES_IN_SQUARE_METRE
-    : line.quantity;
-  const material = texts.materialPrice({
-    amount: formatDecimal(amount),
-    unit: isByArea ? texts.units.m2 : texts.units.piece,
-    price: formatMoney(line.item.priceNet),
-  });
-  const { installationNet } = line.price;
-  if (!installationNet) return material;
-  const perPiece = formatMoney(installationNet / line.quantity);
-  return `${material}, ${texts.installationPrice({ quantity: line.quantity, price: perPiece })}`;
-};
-
-const description = (line) => {
-  const eyelets = texts.eyelets(line.eyeletSpacingMm && formatSpacing(line.eyeletSpacingMm));
-  const explanation = priceExplanation(line);
-  return element(
-    'div',
-    { className: 'what' },
-    element('p', { className: 'name' }, line.item?.name ?? line.name),
-    element('p', {}, [line.color && texts.color(line.color), eyelets].filter(Boolean).join(', ')),
-    element('blockquote', { className: 'soft' }, `„${line.sourceText}”`),
-    ...(explanation ? [element('p', { className: 'soft' }, explanation)] : []),
-  );
 };
 
 const correctionField = (line, field, onCorrect) => {
@@ -115,7 +85,7 @@ export const enquiryLine = (line, onCorrect) => {
   const item = element(
     'li',
     { className: 'enquiry-line', id: line.id },
-    description(line),
+    lineDescription(line, { source: line.sourceText, unknownEyelets: texts.eyeletsNotGiven }),
     correctionField(line, 'quantity', onCorrect),
     correctionField(line, 'widthMm', onCorrect),
     correctionField(line, 'heightMm', onCorrect),

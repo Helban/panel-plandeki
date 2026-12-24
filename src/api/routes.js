@@ -1,6 +1,7 @@
 import { parseCorrection } from '../domain/corrections.js';
+import { answerCustomerQuote, readCustomerQuote } from './customer-quote.js';
 import { ApiError, json } from './responses.js';
-import { clearedSessionCookie, sessionCookie } from './session.js';
+import { clearedSessionCookie, createSecret, sessionCookie } from './session.js';
 import { changePanel, readPanel, startOver } from './visitor.js';
 
 const MAX_BODY_CHARACTERS = 10_000;
@@ -25,29 +26,50 @@ const requireSameOrigin = (request) => {
 
 const showPanel = async ({ request, env }) => json(await readPanel(request, env));
 
-const readEnquiry = async ({ request, env, params }) => {
-  const { session, panel } = await changePanel(request, env, (copy, secret) => copy.readEnquiry(secret, params.id));
+const change = async ({ request, env }, applyTo) => {
+  const { session, panel } = await changePanel(request, env, applyTo);
   return json(panel, { cookie: sessionCookie(session) });
 };
 
-const correctLine = async ({ request, env, params }) => {
-  const correction = parseCorrection(await readBody(request));
+const readEnquiry = (call) => change(call, (copy, secret) => copy.readEnquiry(secret, call.params.id));
+
+const correctLine = async (call) => {
+  const correction = parseCorrection(await readBody(call.request));
   if (!correction) throw new ApiError(422, 'badValue');
-  const { session, panel } = await changePanel(request, env, (copy, secret) =>
-    copy.correctLine(secret, params.id, correction));
-  return json(panel, { cookie: sessionCookie(session) });
+  return change(call, (copy, secret) => copy.correctLine(secret, call.params.id, correction));
 };
+
+const prepareQuote = (call) => change(call, (copy, secret) => copy.prepareQuote(secret, call.params.id));
+
+const sendQuote = (call) =>
+  change(call, (copy, secret) => copy.sendQuote(secret, Number(call.params.number), createSecret()));
+
+const withdrawQuote = (call) => change(call, (copy, secret) => copy.withdrawQuote(secret, Number(call.params.number)));
+
+const showCustomerQuote = async ({ request, env }) => json(await readCustomerQuote(request, env));
+
+const acceptQuote = async ({ request, env }) => json(await answerCustomerQuote(request, env, 'accepted'));
+
+const rejectQuote = async ({ request, env }) => json(await answerCustomerQuote(request, env, 'rejected'));
 
 const beginAgain = async ({ request, env }) => {
   const { session, panel } = await startOver(request, env);
   return json(panel, { cookie: session ? sessionCookie(session) : clearedSessionCookie() });
 };
 
+const route = (method, pathname, handle) => ({ method, pattern: new URLPattern({ pathname }), handle });
+
 const ROUTES = [
-  { method: 'GET', pattern: new URLPattern({ pathname: '/api/panel' }), handle: showPanel },
-  { method: 'POST', pattern: new URLPattern({ pathname: '/api/enquiries/:id/read' }), handle: readEnquiry },
-  { method: 'POST', pattern: new URLPattern({ pathname: '/api/lines/:id' }), handle: correctLine },
-  { method: 'POST', pattern: new URLPattern({ pathname: '/api/start-over' }), handle: beginAgain },
+  route('GET', '/api/panel', showPanel),
+  route('POST', '/api/enquiries/:id/read', readEnquiry),
+  route('POST', '/api/enquiries/:id/quote', prepareQuote),
+  route('POST', '/api/lines/:id', correctLine),
+  route('POST', '/api/quotes/:number(\\d+)/send', sendQuote),
+  route('POST', '/api/quotes/:number(\\d+)/withdraw', withdrawQuote),
+  route('GET', '/api/customer-quote', showCustomerQuote),
+  route('POST', '/api/customer-quote/accept', acceptQuote),
+  route('POST', '/api/customer-quote/reject', rejectQuote),
+  route('POST', '/api/start-over', beginAgain),
 ];
 
 const dispatch = (request, env) => {

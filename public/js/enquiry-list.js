@@ -1,8 +1,5 @@
 import { element } from './dom.js';
-import texts from './texts/pl.js';
-
-export const statusLabel = (status) =>
-  element('span', { className: `status is-${status}` }, texts.statuses[status]);
+import { enquiryStatus } from './status.js';
 
 const listEntry = (enquiry, isOpen) => {
   const link = element(
@@ -10,7 +7,7 @@ const listEntry = (enquiry, isOpen) => {
     { className: 'list-entry', href: `#zapytanie/${enquiry.id}` },
     element('span', { className: 'subject' }, enquiry.subject),
     enquiry.customer.name,
-    statusLabel(enquiry.status),
+    enquiryStatus(enquiry),
   );
   if (isOpen) link.setAttribute('aria-current', 'page');
   return link;

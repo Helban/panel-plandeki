@@ -39,16 +39,40 @@ export const newVisitor = (server) => {
     open: () => visitor.send('GET', '/api/panel'),
     read: (enquiryId, options) => visitor.send('POST', `/api/enquiries/${enquiryId}/read`, { body: {}, ...options }),
     correct: (lineId, field, value) => visitor.send('POST', `/api/lines/${lineId}`, { body: { field, value } }),
+    prepare: (enquiryId) => visitor.send('POST', `/api/enquiries/${enquiryId}/quote`),
+    sendQuote: (number) => visitor.send('POST', `/api/quotes/${number}/send`),
+    withdraw: (number) => visitor.send('POST', `/api/quotes/${number}/withdraw`),
   };
   return visitor;
 };
+
+/** The customer's page: all it has is the link, unless the test gives it a cookie. */
+export const openLink = (server, { copyId, secret, cookie }) => {
+  const call = async (method, path, headers) => {
+    const reply = await server.fetch(`${ORIGIN}/api/customer-quote${path}`, {
+      method,
+      headers: { Origin: ORIGIN, Authorization: `Bearer ${copyId}.${secret}`, ...(cookie && { Cookie: cookie }), ...headers },
+    });
+    return { status: reply.status, answer: await reply.json(), setCookie: reply.headers.get('Set-Cookie') };
+  };
+  return {
+    open: () => call('GET', ''),
+    accept: (headers) => call('POST', '/accept', headers),
+    reject: () => call('POST', '/reject'),
+  };
+};
+
+export const quoteIn = ({ answer }, number) => answer.quotes.find((quote) => quote.number === number);
 
 export const enquiryIn = ({ answer }, id) => answer.enquiries.find((enquiry) => enquiry.id === id);
 
 export const statusOf = (opened, id) => enquiryIn(opened, id).status;
 
+export const storageOf = (server, copyId) =>
+  server.getWorker('panel-plandeki').getDurableObjectStorage('VisitorCopy', { id: copyId });
+
 export const tablesOf = async (server, copyId) => {
-  const storage = await server.getWorker('panel-plandeki').getDurableObjectStorage('VisitorCopy', { id: copyId });
+  const storage = await storageOf(server, copyId);
   const tables = await storage.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\'");
   return tables.map(({ name }) => name).toSorted();
 };

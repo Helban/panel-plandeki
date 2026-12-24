@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { openPanelBeforeEach } from './panel.js';
+
+const panel = openPanelBeforeEach();
+let page;
+beforeEach(async () => {
+  ({ page } = panel);
+  await page.click('#read-enquiry');
+  await page.waitForSelector('.drawing');
+});
+
+const drawingOf = (lineId) => page.locator(`#${lineId} .drawing`).evaluate((picture) => {
+  const sheet = picture.querySelector('polygon');
+  const { width, height } = sheet.getBBox();
+  return {
+    name: picture.getAttribute('aria-label'),
+    labels: [...picture.querySelectorAll('text')].map((label) => label.textContent),
+    ratio: width / height,
+    corners: sheet.points.length,
+    fill: sheet.getAttribute('fill'),
+    // Every edge has two dotted lines, one over the other: the dark ring and the hole.
+    eyeletGaps: [...picture.querySelectorAll('[stroke-linecap=round]')].map((line) =>
+      Math.round(line.getTotalLength() / Number(line.getAttribute('stroke-dasharray').split(' ')[1]))),
+    shapes: picture.querySelectorAll('*').length,
+  };
+});
+
+const correct = async (field, typed) => {
+  await page.fill(`#wiata-1-${field}`, typed);
+  await Promise.all([page.waitForResponse('**/api/lines/**'), page.keyboard.press('Enter')]);
+  await page.waitForFunction(([id, text]) => document.getElementById(id).defaultValue === text, [`wiata-1-${field}`, typed]);
+};
+
+test('a line is drawn in proportion, in its colour, with an eyelet every 50 cm', async () => {
+  const picture = await drawingOf('wiata-1');
+  assert.ok(Math.abs(picture.ratio - 4 / 3) < 0.01, String(picture.ratio));
+  assert.deepEqual([picture.labels, picture.fill, picture.corners], [['4 m', '3 m'], '#87939c', 4]);
+  assert.deepEqual(picture.eyeletGaps, [8, 8, 6, 6, 8, 8, 6, 6]);
+});
+
+test('an unknown height is a torn edge with a question mark, and choosing it closes the sheet', async () => {
+  const torn = await drawingOf('wiata-2');
+  assert.deepEqual(torn.labels, ['5 m', '?']);
+  assert.ok(torn.corners > 4);
+  assert.match(torn.name, /wysokość nieznana/);
+
+  await page.click('#wiata-2-heightMm-3000');
+  await page.waitForSelector('#prepare-quote');
+  const whole = await drawingOf('wiata-2');
+  assert.deepEqual([whole.labels, whole.corners], [['5 m', '3 m'], 4]);
+  assert.ok(Math.abs(whole.ratio - 5 / 3) < 0.01);
+});
+
+test('eyelets nobody asked for are not drawn', async () => {
+  assert.deepEqual((await drawingOf('wiata-2')).eyeletGaps, []);
+});
+
+test('a mistyped size gives a strip, not a frozen page', async () => {
+  await correct('widthMm', '1000');
+  const { shapes, eyeletGaps, labels, ratio } = await drawingOf('wiata-1');
+  assert.ok(shapes < 40, String(shapes));
+  assert.ok(ratio > 30, String(ratio));
+  assert.deepEqual([labels[0], eyeletGaps], ['1000 m', []]);
+});
+
+test('eyelets too close to be told apart are left out', async () => {
+  await correct('widthMm', '20');
+  assert.deepEqual((await drawingOf('wiata-1')).eyeletGaps, []);
+});

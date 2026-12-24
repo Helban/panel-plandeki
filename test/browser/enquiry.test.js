@@ -1,38 +1,23 @@
 import assert from 'node:assert/strict';
-import { after, afterEach, before, beforeEach, test } from 'node:test';
-import { chromium } from 'playwright';
-import { startServer } from '../worker/visitor.js';
+import { beforeEach, test } from 'node:test';
+import { focusedId as focusedIdOn, openPanelBeforeEach } from './panel.js';
 
 const PHONE = { width: 390, height: 600 };
 const SLOW_REPLY_MS = 300;
 
-let server;
-let browser;
+const panel = openPanelBeforeEach();
 let page;
-let address;
-before(async () => {
-  server = await startServer();
-  ({ url: address } = await server.listen());
-  browser = await chromium.launch();
-});
-after(async () => {
-  await browser.close();
-  await server.close();
-});
 beforeEach(async () => {
-  page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  page.setDefaultTimeout(5000);
-  await page.goto(String(address));
+  ({ page } = panel);
   await page.click('#read-enquiry');
   await page.waitForSelector('#wiata-2-heightMm');
 });
-afterEach(() => page.close());
 
 const quantity = '#wiata-1-quantity';
 const width = '#wiata-1-widthMm';
 const height = '#wiata-1-heightMm';
-const focusedId = () => page.evaluate(() => document.activeElement.id);
-const total = async () => (await page.innerText('#total')).replace(/\s+/g, ' ').trim();
+const focusedId = () => focusedIdOn(page);
+const total = async () => (await page.innerText('#bar-text')).replace(/\s+/g, ' ').trim();
 
 /** Collects corrections sent to the Worker; the reply comes late, so the person is already further on. */
 const slowCorrections = async () => {
@@ -93,7 +78,7 @@ test('text that is no number keeps its warning when another field is saved', asy
   await page.fill(height, '2200mm');
   await page.fill(quantity, '7');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('.name + p ~ p')?.textContent.startsWith('84'));
+  await page.waitForFunction(() => document.querySelector('.words > :last-child').textContent.startsWith('84'));
   assert.equal(await page.inputValue(height), '2200mm');
   assert.equal(await page.getAttribute(height, 'aria-invalid'), 'true');
   assert.ok(await page.isVisible(`${height}-error`));
@@ -123,7 +108,7 @@ test('no focused field hides under the total', async () => {
     await page.keyboard.press('Tab');
     const [bottom, barTop, id] = await page.evaluate(() => [
       document.activeElement.getBoundingClientRect().bottom,
-      document.getElementById('total').getBoundingClientRect().top,
+      document.getElementById('bar').getBoundingClientRect().top,
       document.activeElement.id,
     ]);
     if (id !== 'show-missing') assert.ok(bottom <= barTop, `${id}: ${bottom} under ${barTop}`);
@@ -136,7 +121,7 @@ test('"show what is missing" brings the choices into view', async () => {
   assert.equal(await focusedId(), 'wiata-2-heightMm-2500');
   const [choice, bar] = await Promise.all([
     page.locator('#wiata-2-heightMm-3000').boundingBox(),
-    page.locator('#total').boundingBox(),
+    page.locator('#bar').boundingBox(),
   ]);
   assert.ok(choice.y + choice.height <= bar.y);
 });
@@ -144,7 +129,7 @@ test('"show what is missing" brings the choices into view', async () => {
 test('opening another enquiry moves the keyboard to its title', async () => {
   await page.focus('a[href="#zapytanie/ogrodek"]');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.activeElement.id === 'enquiry-title');
+  await page.waitForFunction(() => document.activeElement.id === 'page-title');
   assert.equal(await page.innerText('h1'), 'Osłony ogródka na zimę');
 });
 

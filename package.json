@@ -12,6 +12,7 @@
     "test": "node --test \"test/unit/**/*.test.js\"",
     "test:worker": "cf build && node --test \"test/worker/**/*.test.js\"",
     "test:browser": "cf build && node --test \"test/browser/**/*.test.js\"",
+    "test:all": "cf build && node --test \"test/**/*.test.js\"",
     "deploy": "cf deploy"
   },
   "devDependencies": {

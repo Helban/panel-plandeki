@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { focusedId, openPanelBeforeEach, tabTo } from './panel.js';
+
+const panel = openPanelBeforeEach();
+let page;
+beforeEach(() => { ({ page } = panel); });
+
+const press = async (id) => {
+  await tabTo(page, id);
+  await page.keyboard.press('Enter');
+};
+
+const sendQuote = async (enquiryId = 'ogrodek') => {
+  await page.goto(`${panel.address}/#zapytanie/${enquiryId}`);
+  await page.click('#prepare-quote');
+  await page.click('#send-quote');
+  await page.waitForSelector('#accept-quote');
+};
+
+test('from the message to an accepted quote with the keyboard only', async () => {
+  await press('read-enquiry');
+  await page.waitForSelector('#wiata-2-heightMm-3000');
+  await press('wiata-2-heightMm-3000');
+  await page.waitForSelector('#prepare-quote');
+  await press('prepare-quote');
+  await page.waitForSelector('#send-quote');
+  assert.equal(await focusedId(page), 'page-title');
+  await press('send-quote');
+  await page.waitForSelector('#accept-quote');
+  assert.match(await page.innerText('.sums'), /5\s848,65\szł/);
+
+  await press('accept-quote');
+  await page.waitForSelector('#answer-given');
+  assert.equal(await focusedId(page), 'answer-given');
+  assert.equal(await page.locator('#accept-quote, #reject-quote').count(), 0);
+  assert.match(await page.innerText('#demo-bar'), /powstało zlecenie/);
+
+  await page.click('#demo-bar a');
+  await page.waitForSelector('.status.is-accepted');
+  assert.equal(await page.innerText('h1'), 'Oferta nr\u00a01');
+});
+
+test('a customer with the link sees the quote and no way into the panel', async () => {
+  await sendQuote();
+  const customer = await panel.newVisitorPage();
+  await customer.goto(page.url());
+  await customer.waitForSelector('#accept-quote');
+  assert.equal(await customer.innerText('#demo-bar'), '');
+  assert.equal(await customer.locator('a').count(), 0);
+  assert.match(await customer.innerText('body'), /Dokument przykładowy, firma zmyślona/);
+
+  await customer.click('#reject-quote');
+  await customer.waitForSelector('#answer-given');
+  await customer.goto(panel.address);
+  await customer.waitForSelector('.list-entry');
+  assert.doesNotMatch(await customer.innerText('#list'), /oferta/);
+  await customer.context().close();
+
+  await page.goto(`${panel.address}/#zapytanie/ogrodek`);
+  await page.waitForSelector('.last-quote');
+  assert.ok(await page.isVisible('#ogrodek-1-quantity'));
+});
+
+// Headless Chromium keeps no page for "back" and never hides a tab, so the test sends the events itself.
+const RETURNS = {
+  'going back': () => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+  'switching tabs': () => document.dispatchEvent(new Event('visibilitychange')),
+};
+for (const [name, comeBack] of Object.entries(RETURNS)) {
+  test(`${name} to a panel left open shows the answer given in the meantime`, async () => {
+    await sendQuote();
+    const customer = await page.context().newPage();
+    await customer.goto(page.url());
+    await page.click('#demo-bar a');
+    await page.waitForSelector('.status.is-sent');
+    await customer.click('#accept-quote');
+    await customer.waitForSelector('#answer-given');
+
+    await page.evaluate(comeBack);
+    await page.waitForSelector('.quote-state .status.is-accepted');
+    assert.equal(await page.locator('#withdraw-quote').count(), 0);
+  });
+}
+
+test('a withdrawn quote opens the enquiry again and kills the link', async () => {
+  await sendQuote();
+  const link = page.url();
+  await page.click('#demo-bar a');
+  assert.equal(await page.inputValue('#customer-link'), link);
+  await page.click('#withdraw-quote');
+  await page.waitForSelector('#ogrodek-1-quantity');
+  assert.equal(await focusedId(page), 'page-title');
+
+  await page.goto(link);
+  await page.waitForSelector('#notice p');
+  assert.match(await page.innerText('#notice'), /Ten link nie działa/);
+  assert.equal(await page.locator('#accept-quote').count(), 0);
+});
+
+test('an answer that did not get through can be given again', async () => {
+  await sendQuote();
+  let attempts = 0;
+  await page.route('**/accept', (route) => (++attempts === 1 ? route.abort() : route.continue()));
+  await page.click('#accept-quote');
+  await page.waitForSelector('#notice p');
+  await page.click('#accept-quote');
+  await page.waitForSelector('#answer-given');
+  assert.equal(await page.innerText('#notice'), '');
+});
+
+test('another link pasted into the same tab opens the other quote', async () => {
+  await sendQuote();
+  const first = page.url();
+  await sendQuote('naczepa');
+  assert.match(await page.innerText('h1'), /2$/);
+  await page.goto(first);
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent.endsWith('1'));
+});
+
+test('on paper there are no buttons, and the note about the invented company stays', async () => {
+  await sendQuote();
+  await page.emulateMedia({ media: 'print' });
+  for (const hidden of ['#demo-bar', '.answer']) assert.equal(await page.isVisible(hidden), false, hidden);
+  assert.ok(await page.isVisible('.disclaimer'));
+});

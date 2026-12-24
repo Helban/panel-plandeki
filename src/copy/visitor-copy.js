@@ -1,7 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
-import { panelView } from '../domain/panel-view.js';
-import { sampleRecords, storedReadingOf } from '../domain/sample-data.js';
+import { customerView, panelView } from '../domain/panel-view.js';
+import { sampleRecords } from '../domain/sample-data.js';
+import { correctLine, readEnquiry } from './enquiry-changes.js';
+import { answerQuote, numberBehindLink, prepareQuote, sendQuote, withdrawQuote } from './quote-changes.js';
 import { insertAll, loadPanelRecords } from './records.js';
+import { Refusal } from './refusal.js';
 import { COPY_VERSION, TABLES } from './schema.js';
 
 const ALARM_RETRY_MS = 60 * 60 * 1000;
@@ -10,9 +13,6 @@ const digestOf = (secret) => crypto.subtle.digest('SHA-256', new TextEncoder().e
 
 // Outcomes are plain objects because an Error subclass does not survive the call back to the Worker.
 const refused = (reason) => ({ ok: false, reason });
-
-/** Thrown inside a change, so that whatever the change has already written is rolled back. */
-class Refusal extends Error {}
 
 /**
  * One visitor's private panel. Only create() may write to an object that has no tables yet: an old
@@ -38,25 +38,43 @@ export class VisitorCopy extends DurableObject {
     return this.#panel();
   }
 
-  async readEnquiry(secret, enquiryId) {
-    return this.#change(secret, (sql) => {
-      const [enquiry] = sql.exec('SELECT status FROM enquiries WHERE id = ?', enquiryId).toArray();
-      const stored = storedReadingOf(enquiryId, Date.now());
-      if (!enquiry || !stored) throw new Refusal('badRequest');
-      // Reading again would throw away the corrections made since.
-      if (enquiry.status !== 'new') throw new Refusal('alreadyRead');
-
-      insertAll(sql, stored);
-      sql.exec("UPDATE enquiries SET status = 'read' WHERE id = ?", enquiryId);
-    });
+  readEnquiry(secret, enquiryId) {
+    return this.#change(secret, (sql) => readEnquiry(sql, enquiryId));
   }
 
-  /** `correction` comes from parseCorrection, so its column is one of ours. */
-  async correctLine(secret, lineId, { column, stored }) {
-    return this.#change(secret, (sql) => {
-      const { rowsWritten } = sql.exec(`UPDATE enquiry_lines SET ${column} = ? WHERE id = ?`, stored, lineId);
-      if (rowsWritten === 0) throw new Refusal('badRequest');
-    });
+  correctLine(secret, lineId, correction) {
+    return this.#change(secret, (sql) => correctLine(sql, lineId, correction));
+  }
+
+  prepareQuote(secret, enquiryId) {
+    return this.#change(secret, (sql) => prepareQuote(sql, enquiryId));
+  }
+
+  sendQuote(secret, number, linkSecret) {
+    return this.#change(secret, (sql) => sendQuote(sql, number, linkSecret));
+  }
+
+  withdrawQuote(secret, number) {
+    return this.#change(secret, (sql) => withdrawQuote(sql, number));
+  }
+
+  /** What the customer's link opens: one quote, and nothing else of the panel. */
+  async readQuoteByLink(linkSecret) {
+    const number = await this.#openLink(linkSecret);
+    return number === null ? refused('deadLink') : this.#customerQuote(number);
+  }
+
+  async answerQuoteByLink(linkSecret, answer) {
+    const number = await this.#openLink(linkSecret);
+    if (number === null) return refused('deadLink');
+    const refusal = await this.#apply((sql) => answerQuote(sql, number, answer));
+    return refusal ?? this.#customerQuote(number);
+  }
+
+  /** True when the secret opens the whole panel, not only one quote. */
+  async isOwner(secret) {
+    const digest = await digestOf(secret);
+    return this.#opensWith(digest) && !this.#isOutdated();
   }
 
   async remove(secret) {
@@ -76,15 +94,18 @@ export class VisitorCopy extends DurableObject {
     }
   }
 
-  /** `apply` runs synchronously and throws a Refusal when nothing may change. */
-  async #change(secret, apply) {
+  async #change(secret, change) {
     const digest = await digestOf(secret);
     if (!this.#opensWith(digest)) return refused('no-copy');
     if (this.#isOutdated()) return this.#expire();
+    return await this.#apply(change) ?? this.#panel();
+  }
 
+  /** `change` runs synchronously and throws a Refusal when nothing may change. Returns the refusal, if any. */
+  async #apply(change) {
     const { sql } = this.ctx.storage;
     try {
-      this.ctx.storage.transactionSync(() => apply(sql));
+      this.ctx.storage.transactionSync(() => change(sql));
     } catch (error) {
       if (error instanceof Refusal) return refused(error.message);
       throw error;
@@ -93,7 +114,20 @@ export class VisitorCopy extends DurableObject {
     const now = Date.now();
     sql.exec('UPDATE meta SET updated_at = ?', now);
     await this.#scheduleRemoval(now);
-    return this.#panel();
+    return null;
+  }
+
+  async #openLink(linkSecret) {
+    if (!this.#hasTables()) return null;
+    if (this.#isOutdated()) {
+      await this.#expire();
+      return null;
+    }
+    return numberBehindLink(this.ctx.storage.sql, linkSecret);
+  }
+
+  #customerQuote(number) {
+    return { ok: true, quote: customerView(loadPanelRecords(this.ctx.storage.sql), number) };
   }
 
   #panel() {

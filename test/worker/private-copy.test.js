@@ -102,7 +102,7 @@ test('starting over in a tab left behind shows the newer copy instead of deletin
 });
 
 test('nothing is offered to search engines', async () => {
-  for (const path of ['/', '/js/app.js', '/api/panel', '/no-such-page']) {
+  for (const path of ['/', '/oferta', '/js/app.js', '/api/panel', '/no-such-page']) {
     const reply = await server.fetch(`${ORIGIN}${path}`);
     assert.equal(reply.headers.get('X-Robots-Tag'), 'noindex', path);
     await reply.body?.cancel();
@@ -110,15 +110,26 @@ test('nothing is offered to search engines', async () => {
 });
 
 test('plain http goes to https, where the cookie can be kept', async () => {
-  for (const path of ['/', '/api/panel']) {
+  for (const path of ['/', '/oferta', '/api/panel']) {
     const reply = await server.fetch(`http://panel.test${path}`, { redirect: 'manual' });
     assert.deepEqual([reply.status, reply.headers.get('Location')], [308, `${ORIGIN}${path}`]);
   }
 });
 
-test('the start page keeps the security headers of a static file', async () => {
-  const reply = await server.fetch(`${ORIGIN}/`);
-  assert.equal(reply.headers.get('X-Frame-Options'), 'DENY');
-  assert.match(reply.headers.get('Content-Security-Policy'), /default-src 'self'/);
-  assert.match(await reply.text(), /Plandeki Wichura/);
+test('both pages keep the security headers of a static file', async () => {
+  for (const [path, title] of [['/', /panel zamówień/], ['/oferta', /<title>Oferta/]]) {
+    const reply = await server.fetch(`${ORIGIN}${path}`);
+    assert.equal(reply.headers.get('X-Frame-Options'), 'DENY');
+    assert.match(reply.headers.get('Content-Security-Policy'), /default-src 'self'/);
+    assert.match(await reply.text(), title);
+  }
+});
+
+test('a tab showing another copy than the cookie opens is told so, not switched', async () => {
+  const visitor = newVisitor(server);
+  await visitor.read('wiata');
+  const { shownCopy } = visitor;
+  await visitor.send('POST', '/api/start-over');
+  visitor.shownCopy = shownCopy;
+  assert.deepEqual((await visitor.open()).answer, { error: 'copyExpired' });
 });

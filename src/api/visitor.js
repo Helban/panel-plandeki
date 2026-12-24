@@ -1,18 +1,9 @@
 import { samplePanel } from '../domain/sample-data.js';
+import { copyStub } from './copy-stub.js';
 import { ApiError } from './responses.js';
 import { createSecret, readSession } from './session.js';
 
-const EXPECTED_COPY_HEADER = 'X-Panel-Copy';
-
-const copyStub = (env, copyId) => {
-  try {
-    return env.COPIES.get(env.COPIES.idFromString(copyId));
-  } catch (error) {
-    // idFromString rejects an id that was not issued by this namespace.
-    if (error instanceof TypeError) return null;
-    throw error;
-  }
-};
+const SHOWN_COPY_HEADER = 'X-Panel-Copy';
 
 const unwrap = (outcome) => {
   if (outcome.ok) return outcome.panel;
@@ -20,9 +11,16 @@ const unwrap = (outcome) => {
   throw new ApiError(422, outcome.reason);
 };
 
+/** A tab says which copy it is showing: if that copy is gone, neither a view nor a change may switch it to another. */
+const requireShownCopy = (request, session) => {
+  const shownCopy = request.headers.get(SHOWN_COPY_HEADER);
+  if (shownCopy && shownCopy !== session?.copyId) throw new ApiError(410, 'copyExpired');
+};
+
 /** The visitor's own panel, or the sample data for someone who has not changed anything yet. */
 export const readPanel = async (request, env) => {
   const session = readSession(request.headers.get('Cookie'));
+  requireShownCopy(request, session);
   if (!session) return { copy: null, ...samplePanel(Date.now()) };
 
   const stub = copyStub(env, session.copyId);
@@ -41,14 +39,10 @@ const createCopy = async (request, env) => {
   return session;
 };
 
-/**
- * Runs one change on the visitor's copy. The first change creates the copy.
- * The page says which copy it is showing: if that copy is gone, the change must not land in a new one.
- */
+/** Runs one change on the visitor's copy. The first change creates the copy. */
 export const changePanel = async (request, env, change) => {
-  const shownCopy = request.headers.get(EXPECTED_COPY_HEADER);
   const existing = readSession(request.headers.get('Cookie'));
-  if (shownCopy && shownCopy !== existing?.copyId) throw new ApiError(410, 'copyExpired');
+  requireShownCopy(request, existing);
 
   const session = existing ?? await createCopy(request, env);
   const stub = copyStub(env, session.copyId);
@@ -72,7 +66,7 @@ const openIfAlive = async (session, env) => {
 export const startOver = async (request, env) => {
   const session = readSession(request.headers.get('Cookie'));
   if (session) {
-    const isShown = request.headers.get(EXPECTED_COPY_HEADER) === session.copyId;
+    const isShown = request.headers.get(SHOWN_COPY_HEADER) === session.copyId;
     const livePanel = isShown ? null : await openIfAlive(session, env);
     if (livePanel) return { session, panel: livePanel };
     await copyStub(env, session.copyId)?.remove(session.secret);

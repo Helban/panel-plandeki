@@ -1,25 +1,4 @@
-/** Carries the error code sent by the Worker; the page turns it into a sentence. */
-export class PanelError extends Error {
-  constructor(code) {
-    super(code);
-    this.name = 'PanelError';
-    this.code = code;
-  }
-}
-
-const request = async (path, options) => {
-  let answer;
-  try {
-    const reply = await fetch(path, options);
-    answer = { ok: reply.ok, body: await reply.json() };
-  } catch (error) {
-    // Offline, or an answer that is not JSON (an error page of the platform).
-    if (error instanceof TypeError || error instanceof SyntaxError) throw new PanelError('unavailable');
-    throw error;
-  }
-  if (!answer.ok) throw new PanelError(answer.body.error);
-  return answer.body;
-};
+import { request } from './request.js';
 
 let shownCopy = null;
 let lastRequest = Promise.resolve();
@@ -39,21 +18,26 @@ const inTurn = (send) => {
   return panel;
 };
 
+/** The copy this tab is showing: the Worker refuses to show or change any other one in its place. */
+const shownCopyHeader = () => (shownCopy ? { 'X-Panel-Copy': shownCopy } : {});
+
 const post = (path, body = {}) =>
   inTurn(() => request(path, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      // The copy this tab is showing: the Worker refuses to apply the change to any other one.
-      ...(shownCopy && { 'X-Panel-Copy': shownCopy }),
-    },
+    headers: { 'Content-Type': 'application/json', ...shownCopyHeader() },
     body: JSON.stringify(body),
   }));
 
-export const fetchPanel = () => inTurn(() => request('/api/panel'));
+export const fetchPanel = () => inTurn(() => request('/api/panel', { headers: shownCopyHeader() }));
 
 export const readEnquiry = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/read`);
 
 export const correctLine = (lineId, field, value) => post(`/api/lines/${encodeURIComponent(lineId)}`, { field, value });
+
+export const prepareQuote = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/quote`);
+
+export const sendQuote = (number) => post(`/api/quotes/${number}/send`);
+
+export const withdrawQuote = (number) => post(`/api/quotes/${number}/withdraw`);
 
 export const startOver = () => post('/api/start-over');

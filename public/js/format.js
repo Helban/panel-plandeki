@@ -9,7 +9,8 @@ const MAX_QUANTITY = 10_000;
 // Without "always" Polish keeps four-digit amounts together: 4755,00 next to 12 755,00.
 const moneyFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', useGrouping: 'always' });
 const decimalFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3 });
-const receivedFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const momentFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export const formatMoney = (grosze) => moneyFormat.format(grosze / GROSZE_IN_ZLOTY);
 
@@ -21,7 +22,9 @@ export const formatMetres = (millimetres) => formatDecimal(millimetres / MILLIME
 export const formatSpacing = (millimetres) =>
   (millimetres < MILLIMETRES_IN_METRE ? `${formatDecimal(millimetres / 10)} cm` : `${formatMetres(millimetres)} m`);
 
-export const formatReceived = (timestamp) => receivedFormat.format(timestamp);
+export const formatMoment = (timestamp) => momentFormat.format(timestamp);
+
+export const formatDay = (timestamp) => dayFormat.format(timestamp);
 
 const withinLimit = (number, max) => (number > 0 && number <= max ? number : null);
 

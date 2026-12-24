@@ -1,5 +1,6 @@
 import { lineIssues } from './line-issues.js';
 import { priceLine, priceTotal } from './price.js';
+import { customerQuoteView } from './quote.js';
 
 const INSTALLATION_CODE = 'MONTAZ';
 
@@ -30,7 +31,7 @@ const lineView = (row, catalogue, enquiryBody) => {
   };
 };
 
-const enquiryView = (enquiry, { customer, catalogue, lines, reading }) => {
+const enquiryView = (enquiry, { customer, catalogue, lines, reading, latestQuote }) => {
   const lineViews = lines
     .toSorted((a, b) => a.position - b.position)
     .map((row) => lineView(row, catalogue, enquiry.body));
@@ -46,12 +47,21 @@ const enquiryView = (enquiry, { customer, catalogue, lines, reading }) => {
     lines: lineViews,
     // One unknown size means no total at all: a partial sum would look like the price.
     total: isPriced ? priceTotal(lineViews.map((line) => line.price.net)) : null,
+    quote: latestQuote ? { number: latestQuote.number, status: latestQuote.status } : null,
   };
 };
+
+const quoteView = (quote, { enquiry, customer, lines }) => ({
+  ...customerQuoteView(quote, { customer, lines }),
+  enquiry: { id: enquiry.id, subject: enquiry.subject },
+  createdAt: quote.created_at,
+  linkSecret: quote.link_secret,
+});
 
 /** Shapes stored records into what the page shows. The sample data and a copy go through the same code. */
 export const panelView = (records) => {
   const customers = new Map(records.customers.map((customer) => [customer.id, customer]));
+  const enquiries = new Map(records.enquiries.map((enquiry) => [enquiry.id, enquiry]));
   const readings = new Map(records.readings.map((reading) => [reading.enquiry_id, reading]));
   const catalogue = new Map(records.catalogue_items.map(({ code, name, unit, price_net: priceNet }) =>
     [code, { name, unit, priceNet }]));
@@ -64,6 +74,27 @@ export const panelView = (records) => {
         catalogue,
         lines: records.enquiry_lines.filter((line) => line.enquiry_id === enquiry.id),
         reading: readings.get(enquiry.id),
+        latestQuote: records.quotes
+          .filter((quote) => quote.enquiry_id === enquiry.id)
+          .toSorted((a, b) => b.number - a.number)[0],
       })),
+    quotes: records.quotes.map((quote) => {
+      const enquiry = enquiries.get(quote.enquiry_id);
+      return quoteView(quote, {
+        enquiry,
+        customer: customers.get(enquiry.customer_id),
+        lines: records.quote_lines.filter((line) => line.quote_number === quote.number),
+      });
+    }),
   };
+};
+
+/** The one quote a customer opens by link, without anything else from the panel. */
+export const customerView = (records, number) => {
+  const quote = records.quotes.find((candidate) => candidate.number === number);
+  const enquiry = records.enquiries.find(({ id }) => id === quote.enquiry_id);
+  return customerQuoteView(quote, {
+    customer: records.customers.find(({ id }) => id === enquiry.customer_id),
+    lines: records.quote_lines.filter((line) => line.quote_number === number),
+  });
 };
