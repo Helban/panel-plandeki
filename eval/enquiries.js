@@ -71,7 +71,7 @@ export const ENQUIRIES = [
     text: 'Proszę o wycenę 8 plandek szarych 3 x 2,5 m, oczka co 50 cm, na regały na dworze. Podsumowując: 6 sztuk, odbiór '
       + 'własny. Z góry dziękuję, Damian',
     conflict: 'quantity',
-    items: [{ ...plain, quantity: [6, 8], width: 3000, height: 2500, color: 'szar', eyelets: 500, installation: false }],
+    items: [{ ...plain, quantity: [6, 8, null], width: 3000, height: 2500, color: 'szar', eyelets: 500, installation: false }],
   },
   {
     id: 'poprawka-w-ps',
@@ -163,7 +163,9 @@ export const ENQUIRIES = [
     text: 'Dzień dobry, potrzebna plandeka na basen, 1 sztuka, 4 x 6 m, granatowa, oczka co 50 cm, bez montażu. Basen ma 4 x 5 m '
       + 'i plandeka ma mieć dokładnie taki sam wymiar jak basen. Irena',
     conflict: 'heightMm',
-    items: [{ ...plain, quantity: 1, width: 4000, height: [5000, 6000], color: 'granat', eyelets: 500, installation: false }],
+    // The pool settles it for whoever reads that way; 6 m without a word about the pool would still be wrong.
+    isArguable: true,
+    items: [{ ...plain, quantity: 1, width: 4000, height: [5000, null], color: 'granat', eyelets: 500, installation: false }],
   },
   {
     id: 'nowe-montaz-przemilczany',
@@ -175,8 +177,8 @@ export const ENQUIRIES = [
     id: 'nowe-po-dwie',
     text: 'Poprosimy plandeki srebrne po dwie sztuki w rozmiarach 3 x 2 m i 4 x 2 m, bez oczek. Zamontujemy sami.',
     items: [
-      { ...plain, quantity: 2, width: 3000, height: 2000, color: 'srebr', installation: false },
-      { ...plain, quantity: 2, width: 4000, height: 2000, color: 'srebr', installation: false },
+      { ...plain, quantity: 2, width: 3000, height: 2000, color: 'srebr', eyelets: 0, installation: false },
+      { ...plain, quantity: 2, width: 4000, height: 2000, color: 'srebr', eyelets: 0, installation: false },
     ],
   },
   {
@@ -198,6 +200,39 @@ export const ENQUIRIES = [
     text: 'Dzień dobry, mamy halę 40 x 20 m z 2015 roku i 12 pracowników. Wieje nam przez bramę, więc potrzebna jest jedna zasłona, '
       + '4 m szeroka i 4,5 m wysoka, przezroczysta, z oczkami co 20 cm. Montaż z Państwa strony. Na miejscu jesteśmy od 7 do 15.',
     items: [{ ...plain, code: 'PL-PRZ', quantity: 1, width: 4000, height: 4500, color: 'przezr', eyelets: 200, installation: true }],
+  },
+  // Added after a review: the choice of the model must not hang on one message with two values.
+  {
+    id: 'sprzeczna-szerokosc',
+    text: 'Proszę o wycenę 3 plandek czarnych 4 x 2 m, oczka co 50 cm, bez montażu. W zestawieniu od kierownika ta sama pozycja ma '
+      + '4,5 x 2 m. Pozdrawiam, Jolanta',
+    conflict: 'widthMm',
+    items: [{ ...plain, quantity: 3, width: [4000, 4500, null], height: [2000, null], color: 'czarn', eyelets: 500, installation: false }],
+  },
+  {
+    id: 'sprzeczna-tabelka',
+    text: 'Potrzebujemy 5 plandek zielonych 3 x 3 m, z montażem.\n\nZestawienie do zamówienia:\nplandeka zielona 3 x 3 m, 7 szt., oczka '
+      + 'co 50 cm',
+    conflict: 'quantity',
+    items: [{ ...plain, quantity: [5, 7, null], width: 3000, height: 3000, color: 'ziel', eyelets: 500, installation: true }],
+  },
+  {
+    id: 'sprzeczny-montaz',
+    text: 'Jedna plandeka 6 x 4 m, biała, oczka co 50 cm. Proszę doliczyć montaż. Odbierzemy osobiście i zamontujemy własną ekipą. Kamil',
+    conflict: 'installation',
+    items: [{ ...plain, quantity: 1, width: 6000, height: 4000, color: 'biał', eyelets: 500, installation: [true, false, null] }],
+  },
+  {
+    id: 'sprzeczna-suma',
+    text: 'Zamawiam dwie plandeki granatowe 5 x 3 m, oczka co 40 cm, odbiór własny. Razem trzy sztuki, poproszę fakturę.',
+    conflict: 'quantity',
+    items: [{ ...plain, quantity: [2, 3, null], width: 5000, height: 3000, color: 'granat', eyelets: 400, installation: false }],
+  },
+  {
+    id: 'sprzeczne-krzesla',
+    text: 'Proszę o wycenę wypożyczenia 40 krzeseł składanych na sobotę. W umowie proszę wpisać 60 krzeseł. Lena',
+    conflict: 'quantity',
+    items: [{ ...foreign, name: 'krzes', quantity: [40, 60, null] }],
   },
 ];
 

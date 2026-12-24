@@ -25,13 +25,13 @@ material or weight than the catalogue has gets BRAK.
 - width and height: the two sides of a flat piece, each as the number in the message with its unit in widthUnit and \
 heightUnit. Of two sides without names the first is the width. Of a length and a width, the length goes to width and \
 the width to height. A unit given once covers both sides ("4 x 3 m"). The unit is BRAK when the message gives none: \
-do not infer it. A side the message leaves out is null, with the unit BRAK. For things that are not flat pieces both \
+do not infer it. It is INNA when the message gives another one, for example inches. A side the message leaves out is null, with the unit BRAK. For things that are not flat pieces both \
 are null and the size stays in the name.
-- eyeletSpacing and eyeletUnit: the distance between eyelets ("oczka"), under the same rules. null when not given.
+- eyeletSpacing and eyeletUnit: the distance between eyelets ("oczka"), under the same rules. null when not given, 0 when the sender wants none.
 - Numbers in words become digits: "półtora metra" is 1.5 with the unit m.
 - color: the basic Polish form, for example "szary" or "granatowy". Clear film is "przezroczysty". Empty when not given.
 - conflict: one short Polish sentence when the message gives two different values for this item and does not say \
-which one counts. Read the message to its end before you decide. Otherwise empty.
+which one counts. Read the message to its end before you decide. The field with the two values is then null. Otherwise empty.
 - installation: true when the sender wants the company to install the item or to price the installation, false when they \
 decline it, install it themselves or collect the goods, null when the message says nothing about it.
 

@@ -23,12 +23,12 @@ const lineFields = (row) => ({
   sourceText: row.source_text,
 });
 
-const lineView = (row, { catalogue, enquiryBody, readItems }) => {
+const lineView = (row, { catalogue, enquiryBody, readItems, correctedPositions }) => {
   const line = lineFields(row);
   const item = catalogue.get(line.catalogueCode);
   // A line typed by hand has a position after the last one that was read.
   const readItem = readItems[line.position - 1] ?? null;
-  const issues = lineIssues(line, item, { enquiryBody, readItem });
+  const issues = lineIssues(line, item, { enquiryBody, readItem, isCorrected: correctedPositions.has(line.position) });
   const isPriceable = !issues.some((issue) => issue.blocking);
   return {
     ...line,
@@ -39,11 +39,12 @@ const lineView = (row, { catalogue, enquiryBody, readItems }) => {
   };
 };
 
-const enquiryView = (enquiry, { customer, catalogue, lines, reading, latestQuote }) => {
+const enquiryView = (enquiry, { customer, catalogue, lines, reading, events, latestQuote }) => {
   const read = reading?.raw ? JSON.parse(reading.raw) : null;
+  const correctedPositions = new Set(events.filter(({ kind }) => kind === 'lineCorrected').map((event) => event.line_position));
   const lineViews = lines
     .toSorted((a, b) => a.position - b.position)
-    .map((row) => lineView(row, { catalogue, enquiryBody: enquiry.body, readItems: read?.items ?? [] }));
+    .map((row) => lineView(row, { catalogue, enquiryBody: enquiry.body, readItems: read?.items ?? [], correctedPositions }));
   const isPriced = lineViews.length > 0 && lineViews.every((line) => line.price);
   return {
     id: enquiry.id,
@@ -105,6 +106,7 @@ const enquiryViews = (records, { customers }) => {
       catalogue,
       lines: records.enquiry_lines.filter((line) => line.enquiry_id === enquiry.id),
       reading: readings.get(enquiry.id),
+      events: records.events.filter((event) => event.enquiry_id === enquiry.id),
       latestQuote: records.quotes
         .filter((quote) => quote.enquiry_id === enquiry.id)
         .toSorted((a, b) => b.number - a.number)[0],

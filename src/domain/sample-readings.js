@@ -2,42 +2,42 @@
 export const SAMPLE_READINGS = {
   "wiata": {
     "model": "claude-sonnet-5-6",
-    "request": "a917c23dc5a1eb795a6f31d7bc3f55272f7a8929d6ef30ab709339ad288ea2eb",
-    "raw": "{\"subject\":\"Plandeki na wiatę magazynową\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"u nas na placu\",\"deadline\":\"najlepiej w ciągu trzech tygodni\",\"items\":[{\"sourceText\":\"6 sztuk 4 x 3 m, szare, oczka co 50 cm\",\"name\":\"Plandeka\",\"catalogueCode\":\"PL-650\",\"quantity\":6,\"quantityUnit\":\"szt.\",\"width\":4,\"widthUnit\":\"m\",\"height\":3,\"heightUnit\":\"m\",\"color\":\"szary\",\"eyeletSpacing\":50,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":true},{\"sourceText\":\"jedna większa na wjazd, szerokość 5 m, też szara\",\"name\":\"Plandeka na wjazd\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":5,\"widthUnit\":\"m\",\"height\":null,\"heightUnit\":\"BRAK\",\"color\":\"szary\",\"eyeletSpacing\":null,\"eyeletUnit\":\"BRAK\",\"conflict\":\"\",\"installation\":true}]}"
+    "request": "3c6bd3833ebeeb4867341f2802a8c992c64893c94326831902794dc11a32c243",
+    "raw": "{\"subject\":\"Plandeki na wiatę magazynową\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"u nas na placu\",\"deadline\":\"najlepiej w ciągu trzech tygodni\",\"items\":[{\"sourceText\":\"6 sztuk 4 x 3 m, szare, oczka co 50 cm\",\"name\":\"Plandeka na wiatę magazynową\",\"catalogueCode\":\"PL-650\",\"quantity\":6,\"quantityUnit\":\"szt.\",\"width\":4,\"widthUnit\":\"m\",\"height\":3,\"heightUnit\":\"m\",\"color\":\"szary\",\"eyeletSpacing\":50,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":true},{\"sourceText\":\"jedna większa na wjazd, szerokość 5 m, też szara\",\"name\":\"Plandeka na wjazd\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":5,\"widthUnit\":\"m\",\"height\":null,\"heightUnit\":\"BRAK\",\"color\":\"szary\",\"eyeletSpacing\":null,\"eyeletUnit\":\"BRAK\",\"conflict\":\"\",\"installation\":true}]}"
   },
   "ogrodek": {
     "model": "claude-sonnet-5-6",
-    "request": "161295abfb56812309ac3e54b93de88a0aa2834ca8cc6afab0492eaa569f244f",
+    "request": "06fe0a4a5c133352d76c445fcb509e2be7c4467cbd09b81a26be94ca7a1eb0e8",
     "raw": "{\"subject\":\"Przezroczyste plandeki do ogródka\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"Dwie plandeki przezroczyste 3,5 m na 2,2 m, oczka co 30 cm\",\"name\":\"Plandeka przezroczysta\",\"catalogueCode\":\"PL-PRZ\",\"quantity\":2,\"quantityUnit\":\"szt.\",\"width\":3.5,\"widthUnit\":\"m\",\"height\":2.2,\"heightUnit\":\"m\",\"color\":\"przezroczysty\",\"eyeletSpacing\":30,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":false}]}"
   },
   "naczepa": {
     "model": "claude-sonnet-5-6",
-    "request": "b4a8a9fc7c3b5504b102e64c6c819d202f6aa84182c2a85f7bda5edde0351e77",
+    "request": "97a8d95e140a4a75a7ec73742a1d5305a0e2f080d13edc6bee099eee1e58e894",
     "raw": "{\"subject\":\"Wycena plandeki na przyczepę\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"plandeki na przyczepę, 6 m x 2,5 m, granatowa, oczka co 25 cm. Jedna sztuka\",\"name\":\"Plandeka na przyczepę\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":6,\"widthUnit\":\"m\",\"height\":2.5,\"heightUnit\":\"m\",\"color\":\"granatowy\",\"eyeletSpacing\":25,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":false}]}"
   },
   "slomiane-bele": {
     "model": "claude-sonnet-5-6",
-    "request": "961e590e2343b952f35ab3b0cce39a013722a5e91f7138cb3d0d9292b9c4c01a",
+    "request": "61a9aadb2705ba332d9d5eaaa7ad3e30de20c545230df5613ffbe5e56fbc25c1",
     "raw": "{\"subject\":\"Plandeki do przykrycia słomy\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"3 plandeki 8 na 6 metrów, zielone, oczka co metr\",\"name\":\"Plandeka\",\"catalogueCode\":\"PL-650\",\"quantity\":3,\"quantityUnit\":\"szt.\",\"width\":8,\"widthUnit\":\"m\",\"height\":6,\"heightUnit\":\"m\",\"color\":\"zielony\",\"eyeletSpacing\":1,\"eyeletUnit\":\"m\",\"conflict\":\"\",\"installation\":null}]}"
   },
   "pryzma": {
     "model": "claude-sonnet-5-6",
-    "request": "61e43191a48898e0c723f6bf9a2311d8e768943a9e7d4dce8b3647c7c47263a4",
-    "raw": "{\"subject\":\"Plandeka czarna z montażem\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"jedną plandekę 12 x 8 m, czarną, oczka co metr\",\"name\":\"Plandeka\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":12,\"widthUnit\":\"m\",\"height\":8,\"heightUnit\":\"m\",\"color\":\"czarny\",\"eyeletSpacing\":1,\"eyeletUnit\":\"m\",\"conflict\":\"\",\"installation\":true}]}"
+    "request": "94730d26b6e9dfa519e6e23f6e8569997600311d66773ae9e42608047b6288b8",
+    "raw": "{\"subject\":\"Plandeka czarna 12 x 8 m\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"jedną plandekę 12 x 8 m, czarną, oczka co metr\",\"name\":\"Plandeka\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":12,\"widthUnit\":\"m\",\"height\":8,\"heightUnit\":\"m\",\"color\":\"czarny\",\"eyeletSpacing\":1,\"eyeletUnit\":\"m\",\"conflict\":\"\",\"installation\":true}]}"
   },
   "burty": {
     "model": "claude-sonnet-5-6",
-    "request": "fe1bec73ab45a5b4387fc7fe7048de22555edbae63868c915d83e484f95c4d0f",
-    "raw": "{\"subject\":\"Zamówienie czerwonej plandeki\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"1 plandekę 8 m na 2,6 m, czerwona, oczka co 40 cm\",\"name\":\"Plandeka\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":8,\"widthUnit\":\"m\",\"height\":2.6,\"heightUnit\":\"m\",\"color\":\"czerwony\",\"eyeletSpacing\":40,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":false}]}"
+    "request": "da2d13a905efa91b8891474c9f5c7ed58c1e4dac14ec626772faf47a9d847e7f",
+    "raw": "{\"subject\":\"Czerwona plandeka 8 × 2,6 m\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"1 plandekę 8 m na 2,6 m, czerwona, oczka co 40 cm\",\"name\":\"Plandeka\",\"catalogueCode\":\"PL-650\",\"quantity\":1,\"quantityUnit\":\"szt.\",\"width\":8,\"widthUnit\":\"m\",\"height\":2.6,\"heightUnit\":\"m\",\"color\":\"czerwony\",\"eyeletSpacing\":40,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":false}]}"
   },
   "brama-hali": {
     "model": "claude-sonnet-5-6",
-    "request": "628d4c51c1eb7ba66feff0bc11073b89a9a3af7f95b3e36ebbefc74f12061585",
+    "request": "127b0c6ab578faa2a05f319f8213c55affe5f69d88cb95bbe613fa84977d719c",
     "raw": "{\"subject\":\"Zasłony do hali\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"3 zasłony 4 x 4 m, niebieskie, oczka co 50 cm\",\"name\":\"Zasłona\",\"catalogueCode\":\"PL-650\",\"quantity\":3,\"quantityUnit\":\"szt.\",\"width\":4,\"widthUnit\":\"m\",\"height\":4,\"heightUnit\":\"m\",\"color\":\"niebieski\",\"eyeletSpacing\":50,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":true}]}"
   },
   "taras": {
     "model": "claude-sonnet-5-6",
-    "request": "c71b6f444fb2f28a1df1654424353f841fc4d465f9c77336197bfce43f61d728",
+    "request": "1b0d2d3c0e93ed72c678ddf60debf7192cbd044b795e4f65ae4914fd76dba8f4",
     "raw": "{\"subject\":\"Plandeki na taras\",\"customer\":{\"company\":\"\",\"person\":\"\",\"email\":\"\",\"phone\":\"\",\"taxId\":\"\"},\"address\":\"\",\"deadline\":\"\",\"items\":[{\"sourceText\":\"2 sztuki 5 x 2,5 m, beżowe, oczka co 50 cm\",\"name\":\"Plandeka na taras\",\"catalogueCode\":\"PL-650\",\"quantity\":2,\"quantityUnit\":\"szt.\",\"width\":5,\"widthUnit\":\"m\",\"height\":2.5,\"heightUnit\":\"m\",\"color\":\"beżowy\",\"eyeletSpacing\":50,\"eyeletUnit\":\"cm\",\"conflict\":\"\",\"installation\":true}]}"
   }
 };

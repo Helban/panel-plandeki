@@ -20,7 +20,7 @@ const emptyField = (field, readItem) => {
   const stated = statedIn(readItem)[field];
   if (stated) return { ...issue, kind: stated.unit === null ? 'withoutUnit' : 'unusable', stated: stated.text };
   // Two different numbers in the message are not "left out": the conflict beside this issue tells about them.
-  return readItem.conflict.trim() && field !== 'installation' ? issue : { ...issue, kind: 'missing' };
+  return readItem.conflict.trim() ? issue : { ...issue, kind: 'missing' };
 };
 
 const unlikelyFields = (line) => [
@@ -28,12 +28,12 @@ const unlikelyFields = (line) => [
   ...(line.quantity > LIKELY_MAX_QUANTITY ? ['quantity'] : []),
 ];
 
-const readingIssues = (line, readItem, enquiryBody) => {
+const readingIssues = (line, readItem, { enquiryBody, isDecided }) => {
   const source = normalise(line.sourceText);
   const isQuoted = source && normalise(enquiryBody).includes(source);
   const conflict = readItem.conflict.trim();
   return [
-    ...(conflict ? [{ kind: 'conflict', field: 'conflict', blocking: false, stated: conflict }] : []),
+    ...(conflict && !isDecided ? [{ kind: 'conflict', field: 'conflict', blocking: false, stated: conflict }] : []),
     ...(isQuoted ? [] : [{ kind: 'sourceNotFound', field: 'sourceText', blocking: false }]),
   ];
 };
@@ -41,10 +41,15 @@ const readingIssues = (line, readItem, enquiryBody) => {
 /**
  * What a person has to look at before the line can be trusted. A `blocking` issue means there is no price
  * yet, the others only ask for a second look. `readItem` is what the reading said, null for a line typed by hand.
+ * `isCorrected` tells that a person has changed the line: with nothing left to fill in, a conflict is then settled.
  */
-export const lineIssues = (line, item, { enquiryBody, readItem }) => [
-  ...neededFields(item).filter((field) => line[field] === null).map((field) => emptyField(field, readItem)),
-  ...(item ? [] : [{ kind: 'notInCatalogue', field: 'catalogueCode', blocking: true }]),
-  ...unlikelyFields(line).map((field) => ({ kind: 'unlikely', field, blocking: false })),
-  ...(readItem ? readingIssues(line, readItem, enquiryBody) : []),
-];
+export const lineIssues = (line, item, { enquiryBody, readItem, isCorrected = false }) => {
+  const empty = neededFields(item).filter((field) => line[field] === null);
+  const isDecided = isCorrected && empty.length === 0;
+  return [
+    ...empty.map((field) => emptyField(field, readItem)),
+    ...(item ? [] : [{ kind: 'notInCatalogue', field: 'catalogueCode', blocking: true }]),
+    ...unlikelyFields(line).map((field) => ({ kind: 'unlikely', field, blocking: false })),
+    ...(readItem ? readingIssues(line, readItem, { enquiryBody, isDecided }) : []),
+  ];
+};

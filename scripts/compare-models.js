@@ -12,7 +12,7 @@ const PRICES = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-sonnet-5-6': { input: 2, output: 10 },
 };
-const AT_ONCE = 10;
+const AT_ONCE = 14;
 const TIMEOUT_MS = 120_000;
 const LONG = [15, 30].map(longEnquiry);
 
@@ -55,11 +55,13 @@ const report = (model, readings) => {
   const seconds = (part) => (percentile(times, part) / 1000).toFixed(1);
   console.log(`\n${model}: ${usual.length} readings, ${sumOf(usual.map(({ values }) => values))} values`);
   console.log(`  wrong without a mark: ${sumOf(usual.map(({ silent }) => silent.length))}, in ${usual.filter(({ silent }) => silent.length).length} readings`);
+  const conflicts = usual.filter(({ id }) => enquiries.some((enquiry) => enquiry.id === id && enquiry.conflict && !enquiry.isArguable));
+  console.log(`  two values in the message, not told: ${sumOf(conflicts.map(({ untold }) => untold.length))} of ${conflicts.length}`);
   console.log(`  wrong with a mark: ${sumOf(usual.map(({ marked }) => marked.length))}, needless marks: ${sumOf(usual.map(({ needless }) => needless.length))}`);
   console.log(`  time: median ${seconds(0.5)} s, 95% within ${seconds(0.95)} s, longest ${seconds(1)} s`);
   console.log(`  cost of one reading: ${(sumOf(usual.map(costOf)) / usual.length).toFixed(5)} USD, all calls ${sumOf(readings.map(costOf)).toFixed(3)} USD`);
-  for (const { id, round, silent, marked, needless } of graded.filter((grade) => grade.silent.length + grade.marked.length + grade.needless.length)) {
-    console.log(`    ${id} #${round + 1}: silent [${silent.join('; ')}] marked [${marked.join('; ')}] needless [${needless.join('; ')}]`);
+  for (const { id, round, silent, untold, marked, needless } of graded.filter((grade) => [grade.silent, grade.untold, grade.marked, grade.needless].some(({ length }) => length))) {
+    console.log(`    ${id} #${round + 1}: silent [${silent.join('; ')}] untold [${untold.join('; ')}] marked [${marked.join('; ')}] needless [${needless.join('; ')}]`);
   }
   for (const { id, ms, input, output } of graded.filter((grade) => grade.id.startsWith('dluga'))) console.log(`    ${id}: ${ms} ms, ${input} + ${output} tokens`);
   for (const { id, ms, failure } of readings.filter((reading) => reading.failure)) console.log(`    ${id}: ${ms} ms, NOT READ, ${failure}`);

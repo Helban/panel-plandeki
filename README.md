@@ -81,6 +81,7 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
   as an HMAC under a key that is thrown away at midnight. An IPv6 address counts by its /64 network.
 - A sample nobody has changed is answered from its stored reading, for free.
 - A thing we do not sell stays on the list without a price until a person matches it to the catalogue or removes it.
+- When a message gives two values for the same thing, the field stays empty, both stand beside it, and a person decides.
 - "Not stated" is not "no": an item whose message does not mention installation has no price until a person decides.
 - A reading may only name codes from the catalogue. Any other code counts as no match.
 - All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong
@@ -88,16 +89,17 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 
 ## Which model reads
 
-`claude-sonnet-5-6`, measured on 24 December 2026 on 28 invented enquiries, three times each:
+`claude-sonnet-5-6`, measured on 24 December 2026 on 33 invented enquiries, three times each:
 
 | | Haiku 5.5 | Sonnet 5.6 |
 |---|---|---|
-| wrong values without a warning, of 1215 | 6 | 0 |
-| time of one reading, median / longest | 3.6 s / 7.6 s | 2.3 s / 6.1 s |
-| cost of one reading | 0.0007 USD | 0.0090 USD |
+| wrong values without a warning, of 1350 | 0 | 0 |
+| two different values in the message, not reported, of 18 | 6 | 0 |
+| time of one reading, median / longest | 4.2 s / 10.6 s | 2.5 s / 6.3 s |
+| cost of one reading | 0.0007 USD | 0.0091 USD |
 
-All six were messages giving two different numbers for the same thing: Haiku picked one and did not say so. Fifteen
-items fit in the limit of 4000 output tokens, thirty do not.
+The difference is in messages that say "8 pieces" at the top and "6 pieces" at the end. In two of the six such messages
+Haiku picked one value every time and did not say so. Fifteen items fit in the limit of 4000 output tokens, thirty do not.
 
 ## Traps
 

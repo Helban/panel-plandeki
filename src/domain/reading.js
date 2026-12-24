@@ -2,6 +2,7 @@ import { isQuantity, isSide } from './corrections.js';
 import { isCountedInPieces, toMillimetres } from './units.js';
 
 const NOT_GIVEN = 'BRAK';
+const OTHER_UNIT = 'INNA';
 const MAX_TEXT = 300;
 
 const storedFlag = (flag) => (flag === null ? null : Number(flag));
@@ -13,6 +14,9 @@ const usableSide = (value, unit) => {
   const side = toMillimetres({ value, unit });
   return isSide(side) ? side : null;
 };
+
+/** Zero is an answer too: a sheet without eyelets. */
+const usableSpacing = (value, unit) => (value === 0 ? 0 : usableSide(value, unit));
 
 /** The model may change the case of a listed value. A code that is not in our catalogue counts as no match. */
 const matchedCode = (code, catalogueCodes) => catalogueCodes.find((known) => known === code.toUpperCase()) ?? null;
@@ -31,7 +35,7 @@ const lineFromItem = (item, catalogueCodes) => {
     width_mm: usableSide(item.width, item.widthUnit),
     height_mm: usableSide(item.height, item.heightUnit),
     color: clip(item.color),
-    eyelet_spacing_mm: usableSide(item.eyeletSpacing, item.eyeletUnit),
+    eyelet_spacing_mm: usableSpacing(item.eyeletSpacing, item.eyeletUnit),
     installation: storedFlag(item.installation),
     source_text: item.sourceText.trim(),
   };
@@ -69,11 +73,15 @@ const decimalComma = (number) => String(number).replace('.', ',');
 
 const stated = (number, unit) => (number === null ? null : { unit, text: [decimalComma(number), unit].filter(Boolean).join(' ') });
 
-const statedSize = (number, unit) => stated(number, unit.toUpperCase() === NOT_GIVEN ? null : unit);
+const statedSize = (number, listedUnit) => {
+  const unit = listedUnit.toUpperCase();
+  if (unit === OTHER_UNIT) return stated(number, '');
+  return stated(number, unit === NOT_GIVEN ? null : listedUnit);
+};
 
 /**
  * What the client wrote in a field, also when it was not usable: "4" without a unit, or "25 kg" of a thing sold
- * in pieces. A size without a unit has the unit null.
+ * in pieces. A size without a unit has the unit null, and one in a unit outside our list an empty one.
  */
 export const statedIn = (item) => ({
   quantity: stated(item.quantity, isCountedInPieces(item.quantityUnit) ? '' : item.quantityUnit),

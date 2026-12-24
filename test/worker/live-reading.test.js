@@ -137,6 +137,8 @@ test('a sender we know by e-mail or tax id is not added twice', async () => {
   assert.equal(newest(await visitor.submit({ message: 'druga' })).customer.id, 'siedem-stogow');
   from({});
   assert.equal(newest(await visitor.submit({ message: 'trzecia' })).customer.id, 'klient-3');
+  // Two senders without an e-mail and a tax id have nothing in common.
+  assert.equal(newest(await visitor.submit({ message: 'czwarta' })).customer.id, 'klient-4');
 });
 
 test('a line added by hand never takes the place of a removed one', async () => {

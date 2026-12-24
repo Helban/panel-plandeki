@@ -172,6 +172,10 @@ test('two values in one message stand beside the line', async () => {
   await page.click('#read-message');
   await page.waitForSelector('.issues');
   assert.equal((await page.innerText('.issues')).replace(/\s*\n\s*/g, ' | '), 'Uzupełnij: liczba sztuk | Sprawdź: Raz jest 8, a raz 6 sztuk.');
+  await page.fill('#nowe-1-1-quantity', '8');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.sums');
+  assert.equal(await page.locator('.issues').count(), 0);
 });
 
 for (const width of [320, 390, 834, 1280]) {

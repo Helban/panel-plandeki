@@ -119,7 +119,7 @@ const eyeletGap = ({ sideMm, length }, spacingMm, scale) => {
  */
 const eyelets = (sheet, line) => {
   const isScaleKnown = line.widthMm !== null || line.heightMm !== null;
-  if (line.eyeletSpacingMm === null || !isScaleKnown) return [];
+  if (!line.eyeletSpacingMm || !isScaleKnown) return [];
   const edges = finishedEdges(sheet, line, EYELET_INSET)
     .map((edge) => ({ ...edge, gap: eyeletGap(edge, line.eyeletSpacingMm, sheet.scale) }));
   const smallestGap = Math.min(...edges.map(({ gap }) => gap));

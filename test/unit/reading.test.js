@@ -73,7 +73,26 @@ test('an empty field says why it is empty', () => {
     issuesFor({ ...readItem, quantity: null, conflict: 'Raz 8, raz 6 sztuk.' }),
     [['toFillIn', 'quantity', undefined], ['conflict', 'conflict', 'Raz 8, raz 6 sztuk.']],
   );
+  assert.deepEqual(issuesFor({ ...readItem, width: 40, widthUnit: 'INNA' }), [['unusable', 'widthMm', '40']]);
+  assert.deepEqual(issuesFor({ ...readItem, width: 4.5, widthUnit: 'brak' }), [['withoutUnit', 'widthMm', '4,5']]);
   assert.deepEqual(issuesOf({ widthMm: null }, TARPAULIN, null), ['toFillIn widthMm !']);
+});
+
+test('a conflict is settled by a correction, but only when nothing is left to fill in', () => {
+  const read = { ...readItem, quantity: null, conflict: 'Raz 8, raz 6 sztuk.' };
+  const kindsFor = (change, isCorrected) =>
+    lineIssues({ ...complete, ...change }, TARPAULIN, { enquiryBody: BODY, readItem: read, isCorrected }).map(({ kind }) => kind);
+  assert.deepEqual(kindsFor({ quantity: null }, true), ['toFillIn', 'conflict']);
+  assert.deepEqual(kindsFor({}, false), ['conflict']);
+  assert.deepEqual(kindsFor({}, true), []);
+});
+
+test('no eyelets at all is an answer, not a missing one', () => {
+  const spacingOf = (change) => linesFromReading('wiata', { items: [{ ...readItem, ...change }] }, ['PL-650'])[0].eyelet_spacing_mm;
+  assert.equal(spacingOf({ eyeletSpacing: 0, eyeletUnit: 'BRAK' }), 0);
+  assert.equal(spacingOf({ eyeletSpacing: null }), null);
+  assert.equal(spacingOf({ eyeletSpacing: 50, eyeletUnit: 'CM' }), 500);
+  assert.equal(spacingOf({ eyeletSpacing: -5, eyeletUnit: 'cm' }), null);
 });
 
 test('a code from outside the catalogue is no match, and only its unit may be something else than pieces', () => {

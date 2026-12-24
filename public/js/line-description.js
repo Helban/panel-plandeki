@@ -20,11 +20,14 @@ const priceExplanation = (line) => {
 
 const paragraph = (text, className = '') => (text ? [element('p', { className }, text)] : []);
 
+const eyeletsOf = ({ eyeletSpacingMm, eyeletsStated }, unknownEyelets) => {
+  if (eyeletSpacingMm === 0) return texts.noEyelets;
+  return eyeletSpacingMm === null ? unknownEyelets(eyeletsStated) : texts.eyelets(formatSpacing(eyeletSpacingMm));
+};
+
 /** The drawing and the words of a line, the same in the enquiry, in the quote and for the customer. */
 export const lineDescription = (line, { unknownEyelets, source }) => {
-  const eyelets = line.eyeletSpacingMm === null
-    ? unknownEyelets(line.eyeletsStated)
-    : texts.eyelets(formatSpacing(line.eyeletSpacingMm));
+  const eyelets = eyeletsOf(line, unknownEyelets);
   const picture = drawing(line);
   // Eyelets are a matter of tarpaulins: nobody misses them on a screw.
   const details = [line.color && texts.color(line.color), line.item || line.eyeletSpacingMm !== null ? eyelets : ''];

@@ -1,6 +1,6 @@
 const text = { type: 'string' };
 const optionalNumber = { type: ['number', 'null'] };
-const lengthUnit = { type: 'string', enum: ['mm', 'cm', 'm', 'BRAK'] };
+const lengthUnit = { type: 'string', enum: ['mm', 'cm', 'm', 'INNA', 'BRAK'] };
 
 /** Every property is required: a model can skip an optional one even when the message has a value for it. */
 const record = (properties) => ({

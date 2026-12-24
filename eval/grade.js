@@ -35,8 +35,9 @@ const lineView = (row) => ({
 
 const wrongFields = (line, expected) => Object.keys(FIELDS).filter((field) => !FIELDS[field]({ line, expected }));
 
-/** A mark on the field itself, or one that tells the person to compare the whole line with the message. */
-const isMarked = (issues, field) => issues.some((issue) => issue.field === field || ['conflict', 'sourceNotFound'].includes(issue.kind));
+/** A mark on the field itself, a conflict about that field, or a source that sends the person back to the message. */
+const isMarked = (issues, field, conflict) => issues.some((issue) =>
+  issue.field === field || issue.kind === 'sourceNotFound' || (issue.kind === 'conflict' && field === conflict));
 
 /** Takes the read line that differs least from what was expected. */
 const takeClosest = (lines, expected) => {
@@ -45,14 +46,14 @@ const takeClosest = (lines, expected) => {
   return closest;
 };
 
-const gradeLine = ({ line, issues }, expected, { conflict }) => {
+const gradeLine = ({ line, issues }, expected, { conflict, isArguable }) => {
   const wrong = wrongFields(line, expected);
-  const isDoubtful = conflict && !isMarked(issues, conflict);
+  const isTold = issues.some(({ kind }) => kind === 'conflict');
   return {
     values: FIELD_COUNT,
-    silent: [...wrong.filter((field) => !isMarked(issues, field)), ...(isDoubtful ? ['conflict'] : [])]
-      .map((field) => `${field}: ${line[field] ?? 'puste'}`),
-    marked: wrong.filter((field) => isMarked(issues, field)),
+    silent: wrong.filter((field) => !isMarked(issues, field, conflict)).map((field) => `${field}: ${line[field] ?? 'puste'}`),
+    untold: conflict && !isTold && !isArguable ? [`${conflict}: ${line[conflict]}`] : [],
+    marked: wrong.filter((field) => isMarked(issues, field, conflict)),
     needless: issues.filter(({ kind }) => kind === 'sourceNotFound' || (kind === 'conflict' && !conflict)).map(({ kind }) => kind),
   };
 };
@@ -69,11 +70,12 @@ export const gradeReading = (enquiry, raw) => {
     const closest = takeClosest(lines, expected);
     return closest
       ? gradeLine(closest, expected, enquiry)
-      : { values: FIELD_COUNT, silent: [`brak pozycji ${expected.name ?? expected.code}`], marked: [], needless: [] };
+      : { values: FIELD_COUNT, silent: [`brak pozycji ${expected.name ?? expected.code}`], untold: [], marked: [], needless: [] };
   });
   return {
     values: grades.reduce((sum, { values }) => sum + values, 0),
     silent: [...grades.flatMap(({ silent }) => silent), ...lines.map(({ line }) => `zbędna pozycja ${line.name}`)],
+    untold: grades.flatMap(({ untold }) => untold),
     marked: grades.flatMap(({ marked }) => marked),
     needless: grades.flatMap(({ needless }) => needless),
   };
