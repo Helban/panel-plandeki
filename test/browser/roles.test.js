@@ -149,3 +149,43 @@ test('a start link still opens something when the copy takes no more changes', a
   await open('?start=zapytanie', '.order-row');
   assert.ok(await page.isVisible('#start-again'));
 });
+
+test('somebody only looking around makes the bell quiet too, and it stays quiet after their first change', async () => {
+  assert.equal(await page.innerText('#bell-count'), '1');
+  await page.click('#bell');
+  await page.waitForSelector('.history .is-new');
+  await page.waitForFunction(() => document.getElementById('bell-count').textContent === '');
+  assert.equal(await page.isVisible('#start-again'), false, 'looking creates no copy');
+  await open('#zapytanie/ogrodek', '#ogrodek-1-quantity');
+  await page.fill('#ogrodek-1-quantity', '3');
+  const marked = page.waitForResponse('**/api/bell');
+  await page.keyboard.press('Enter');
+  await marked;
+  await page.waitForFunction(() => document.getElementById('bell-count').textContent === '');
+});
+
+test('a click that began while the page still showed the office is not done as the owner', async () => {
+  await open('#zapytanie/ogrodek', '#prepare-quote');
+  await page.fill('#ogrodek-1-quantity', '3');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#start-again:visible');
+  await page.locator('#prepare-quote').hover();
+  await page.mouse.down();
+  const other = await page.context().newPage();
+  await other.goto(panel.address);
+  await other.click('#role-owner');
+  await other.waitForSelector('#role-owner[aria-pressed=true]');
+  const refreshed = page.waitForResponse('**/api/panel');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await (await refreshed).finished();
+  await page.mouse.up();
+  await page.waitForSelector('#notice p');
+  assert.match(await page.innerText('#notice'), /Rolę zmieniono w innej karcie/);
+  assert.equal(await page.locator('#send-quote').count(), 0);
+});
+
+test('the crew is told on a phone too that the company is invented', async () => {
+  await page.setViewportSize(PHONE);
+  await switchTo('crew');
+  assert.match(await page.innerText('.about'), /Firma jest zmyślona/);
+});

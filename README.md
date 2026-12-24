@@ -67,8 +67,9 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 - The crew's answer is put together field by field without prices, quotes and enquiries (`src/domain/crew-view.js`).
 - A quote above 5 000 zł net waits for the owner before it can be sent. One she prepares herself needs nobody else.
   Sent back by her, it is deleted and the enquiry opens for corrections.
+- Somebody without a copy makes the bell quiet on their page only, and the copy hears about it with the first change.
 - The bell shows what other roles and customers did, and counts what came since that role last looked at it.
-- Every change says which role the tab was showing. A tab left behind by a switch in another one is refused and shown
+- Every change says which role the tab was showing when it was drawn last. A tab left behind by a switch in another one is refused and shown
   the real role, or it would act with rights its screen does not show.
 - The number of a quote is never used twice, not even after a draft was deleted.
 - New enquiries go in as the office: the page changes the role when the owner sends one.
@@ -124,8 +125,8 @@ Haiku picked one value every time and did not say so. Fifteen items fit in the l
 ## Traps
 
 - The CSV file is for a double click in a Polish Excel: semicolons, decimal commas, the UTF-8 mark, and days written as
-  "18 gru 2026", because a day in digits does not fit a new column and shows as ########. Two-digit days of March are
-  still a pixel too wide. Text that would become a formula or a number gets an apostrophe in front.
+  "18 gru 2026", because a day in digits does not fit a new column and shows as ########. 10 to 31 March are still
+  a pixel too wide (all twelve months measured in Excel 16). Text that would become a formula or a number gets an apostrophe in front.
 - `panel-plandeki-check` lets everybody through Turnstile, because it uses the public test key. Its `ANTHROPIC_API_KEY`
   is therefore set to a real key only for the time of a check, and to `off` afterwards.
 - Changing the tables or the sample data requires a higher `COPY_VERSION` in `src/copy/schema.js`.

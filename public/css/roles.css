@@ -130,9 +130,13 @@
     grid-column: 1 / -1;
     margin-top: 0.5rem;
   }
-  /* Somebody in the crew has seen the sentence about the company already, and needs the big button on the first screen. */
-  [data-role="crew"] .about {
+  /* The crew needs the big button on the first screen, so of the sentence only the part about the invented company stays. */
+  [data-role="crew"] .invitation {
     display: none;
+  }
+
+  [data-role="crew"] .side .about {
+    grid-column: 1 / -1;
   }
 
   [data-role="crew"] .side header .role-area {
@@ -140,17 +144,17 @@
   }
 
   [data-role="crew"] #roles {
-    grid-row: 2;
+    grid-row: 3;
     grid-column: 1 / -1;
     margin-top: 0.4rem;
   }
 
   [data-role="crew"] .role-note {
-    grid-row: 3;
+    grid-row: 4;
   }
 
   [data-role="crew"] #own-copy {
-    grid-row: 3;
+    grid-row: 4;
     grid-column: 2;
     margin-top: 0.4rem;
   }

@@ -12,9 +12,11 @@ let shownRole = null;
 const inTurn = (send) => enqueue(async () => {
   const answer = await send();
   shownCopy = answer.copy;
-  shownRole = answer.role;
   return answer;
 });
+
+/** Called with every redraw: until then the person sees, and means, the role from before. */
+export const rememberShownRole = (role) => { shownRole = role; };
 
 /** The copy this tab is showing: the Worker refuses to show or change any other one in its place. */
 const shownCopyHeader = () => (shownCopy ? { 'X-Panel-Copy': shownCopy } : {});

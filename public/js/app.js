@@ -27,14 +27,17 @@ const barText = document.getElementById('bar-text');
 const barActions = document.getElementById('bar-actions');
 
 let panel = null;
+let hasSeenSampleNews = false;
 
 const draw = () => {
   const { section, isList, list, page, bar } = screenAt(location.hash, panel, actions);
   document.body.classList.toggle('shows-list', isList);
+  api.rememberShownRole(panel.role);
   document.body.dataset.role = panel.role;
   roleArea.replaceChildren(...roleSwitch(panel.role, actions.onSwitchRole));
-  bellCount.textContent = panel.bell.unread || '';
-  bellNews.textContent = panel.bell.unread ? texts.bell.unread(panel.bell.unread) : '';
+  const unread = !panel.copy && hasSeenSampleNews ? 0 : panel.bell.unread;
+  bellCount.textContent = unread || '';
+  bellNews.textContent = unread ? texts.bell.unread(unread) : '';
   sectionArea.replaceChildren(...navigation(panel.role, section));
   ownCopyArea.hidden = !panel.copy;
   listArea.replaceChildren(...list);
@@ -105,10 +108,22 @@ const update = async (pendingPanel, fallbackId = 'lines') => {
   }
 };
 
-/** Looking at the news makes the bell quiet, but only in a copy: looking around the sample data writes nothing. */
+/**
+ * Looking at the news makes the bell quiet. Looking around the sample data writes nothing, so until there is a copy
+ * only this page remembers it, and tells the copy as soon as the first change has made one.
+ */
 const quietBell = () => {
-  const { copy, bell } = panel;
-  if (copy && bell.unread > 0 && placeAt(location.hash).screen === 'bell') update(api.markSeen(bell.items[0].at), 'page-title');
+  const { copy, role, bell } = panel;
+  const isLooking = placeAt(location.hash).screen === 'bell';
+  if (!copy) {
+    if (!isLooking || hasSeenSampleNews) return;
+    hasSeenSampleNews = true;
+    keepFocus(draw, 'page-title');
+    return;
+  }
+  const isSeen = isLooking || (hasSeenSampleNews && role === 'office');
+  hasSeenSampleNews = false;
+  if (isSeen && bell.unread > 0) update(api.markSeen(bell.items[0].at), 'page-title');
 };
 
 const focusOpened = () => {

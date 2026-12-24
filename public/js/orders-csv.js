@@ -12,7 +12,8 @@ const STARTS_A_FORMULA = /^[=+\-@\t\r]/;
 // "1/2" would turn into a date and "0012" into 12.
 const LOOKS_LIKE_A_NUMBER = /^\d[\d\s.,:/e-]*$/i;
 const GROSZE_IN_ZLOTY = 100;
-// Excel takes "18 gru 2026" for a date and shows it whole. One in digits only does not fit a new column: ########.
+// Excel takes "18 gru 2026" for a date and shows it whole in a new column, all but 10 to 31 March. One in digits only
+// never fits: ########.
 const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const amount = (grosze) => (grosze / GROSZE_IN_ZLOTY).toFixed(2).replace('.', ',');
