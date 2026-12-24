@@ -227,7 +227,8 @@
   }
 
   #guide-open {
-    margin-top: 0;
+    justify-self: start;
+    margin-top: 0.4rem;
   }
 
   /* The crew's big button has to stay on the first screen, so while it is the one to press the step is one line. */

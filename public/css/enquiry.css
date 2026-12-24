@@ -116,11 +116,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .what {
+  .enquiry-line .what {
     grid-column: 1 / -1;
   }
 
-  .net {
+  .enquiry-line .net {
     grid-column: 2 / -1;
   }
 }
@@ -131,7 +131,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .net {
+  .enquiry-line .net {
     grid-column: 1 / -1;
   }
 }

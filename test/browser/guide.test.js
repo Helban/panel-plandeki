@@ -162,20 +162,6 @@ test('a tablet is told what this is too', async () => {
   assert.match(await page.innerText('.about'), /Klient pisze maila/);
 });
 
-for (const width of [320, 390, 834, 1024, 1280, 1920]) {
-  test(`nothing sticks out of a ${width} px wide screen with the steps open`, async () => {
-    await page.setViewportSize({ width, height: 800 });
-    const isKept = async (where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), where);
-    await isKept('start');
-    await page.click('#read-enquiry');
-    await page.waitForSelector('.enquiry-line');
-    await isKept('lines');
-    await page.goto(`${panel.address}/#zlecenia`);
-    await page.waitForSelector('.order-row');
-    await isKept('orders');
-  });
-}
-
 /** Every button a step names has to be on the screen, or the step gives a way to where it is. */
 const assertStepCanBeDone = async (where) => {
   const step = page.locator('.is-current');

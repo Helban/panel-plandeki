@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { dayInPoland } from '../../src/domain/orders.js';
 import { samplePanel } from '../../src/domain/sample-data.js';
+import { workingDay } from '../../src/domain/sample-days.js';
 import { todayView, weekOf } from '../../src/domain/today.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,5 +48,8 @@ test('the sample data gives the owner something to look at, whatever day it is',
     const { today } = samplePanel(now, 'owner');
     assert.deepEqual([today.unanswered.length, today.toApprove, today.late.length], [5, [45], 1], new Date(now).toISOString());
     assert.equal(today.accepted.length, 4, new Date(now).toISOString());
+    const tomorrow = now + DAY_MS;
+    // From Friday to Sunday the next working day is in another week.
+    if (workingDay(now, 1) === dayInPoland(tomorrow) && weekOf(now).to >= dayInPoland(tomorrow)) assert.deepEqual(today.thisWeek, [43], new Date(now).toISOString());
   }
 });

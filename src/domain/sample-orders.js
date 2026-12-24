@@ -31,7 +31,7 @@ export const PAST_ENQUIRIES = [
     customer_id: 'siedem-sekow',
     subject: 'Zasłony do hali',
     receivedDaysAgo: 12,
-    order: { stage: 'inSewing', inDays: 3 },
+    order: { stage: 'inSewing', inDays: 1 },
   },
   {
     id: 'taras',

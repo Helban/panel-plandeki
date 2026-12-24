@@ -133,7 +133,8 @@ Haiku picked one value every time and did not say so. Fifteen items fit in the l
 
 - The CSV file is for a double click in a Polish Excel: semicolons, decimal commas, the UTF-8 mark, and days written as
   "18 gru 2026", because a day in digits does not fit a new column and shows as ########. 10 to 31 March are still
-  a pixel too wide (all twelve months measured in Excel 16). Text that would become a formula or a number gets an apostrophe in front.
+  a pixel too wide (all twelve months measured in Excel 16). Text that would become a formula or a number gets
+  an apostrophe in front, which Excel shows. Measured with Aptos Narrow 11, the font Excel starts with now.
 - `panel-plandeki-check` lets everybody through Turnstile, because it uses the public test key. Its `ANTHROPIC_API_KEY`
   is therefore set to a real key only for the time of a check, and to `off` afterwards.
 - Changing the tables or the sample data requires a higher `COPY_VERSION` in `src/copy/schema.js`.
