@@ -1,5 +1,6 @@
 import { after, afterEach, before, beforeEach } from 'node:test';
 import * as playwright from 'playwright';
+import { startStandIns } from '../worker/stand-ins.js';
 import { startServer } from '../worker/visitor.js';
 
 // BROWSER=firefox or BROWSER=webkit runs the same tests in another engine, once it is installed.
@@ -17,7 +18,8 @@ export const openPanelBeforeEach = () => {
     },
   };
   before(async () => {
-    panel.server = await startServer();
+    panel.standIns = await startStandIns();
+    panel.server = await startServer({ services: panel.standIns.services });
     panel.address = String((await panel.server.listen()).url).replace(/\/$/, '');
     panel.browser = await engine.launch();
   });
@@ -25,6 +27,7 @@ export const openPanelBeforeEach = () => {
     // The browser is missing when its engine is not installed; the server must stop all the same.
     await panel.browser?.close();
     await panel.server.close();
+    panel.standIns.close();
   });
   beforeEach(async () => {
     panel.page = await panel.newVisitorPage();

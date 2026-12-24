@@ -38,7 +38,7 @@ const quotePage = (quote) => {
   return [
     element('h1', {}, texts.quoteTitle(quote.number)),
     element('p', { className: 'soft' }, formatDay(quote.sentAt)),
-    element('address', {}, element('strong', {}, quote.customer.name), quote.customer.person, element('br'), quote.customer.address),
+    element('address', {}, element('strong', {}, quote.customer.name || texts.unnamedCustomer), quote.customer.person, element('br'), quote.customer.address),
     lockedLines(quote.lines),
     sums(quote.total),
     ...(isOpen ? [] : [answerGiven(quote)]),

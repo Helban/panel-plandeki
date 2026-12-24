@@ -1,0 +1,111 @@
+import { addressOf } from './address.js';
+import { announce, element } from './dom.js';
+import { passHumanCheck } from './human-check.js';
+import { PanelError } from './request.js';
+import texts from './texts/pl.js';
+
+// The Worker refuses anything longer, see src/domain/submissions.js.
+const MAX_MESSAGE = 6000;
+
+let draft = null;
+
+const counter = (field) => {
+  const area = element('p', { className: 'soft', id: 'message-length' });
+  const show = () => {
+    const { length } = field.value.trim();
+    area.textContent = texts.compose.length(length, MAX_MESSAGE);
+    area.classList.toggle('late', length > MAX_MESSAGE);
+  };
+  field.addEventListener('input', show);
+  show();
+  return area;
+};
+
+const messageField = (original) => {
+  const field = element('textarea', { id: 'message-text', rows: 9, defaultValue: original?.body ?? '' });
+  field.setAttribute('aria-describedby', 'message-privacy message-length');
+  return field;
+};
+
+/** A sample nobody has changed is answered from its stored reading, and that needs no check. */
+const isUntouched = (message, original) => original?.readingOrigin === 'stored' && message === original.body;
+
+/**
+ * One way to send at a time. While a message is being read, the buttons stay where they are and say so;
+ * `disabled` would throw the keyboard off the pressed one.
+ */
+const submitter = ({ field, original, buttons, progress, checkArea, problem }, onCompose) => {
+  let isBusy = false;
+  const showBusy = (busy, text = '') => {
+    isBusy = busy;
+    field.readOnly = busy;
+    progress.textContent = text;
+    for (const button of buttons) button.setAttribute('aria-disabled', String(busy));
+  };
+  const submit = async ({ byHand }) => {
+    const message = field.value.trim();
+    const code = message === '' ? 'emptyMessage' : message.length > MAX_MESSAGE && 'messageTooLong';
+    problem.textContent = code ? texts.errors[code] : '';
+    if (code) {
+      field.focus();
+      return;
+    }
+    showBusy(true, byHand ? '' : texts.compose.reading);
+    try {
+      const token = byHand || isUntouched(message, original) ? null : await passHumanCheck(checkArea);
+      if (await onCompose({ message, basedOn: original?.id ?? null, byHand, token })) draft = null;
+    } catch (error) {
+      if (!(error instanceof PanelError)) throw error;
+      problem.textContent = texts.errors[error.code] ?? texts.errors.unavailable;
+      announce(problem.textContent);
+    } finally {
+      showBusy(false);
+    }
+  };
+  return (choice) => { if (!isBusy) submit(choice); };
+};
+
+const formFor = (original, onCompose) => {
+  const { compose } = texts;
+  const words = original ? compose.variant : compose.own;
+  const field = messageField(original);
+  const read = element('button', { type: 'submit', id: 'read-message', className: 'primary' }, texts.readEnquiry);
+  const byHand = element('button', { type: 'button', id: 'type-by-hand' }, compose.byHand);
+  const progress = element('p', { className: 'soft', role: 'status' });
+  const checkArea = element('div', { className: 'human-check' });
+  const problem = element('p', { className: 'field-error', id: 'message-problem' });
+  const form = element(
+    'form',
+    { className: 'compose', noValidate: true },
+    element('label', { htmlFor: field.id }, compose.label),
+    field,
+    counter(field),
+    element('p', { id: 'message-privacy' }, compose.privacy),
+    problem,
+    checkArea,
+    element('div', { className: 'choices' }, read, byHand),
+    progress,
+  );
+  const send = submitter({ field, original, buttons: [read, byHand], progress, checkArea, problem }, onCompose);
+  form.addEventListener('submit', (submission) => {
+    submission.preventDefault();
+    send({ byHand: false });
+  });
+  byHand.addEventListener('click', () => send({ byHand: true }));
+  return [
+    element('a', { className: 'back-link', href: original ? addressOf.enquiry(original.id) : addressOf.enquiryList }, original ? texts.backToEnquiry(original.subject) : texts.allEnquiries),
+    element('h1', { id: 'page-title', tabIndex: -1 }, words.title),
+    element('p', { className: 'soft' }, words.hint(original?.body)),
+    form,
+  ];
+};
+
+/**
+ * The form of a message to read. The same nodes come back at every redraw, so nothing typed is lost,
+ * also after a look at another screen.
+ */
+export const composeScreen = (original, { onCompose }) => {
+  const key = original?.id ?? null;
+  if (draft?.key !== key) draft = { key, page: formFor(original, onCompose) };
+  return { page: draft.page, bar: { text: [], actions: [] } };
+};

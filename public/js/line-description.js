@@ -26,6 +26,8 @@ export const lineDescription = (line, { unknownEyelets, source }) => {
     ? unknownEyelets(line.eyeletsStated)
     : texts.eyelets(formatSpacing(line.eyeletSpacingMm));
   const picture = drawing(line);
+  // Eyelets are a matter of tarpaulins: nobody misses them on a screw.
+  const details = [line.color && texts.color(line.color), line.item || line.eyeletSpacingMm !== null ? eyelets : ''];
   return element(
     'div',
     { className: 'what' },
@@ -34,7 +36,7 @@ export const lineDescription = (line, { unknownEyelets, source }) => {
       'div',
       { className: 'words' },
       element('p', { className: 'name' }, line.item?.name ?? line.name),
-      ...paragraph([line.color && texts.color(line.color), eyelets].filter(Boolean).join(', ')),
+      ...paragraph(details.filter(Boolean).join(', ')),
       ...(source ? [element('blockquote', { className: 'soft' }, `„${source}”`)] : []),
       ...paragraph(priceExplanation(line), 'soft'),
     ),

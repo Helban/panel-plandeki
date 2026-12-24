@@ -17,4 +17,10 @@ export const CATALOGUE = [
   { code: 'MONTAZ', name: 'Montaż u klienta', unit: 'piece', priceNet: 12000 },
 ];
 
+/** What a line can be matched to: installation is a property of a line, not a thing to order on its own. */
+export const SOLD_BY_SIZE = CATALOGUE.filter(({ covers }) => covers);
+
+/** Returns null for anything a line cannot be matched to. */
+export const parseCatalogueCode = (code) => (SOLD_BY_SIZE.some((item) => item.code === code) ? code : null);
+
 export const CATALOGUE_CODES = CATALOGUE.map(({ code }) => code);

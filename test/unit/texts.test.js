@@ -32,6 +32,7 @@ test('every error code the Worker sends has a sentence, and no sentence is left 
   const sent = [
     ...worker.matchAll(/new ApiError\(\d+, '(\w+)'\)/g),
     ...worker.matchAll(/error: '(\w+)'/g),
+    ...worker.matchAll(/problem: '(\w+)'/g),
     ...worker.matchAll(/new Refusal\('(\w+)'\)/g),
   ].map((match) => match[1]);
   const explained = new Set([...Object.keys(texts.errors), ...Object.keys(texts.customerErrors)]);

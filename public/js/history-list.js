@@ -26,6 +26,7 @@ const dayChange = ({ from, to }) => {
 
 const sentence = (event, order) => {
   if (event.kind === 'lineCorrected') return correction(event);
+  if (['lineAdded', 'lineRemoved', 'lineMatched'].includes(event.kind)) return texts.history[event.kind](event.linePosition, event.to);
   if (event.kind === 'daySet') return dayChange(event);
   if (event.kind === 'stageMoved') return texts.history.stageMoved(stageName(event.from, order), stageName(event.to, order));
   return texts.history[event.kind](event.to);

@@ -5,6 +5,7 @@ import { enquiryLine, showFirstMissing } from './enquiry-line.js';
 import { formatMoment } from './format.js';
 import { lockedLines } from './locked-line.js';
 import { message } from './message.js';
+import { addLineButton, readingNews } from './own-lines.js';
 import { sums } from './sums.js';
 import texts from './texts/pl.js';
 
@@ -16,12 +17,17 @@ const readAction = (enquiry, onRead) =>
     element('span', { className: 'soft' }, texts.readHint),
   );
 
-const editableLines = (lines, onCorrect) =>
-  element(
+const editableLines = (enquiry, panel, actions) => {
+  // The stored readings stay a clean first screen; anything read live or typed in may need a line less.
+  const isOwn = enquiry.readingOrigin !== 'stored';
+  const context = { catalogue: panel.catalogue, isOwn };
+  return element(
     'div',
     { className: 'lines-area' },
-    element('ol', { className: 'lines' }, ...lines.map((line) => enquiryLine(line, onCorrect))),
+    element('ol', { className: 'lines' }, ...enquiry.lines.map((line) => enquiryLine(line, context, actions))),
+    ...(isOwn ? [element('div', { className: 'add-line' }, addLineButton(enquiry, actions.onAddLine))] : []),
   );
+};
 
 /** What happened to the last quote, when the enquiry is open for corrections again. */
 const lastQuote = ({ status, quote }) =>
@@ -29,24 +35,32 @@ const lastQuote = ({ status, quote }) =>
     ? [element('p', { className: 'last-quote' }, texts.lastQuote[quote.status], ' ', element('a', { href: addressOf.quote(quote.number) }, texts.showQuote(quote.number)))]
     : []);
 
-const lineList = (enquiry, onCorrect) => [
+const lineList = (enquiry, panel, actions) => [
   element(
     'div',
     { className: 'lines-head' },
     element('h2', { id: 'lines', tabIndex: -1 }, texts.lines),
     element('p', { className: 'soft' }, enquiry.status === 'quoted' ? texts.linesLocked : texts.readingOrigins[enquiry.readingOrigin]),
   ),
+  ...readingNews(enquiry, panel.enquiries.find(({ status }) => status === 'new') ?? panel.enquiries.find(({ readingOrigin }) => readingOrigin === 'stored')),
   ...(enquiry.deadline ? [element('p', { className: 'soft' }, texts.deadline(enquiry.deadline))] : []),
   ...lastQuote(enquiry),
-  enquiry.status === 'quoted' ? lockedLines(enquiry.lines) : editableLines(enquiry.lines, onCorrect),
+  enquiry.status === 'quoted' ? lockedLines(enquiry.lines) : editableLines(enquiry, panel, actions),
 ];
 
-const page = (enquiry, { onRead, onCorrect }) => [
+/** The way to see what a change in the message does to the reading and to the price. */
+const tryAnother = (enquiry) =>
+  element('p', { className: 'try-another' }, element('a', { id: 'try-another', className: 'button', href: addressOf.variantOf(enquiry.id) }, texts.compose.variant.title));
+
+const senderOf = ({ customer: { name, person }, receivedAt }) =>
+  [name || texts.unnamedCustomer, person, formatMoment(receivedAt)].filter(Boolean).join(', ');
+
+const page = (enquiry, panel, actions) => [
   element('a', { className: 'back', href: addressOf.enquiryList }, texts.allEnquiries),
   element('h1', { id: 'page-title', tabIndex: -1 }, enquiry.subject),
-  element('p', { className: 'soft' }, `${enquiry.customer.name}, ${enquiry.customer.person}, ${formatMoment(enquiry.receivedAt)}`),
+  element('p', { className: 'soft' }, senderOf(enquiry)),
   message(enquiry.body, enquiry.lines.map((line) => line.sourceText)),
-  ...(enquiry.status === 'new' ? [readAction(enquiry, onRead)] : lineList(enquiry, onCorrect)),
+  ...(enquiry.status === 'new' ? [readAction(enquiry, actions.onRead)] : [tryAnother(enquiry), ...lineList(enquiry, panel, actions)]),
 ];
 
 const showMissing = (lines) => {
@@ -57,6 +71,7 @@ const showMissing = (lines) => {
 
 const bar = ({ id, status, lines, total, quote }, { onPrepare }) => {
   if (status === 'new') return { text: [], actions: [] };
+  if (lines.length === 0) return { text: [element('p', {}, texts.addLineToPrice)], actions: [] };
   if (!total) return { text: [element('p', {}, texts.completeToPrice)], actions: [showMissing(lines)] };
   return {
     text: [sums(total)],
@@ -66,4 +81,4 @@ const bar = ({ id, status, lines, total, quote }, { onPrepare }) => {
   };
 };
 
-export const enquiryScreen = (enquiry, actions) => ({ page: page(enquiry, actions), bar: bar(enquiry, actions) });
+export const enquiryScreen = (enquiry, panel, actions) => ({ page: page(enquiry, panel, actions), bar: bar(enquiry, actions) });

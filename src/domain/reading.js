@@ -7,7 +7,7 @@ const MAX_TEXT = 300;
 const storedFlag = (flag) => (flag === null ? null : Number(flag));
 
 /** The schema cannot limit the length of a text, so the code does. */
-const clip = (text) => text.trim().slice(0, MAX_TEXT);
+export const clip = (text) => text.trim().slice(0, MAX_TEXT);
 
 const usableSide = (value, unit) => {
   const side = toMillimetres({ value, unit });
@@ -47,6 +47,23 @@ export const linesFromReading = (enquiryId, { items }, catalogueCodes) =>
     position: index + 1,
     ...lineFromItem(item, catalogueCodes),
   }));
+
+/** A line a person is going to fill in. It starts as the item sold most often. */
+export const emptyLine = (enquiryId, position) => ({
+  id: lineId(enquiryId, position),
+  enquiry_id: enquiryId,
+  position,
+  name: '',
+  catalogue_code: 'PL-650',
+  quantity: null,
+  quantity_unit: '',
+  width_mm: null,
+  height_mm: null,
+  color: '',
+  eyelet_spacing_mm: null,
+  installation: null,
+  source_text: '',
+});
 
 const decimalComma = (number) => String(number).replace('.', ',');
 

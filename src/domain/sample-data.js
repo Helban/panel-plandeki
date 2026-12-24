@@ -88,9 +88,15 @@ export const storedReadingOf = (enquiryId, now) => {
   if (!Object.hasOwn(SAMPLE_READINGS, enquiryId)) return null;
   const { model, raw } = SAMPLE_READINGS[enquiryId];
   return {
-    readings: [{ enquiry_id: enquiryId, raw, origin: 'stored', model, read_at: now }],
+    readings: [{ enquiry_id: enquiryId, raw, origin: 'stored', model, problem: null, read_at: now }],
     enquiry_lines: linesFromReading(enquiryId, JSON.parse(raw), CATALOGUE_CODES),
   };
+};
+
+/** A copy of a sample nobody has changed needs no new reading. */
+export const storedReadingFor = (message) => {
+  const id = Object.keys(SAMPLE_MESSAGES).find((sampleId) => SAMPLE_MESSAGES[sampleId] === message);
+  return id ? { raw: SAMPLE_READINGS[id].raw, model: SAMPLE_READINGS[id].model } : null;
 };
 
 const pastEnquiries = (now) => PAST_ENQUIRIES.map(({ id, customer_id: customerId, subject, receivedDaysAgo }) => ({
@@ -103,7 +109,11 @@ const pastEnquiries = (now) => PAST_ENQUIRIES.map(({ id, customer_id: customerId
 
 const enquiryRecords = (now) => {
   const enquiries = [...openEnquiries(now), ...pastEnquiries(now)]
-    .map((enquiry) => ({ ...enquiry, body: SAMPLE_MESSAGES[enquiry.id] }));
+    .map((enquiry) => ({
+      ...enquiry,
+      body: SAMPLE_MESSAGES[enquiry.id],
+      address: CUSTOMERS.find(({ id }) => id === enquiry.customer_id).address,
+    }));
   const read = enquiries
     .filter((enquiry) => enquiry.status !== 'new')
     .map((enquiry) => storedReadingOf(enquiry.id, enquiry.received_at + HOUR_MS));

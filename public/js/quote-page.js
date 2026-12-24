@@ -51,7 +51,7 @@ const takeBack = ({ number, status }, onWithdraw) => {
 const page = (quote, address, { onWithdraw }) => [
   element('a', { className: 'back-link', href: addressOf.enquiry(quote.enquiry.id) }, texts.backToEnquiry(quote.enquiry.subject)),
   element('h1', { id: 'page-title', tabIndex: -1 }, texts.quoteTitle(quote.number)),
-  element('p', { className: 'soft' }, `${quote.customer.name}, ${quote.customer.person}, ${moment(quote)}`),
+  element('p', { className: 'soft' }, [quote.customer.name || texts.unnamedCustomer, quote.customer.person, moment(quote)].filter(Boolean).join(', ')),
   element(
     'div',
     { className: 'quote-state' },

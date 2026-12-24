@@ -1,6 +1,8 @@
 /** Every screen has its own address after the #, so "back", a refresh and a copied address all work. */
 export const addressOf = {
   enquiryList: '#zapytania',
+  newEnquiry: '#nowe-zapytanie',
+  variantOf: (id) => `#nowe-zapytanie/${id}`,
   enquiry: (id) => `#zapytanie/${id}`,
   quote: (number) => `#oferta/${number}`,
   orderList: '#zlecenia',
@@ -9,6 +11,7 @@ export const addressOf = {
 
 const PLACES = [
   { screen: 'enquiryList', pattern: /^#zapytania\/?$/ },
+  { screen: 'compose', pattern: /^#nowe-zapytanie(?:\/(.+))?$/ },
   { screen: 'enquiry', pattern: /^#zapytanie\/(.+)$/ },
   { screen: 'quote', pattern: /^#oferta\/(.*)$/ },
   { screen: 'orderList', pattern: /^#zlecenia\/?$/ },

@@ -3,7 +3,7 @@
 A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and
 installs them. Built so far: enquiries turned into items, corrected by a person, priced by code and
 sent as a quote the customer accepts by link, then followed as an order through its stages, with a day
-and a history. The sample messages were read by Claude; the answers are stored as the model wrote them.
+and a history. The sample messages were read by Claude beforehand; a changed or pasted message is read live.
 Every visitor gets a private copy that disappears seven days after the last change.
 
 ## Run
@@ -21,6 +21,10 @@ TypeScript support and cannot load `cloudflare.config.ts`.
     npm run lint
     npm run deploy        # needs `npx cf auth login` once
 
+The deployed Worker needs two secrets, `ANTHROPIC_API_KEY` and `TURNSTILE_SECRET` (`npx cf workers secrets update`).
+Tests replace both services with stand-ins from `test/worker/stand-ins.js`. The local server has no secrets, so there a
+live reading ends with the empty form.
+
 The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 
     node scripts/read-samples.js                     # reads the sample messages again, after a change of one or of the instructions
@@ -34,6 +38,7 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 - `src/worker.js` entrypoint. `src/api/` HTTP: routes, session cookie, answers.
 - `src/copy/` the Durable Object with one visitor's data, and its tables.
 - `src/reader/` what the model is told, the shape of its answer, the call. The Worker and the scripts share it.
+- `src/limits/` the Durable Object that counts what an address and everybody together have used up today.
 - `src/domain/` logic without platform objects: units, prices, what needs a second look, sample data,
   what the page shows.
 - `public/` files the browser gets exactly as they are here. `index.html` + `js/app.js` is the panel,
@@ -69,6 +74,13 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
   address with the first screen, so a refresh stays where the person is.
 - The model only reads. It never counts, sets a price or fills in what the message leaves out: an empty field says
   whether the client left it out, wrote it without a unit, or wrote something that cannot be used.
+- Before a live reading is paid for: the length of the message, Turnstile, a limit on bursts, then a place among the 5
+  readings of the copy, the 20 of the address and the 50 of everybody that day (UTC). Every failure after Turnstile ends
+  the same way: the message stays next to an empty form, and the rest of the panel works without the model.
+- The daily numbers live outside the visitors' copies, so starting again does not reset them. Addresses are kept only
+  as an HMAC under a key that is thrown away at midnight. An IPv6 address counts by its /64 network.
+- A sample nobody has changed is answered from its stored reading, for free.
+- A thing we do not sell stays on the list without a price until a person matches it to the catalogue or removes it.
 - "Not stated" is not "no": an item whose message does not mention installation has no price until a person decides.
 - A reading may only name codes from the catalogue. Any other code counts as no match.
 - All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong

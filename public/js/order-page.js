@@ -44,9 +44,9 @@ const dayFact = (order, onSetDay) => {
 
 const addressFact = ({ hasInstallation, address, customer }) => [
   element('h2', {}, hasInstallation ? texts.installationAddress : texts.customerAddress),
-  element('p', {}, customer.name),
-  element('p', {}, address),
-  element('p', {}, `${customer.person}, ${customer.phone}`),
+  element('p', {}, customer.name || texts.unnamedCustomer),
+  element('p', {}, address || texts.noAddress),
+  element('p', {}, [customer.person, customer.phone].filter(Boolean).join(', ')),
 ];
 
 export const orderScreen = (order, { onMove, onSetDay }) => ({

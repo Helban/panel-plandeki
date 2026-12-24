@@ -30,7 +30,7 @@ const orderRow = (order, onMove) =>
       'div',
       {},
       element('a', { className: 'subject', href: addressOf.order(order.number) }, order.enquiry.subject),
-      element('p', {}, order.customer.name),
+      element('p', {}, order.customer.name || texts.unnamedCustomer),
     ),
     element('p', { className: 'soft' }, amountOf(order)),
     element('p', { className: isLate(order) ? 'late' : '' }, dayText(order)),
@@ -60,7 +60,7 @@ const unreadEnquiries = (enquiries) =>
       { className: 'unread' },
       element('span', { className: 'status is-new' }, texts.newEnquiry),
       element('a', { href: addressOf.enquiry(id) }, subject),
-      element('span', { className: 'soft' }, customer.name),
+      element('span', { className: 'soft' }, customer.name || texts.unnamedCustomer),
     ));
 
 export const orderListScreen = ({ enquiries, orders }, { onMove }) => ({

@@ -55,7 +55,7 @@ export const withdrawQuote = (sql, number) => {
 
 const createOrder = (sql, { number, enquiry_id: enquiryId }) => {
   const { address } = sql.exec(
-    'SELECT address FROM customers WHERE id = (SELECT customer_id FROM enquiries WHERE id = ?)',
+    'SELECT address FROM enquiries WHERE id = ?',
     enquiryId,
   ).one();
   insertAll(sql, { orders: [{ quote_number: number, stage: 'toSew', day: '', address, created_at: Date.now() }] });

@@ -169,9 +169,10 @@ const sizeLine = ([x1, y1], [x2, y2], sideMm) => {
 /** A label running along a side shorter than itself sticks out above and below it. */
 const labelOverhang = (sheet, sideMm) => Math.max((metresLabel(sideMm).length * LABEL_CHARACTER - sheet.height) / 2, 0);
 
-/** One piece of the line, in the ordered colour, with its sizes. An item sold by the piece has no drawing. */
+/** One piece of the line, in the ordered colour, with its sizes. A thing sold by the piece, or with no known side, has no drawing. */
 export const drawing = (line) => {
-  if (line.item?.unit === 'piece') return null;
+  const isFlat = line.item ? line.item.unit === 'm2' : line.widthMm !== null || line.heightMm !== null;
+  if (!isFlat) return null;
   const sheet = sheetSize(line);
   const overhang = labelOverhang(sheet, line.heightMm);
   const [above, below] = [Math.max(MARGIN.top, overhang), Math.max(MARGIN.bottom, overhang)];

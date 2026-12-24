@@ -1,11 +1,14 @@
 import { parseCorrection } from '../domain/corrections.js';
 import { parseDay, parseStage } from '../domain/orders.js';
+import { parseCatalogueCode } from '../domain/catalogue.js';
 import { answerCustomerQuote, readCustomerQuote } from './customer-quote.js';
+import { addingEnquiry } from './new-enquiry.js';
 import { ApiError, json } from './responses.js';
 import { clearedSessionCookie, createSecret, sessionCookie } from './session.js';
 import { changePanel, readPanel, startOver } from './visitor.js';
 
-const MAX_BODY_CHARACTERS = 10_000;
+// A message of 6000 characters, a Turnstile token of up to 2048 and the escapes of JSON.
+const MAX_BODY_CHARACTERS = 30_000;
 
 const readBody = async (request) => {
   // Refuses a declared giant before reading it; the second check covers a body without a length.
@@ -33,6 +36,23 @@ const change = async ({ request, env }, applyTo) => {
 };
 
 const readEnquiry = (call) => change(call, (copy, secret) => copy.readEnquiry(secret, call.params.id));
+
+const addEnquiry = async (call) => {
+  const { message: text, basedOn, byHand: isByHand, token } = await readBody(call.request);
+  return change(call, await addingEnquiry(call, { text, basedOn, isByHand, token }));
+};
+
+const showSiteKey = ({ env }) => json({ siteKey: env.TURNSTILE_SITE_KEY });
+
+const addLine = (call) => change(call, (copy, secret) => copy.addLine(secret, call.params.id));
+
+const removeLine = (call) => change(call, (copy, secret) => copy.removeLine(secret, call.params.id));
+
+const matchLine = async (call) => {
+  const code = parseCatalogueCode((await readBody(call.request)).code);
+  if (!code) throw new ApiError(422, 'badRequest');
+  return change(call, (copy, secret) => copy.matchLine(secret, call.params.id, code));
+};
 
 const correctLine = async (call) => {
   const correction = parseCorrection(await readBody(call.request));
@@ -74,9 +94,14 @@ const route = (method, pathname, handle) => ({ method, pattern: new URLPattern({
 
 const ROUTES = [
   route('GET', '/api/panel', showPanel),
+  route('GET', '/api/human-check', showSiteKey),
+  route('POST', '/api/enquiries', addEnquiry),
   route('POST', '/api/enquiries/:id/read', readEnquiry),
+  route('POST', '/api/enquiries/:id/lines', addLine),
   route('POST', '/api/enquiries/:id/quote', prepareQuote),
   route('POST', '/api/lines/:id', correctLine),
+  route('POST', '/api/lines/:id/remove', removeLine),
+  route('POST', '/api/lines/:id/catalogue', matchLine),
   route('POST', '/api/quotes/:number(\\d+)/send', sendQuote),
   route('POST', '/api/quotes/:number(\\d+)/withdraw', withdrawQuote),
   route('POST', '/api/orders/:number(\\d+)/stage', moveOrder),

@@ -1,4 +1,4 @@
-import { addressOf, startAddress } from './address.js';
+import { addressOf, placeAt, startAddress } from './address.js';
 import * as api from './api.js';
 import { customerAddress } from './customer-api.js';
 import { announce, element } from './dom.js';
@@ -30,7 +30,9 @@ const draw = () => {
   sectionArea.replaceChildren(...navigation(section));
   ownCopyArea.hidden = !panel.copy;
   listArea.replaceChildren(...list);
-  pageArea.replaceChildren(...page);
+  // Taking the form out of the page and putting it back would drop the focus and restart the check inside it.
+  const isInPlace = page.length === pageArea.childNodes.length && page.every((node, index) => node === pageArea.childNodes[index]);
+  if (!isInPlace) pageArea.replaceChildren(...page);
   barText.replaceChildren(...bar.text);
   barActions.replaceChildren(...bar.actions);
   barArea.hidden = bar.text.length === 0;
@@ -105,6 +107,21 @@ const quoteNumbered = (number) => panel.quotes.find((quote) => quote.number === 
 /** What the screens can do. */
 const actions = {
   onRead: (enquiryId) => update(api.readEnquiry(enquiryId)),
+  onCompose: async (submission) => {
+    if (!await update(api.addEnquiry(submission))) return false;
+    const [added] = panel.enquiries;
+    // Whoever has gone to look at something else while the message was being read stays there.
+    if (placeAt(location.hash).screen === 'compose') goTo(addressOf.enquiry(added.id));
+    announce(texts.enquiryAdded(added.lines.length));
+    return true;
+  },
+  onAddLine: async (enquiryId) => {
+    if (!await update(api.addLine(enquiryId))) return;
+    const { lines } = panel.enquiries.find(({ id }) => id === enquiryId);
+    document.getElementById(`${lines.at(-1).id}-quantity`)?.focus();
+  },
+  onRemoveLine: (lineId) => update(api.removeLine(lineId)),
+  onMatchLine: (lineId, code) => update(api.matchLine(lineId, code)),
   onCorrect: (lineId, field, value) => update(api.correctLine(lineId, field, value)),
   onPrepare: async (enquiryId) => {
     if (!await update(api.prepareQuote(enquiryId))) return;

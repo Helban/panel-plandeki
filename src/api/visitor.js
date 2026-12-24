@@ -1,4 +1,5 @@
 import { samplePanel } from '../domain/sample-data.js';
+import { visitorAddress } from '../limits/address.js';
 import { copyStub } from './copy-stub.js';
 import { ApiError } from './responses.js';
 import { createSecret, readSession } from './session.js';
@@ -29,9 +30,12 @@ export const readPanel = async (request, env) => {
 };
 
 const createCopy = async (request, env) => {
-  const visitorAddress = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const { success } = await env.NEW_COPIES.limit({ key: visitorAddress });
+  const address = visitorAddress(request);
+  const { success } = await env.NEW_COPIES.limit({ key: address });
   if (!success) throw new ApiError(429, 'tooManyCopies');
+  // Every copy writes about 80 rows, and the free plan of the platform stops the whole account at 100 000 a day.
+  const isWithinDay = await env.DAILY_USE.getByName('today').reserve('copy', { address, perAddress: env.LIMITS.copiesPerAddress });
+  if (!isWithinDay) throw new ApiError(429, 'tooManyCopiesToday');
 
   const id = env.COPIES.newUniqueId();
   const session = { copyId: id.toString(), secret: createSecret() };

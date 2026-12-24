@@ -1,5 +1,7 @@
 // Checks a deployed panel as two separate visitors.
 // Usage: node scripts/check-live.js <address> [seconds a copy lives, to wait for its removal]
+// With the seconds given it is the address of `--mode check`, where the Turnstile test key lets this script
+// through, and then it also reads one message live. That costs about one cent.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -56,6 +58,7 @@ const newVisitor = () => {
     sendQuote: (number) => send(`/api/quotes/${number}/send`, { method: 'POST' }),
     move: (number, stage) => send(`/api/orders/${number}/stage`, { method: 'POST', body: JSON.stringify({ stage }) }),
     openLink: (link) => send('/api/customer-quote', { headers: { Authorization: `Bearer ${link}` } }),
+    submit: (submission) => send('/api/enquiries', { method: 'POST', body: JSON.stringify(submission) }),
     accept: (link) => send('/api/customer-quote/accept', { method: 'POST', headers: { Authorization: `Bearer ${link}` } }),
     chooseHeight: () => send('/api/lines/wiata-2', { method: 'POST', body: '{"field":"heightMm","value":3000}' }),
   };
@@ -98,7 +101,17 @@ assert.ok(order.history.some(({ kind, from, to }) => kind === 'lineCorrected' &&
 assert.equal((await stranger.move(number, 'ready')).status, 422);
 console.log('the order moves for its owner only, and the history tells the whole way: ok');
 
+const TWELVE = gateEnquiry(await stranger.open()).body.replace('6 sztuk', '12 sztuk');
+const intruder = newVisitor();
+assert.deepEqual(await intruder.submit({ message: TWELVE }), { status: 403, panel: { error: 'notVerified' } });
+console.log('no live reading without a passed check: ok');
+
 if (lifetimeSeconds) {
+  const { panel: live } = await newVisitor().submit({ message: TWELVE, basedOn: 'wiata', token: 'XXXX.DUMMY.TOKEN.XXXX' });
+  const [read] = live.enquiries;
+  assert.deepEqual([read.readingOrigin, read.readingProblem, read.lines.map(({ quantity }) => quantity)], ['live', null, [12, 1]]);
+  console.log('a changed message is read live: ok');
+
   await sleep((Number(lifetimeSeconds) + EXPIRY_MARGIN_SECONDS) * 1000);
   assert.deepEqual(await owner.open(), { status: 410, panel: { error: 'copyExpired' } });
   console.log(`the copy is gone after ${lifetimeSeconds} s: ok`);

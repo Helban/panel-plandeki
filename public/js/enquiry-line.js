@@ -2,6 +2,7 @@ import { answersTo } from './answers.js';
 import { element } from './dom.js';
 import { formatMetres, formatMoney, parseMetres, parseWholeNumber } from './format.js';
 import { lineDescription } from './line-description.js';
+import { catalogueField, removeLineButton } from './own-lines.js';
 import { numberField } from './number-field.js';
 import texts from './texts/pl.js';
 
@@ -25,7 +26,7 @@ const correctionField = (line, field, onCorrect) => {
   const isSide = SIDES.includes(field);
   return numberField({
     id: fieldId(line, field),
-    label: texts.fields[field],
+    label: field === 'quantity' && line.quantityUnit ? texts.quantityIn(line.quantityUnit) : texts.fields[field],
     name: texts.fieldOfLine(texts.fields[field], line.position),
     describedBy: line.issues.some((issue) => issue.field === field) ? issueId(line, field) : null,
     unit: isSide ? texts.units.metre : null,
@@ -83,19 +84,32 @@ const issueRow = (line, issue, onCorrect) => {
 
 const eyeletsNotSettled = (stated) => (stated ? texts.eyeletsWithoutUnit(stated) : texts.eyeletsNotGiven);
 
-export const enquiryLine = (line, onCorrect) => {
-  const item = element(
+/** A thing we do not sell is only counted: its sizes have no meaning for a price until it is matched. */
+const fieldsOf = (line, onCorrect) => [
+  correctionField(line, 'quantity', onCorrect),
+  ...(line.item
+    ? [correctionField(line, 'widthMm', onCorrect), correctionField(line, 'heightMm', onCorrect), installationField(line, onCorrect)]
+    : []),
+  netAmount(line),
+];
+
+export const enquiryLine = (line, { catalogue, isOwn }, { onCorrect, onMatchLine, onRemoveLine }) => {
+  const rows = line.issues.map((issue) => {
+    const row = issueRow(line, issue, onCorrect);
+    if (issue.kind === 'notInCatalogue') row.append(catalogueField(line, catalogue, onMatchLine));
+    return row;
+  });
+  return element(
     'li',
-    { className: 'enquiry-line', id: line.id },
+    { className: line.item ? 'enquiry-line' : 'enquiry-line is-foreign', id: line.id },
     lineDescription(line, { source: line.sourceText, unknownEyelets: eyeletsNotSettled }),
-    correctionField(line, 'quantity', onCorrect),
-    correctionField(line, 'widthMm', onCorrect),
-    correctionField(line, 'heightMm', onCorrect),
-    installationField(line, onCorrect),
-    netAmount(line),
+    ...fieldsOf(line, onCorrect),
+    ...(rows.length > 0 ? [element('div', { className: 'issues' }, ...rows)] : []),
+    ...(isOwn ? [element(
+      'div',
+      { className: 'line-actions' },
+      ...(line.item ? [catalogueField(line, catalogue, onMatchLine)] : []),
+      removeLineButton(line, onRemoveLine),
+    )] : []),
   );
-  if (line.issues.length > 0) {
-    item.append(element('div', { className: 'issues' }, ...line.issues.map((issue) => issueRow(line, issue, onCorrect))));
-  }
-  return item;
 };

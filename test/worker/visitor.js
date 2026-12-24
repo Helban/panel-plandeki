@@ -3,11 +3,22 @@ import { bindings } from 'cf/config';
 
 export const ORIGIN = 'https://panel.test';
 
-export const startServer = async ({ lifetimeSeconds = 600 } = {}) => {
+const LIMITS = { readingsPerCopy: 5, readingsPerAddress: 20, readingsPerDay: 50, copiesPerAddress: 1000 };
+
+/** `services` are the addresses of stand-ins for Turnstile and the Claude API, see stand-ins.js. */
+export const startServer = async ({ lifetimeSeconds = 600, limits = {}, services = {} } = {}) => {
   const server = createTestServer({
     workers: [{
       projectDir: './',
-      envOverrides: { COPY_LIFETIME_SECONDS: bindings.text(String(lifetimeSeconds)) },
+      envOverrides: {
+        COPY_LIFETIME_SECONDS: bindings.text(String(lifetimeSeconds)),
+        LIMITS: bindings.json({ ...LIMITS, ...limits }),
+        TURNSTILE_SITE_KEY: bindings.text('1x00000000000000000000AA'),
+        TURNSTILE_SECRET: bindings.text('test'),
+        TURNSTILE_URL: bindings.text(services.turnstile ?? 'http://127.0.0.1:9/'),
+        ANTHROPIC_API_KEY: bindings.text('test'),
+        ANTHROPIC_URL: bindings.text(services.anthropic ?? 'http://127.0.0.1:9'),
+      },
     }],
   });
   await server.listen();
@@ -38,6 +49,10 @@ export const newVisitor = (server) => {
     },
     open: () => visitor.send('GET', '/api/panel'),
     read: (enquiryId, options) => visitor.send('POST', `/api/enquiries/${enquiryId}/read`, { body: {}, ...options }),
+    submit: (submission, options) => visitor.send('POST', '/api/enquiries', { body: { token: 'human', ...submission }, ...options }),
+    addLine: (enquiryId) => visitor.send('POST', `/api/enquiries/${enquiryId}/lines`),
+    removeLine: (lineId) => visitor.send('POST', `/api/lines/${lineId}/remove`),
+    match: (lineId, code) => visitor.send('POST', `/api/lines/${lineId}/catalogue`, { body: { code } }),
     correct: (lineId, field, value) => visitor.send('POST', `/api/lines/${lineId}`, { body: { field, value } }),
     prepare: (enquiryId) => visitor.send('POST', `/api/enquiries/${enquiryId}/quote`),
     sendQuote: (number) => visitor.send('POST', `/api/quotes/${number}/send`),

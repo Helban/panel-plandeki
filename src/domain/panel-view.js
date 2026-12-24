@@ -1,3 +1,4 @@
+import { SOLD_BY_SIZE } from './catalogue.js';
 import { historyView } from './history.js';
 import { lineIssues } from './line-issues.js';
 import { orderView } from './orders.js';
@@ -52,6 +53,8 @@ const enquiryView = (enquiry, { customer, catalogue, lines, reading, latestQuote
     receivedAt: enquiry.received_at,
     customer: { id: customer.id, name: customer.name, person: customer.person, email: customer.email },
     readingOrigin: reading?.origin ?? null,
+    itemsRead: read?.items.length ?? null,
+    readingProblem: reading?.problem ?? null,
     deadline: read?.deadline ?? '',
     lines: lineViews,
     // One unknown size means no total at all: a partial sum would look like the price.
@@ -114,6 +117,7 @@ export const panelView = (records) => {
   const enquiries = byId(records.enquiries);
   const quotes = quoteViews(records, { customers, enquiries });
   return {
+    catalogue: SOLD_BY_SIZE.map(({ code, name }) => ({ code, name })),
     enquiries: enquiryViews(records, { customers }),
     quotes,
     orders: orderViews(records, { customers, enquiries, quotes }),

@@ -1,7 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { customerView, panelView } from '../domain/panel-view.js';
 import { sampleRecords } from '../domain/sample-data.js';
-import { correctLine, readEnquiry } from './enquiry-changes.js';
+import { addLine, correctLine, matchLine, readEnquiry, removeLine } from './enquiry-changes.js';
+import { addEnquiry } from './new-enquiries.js';
 import { moveOrder, setOrderDay } from './order-changes.js';
 import { answerQuote, numberBehindLink, prepareQuote, sendQuote, withdrawQuote } from './quote-changes.js';
 import { insertAll, loadPanelRecords } from './records.js';
@@ -27,7 +28,7 @@ export class VisitorCopy extends DurableObject {
     const now = Date.now();
     const { sql } = this.ctx.storage;
     for (const table of TABLES) sql.exec(table);
-    sql.exec('INSERT INTO meta VALUES (?, ?, ?, ?)', COPY_VERSION, digest, now, now);
+    sql.exec('INSERT INTO meta VALUES (?, ?, ?, ?, 0)', COPY_VERSION, digest, now, now);
     insertAll(sql, sampleRecords(now));
     await this.#scheduleRemoval(now);
   }
@@ -41,6 +42,32 @@ export class VisitorCopy extends DurableObject {
 
   readEnquiry(secret, enquiryId) {
     return this.#change(secret, (sql) => readEnquiry(sql, enquiryId));
+  }
+
+  addEnquiry(secret, submission) {
+    return this.#change(secret, (sql) => addEnquiry(sql, submission));
+  }
+
+  /** Takes one of the live readings a copy may have. Starting over gives a new copy, but not a new day. */
+  async reserveReading(secret, limit) {
+    const digest = await digestOf(secret);
+    if (!this.#opensWith(digest)) return refused('no-copy');
+    if (this.#isOutdated()) return this.#expire();
+    const isReserved = this.#meta().live_readings < limit;
+    if (isReserved) this.ctx.storage.sql.exec('UPDATE meta SET live_readings = live_readings + 1');
+    return { ok: true, isReserved };
+  }
+
+  addLine(secret, enquiryId) {
+    return this.#change(secret, (sql) => addLine(sql, enquiryId));
+  }
+
+  removeLine(secret, lineId) {
+    return this.#change(secret, (sql) => removeLine(sql, lineId));
+  }
+
+  matchLine(secret, lineId, code) {
+    return this.#change(secret, (sql) => matchLine(sql, lineId, code));
   }
 
   correctLine(secret, lineId, correction) {

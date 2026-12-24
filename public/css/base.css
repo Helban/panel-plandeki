@@ -142,3 +142,14 @@ button.primary:hover,
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* What visitors paste can hold a word longer than the screen. */
+h1,
+.subject,
+.list-entry,
+.message,
+.words,
+.issue,
+.field > label {
+  overflow-wrap: anywhere;
+}

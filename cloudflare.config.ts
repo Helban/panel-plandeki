@@ -1,6 +1,8 @@
 import { bindings, defineConfig, exports } from 'cf/config';
 
 const SEVEN_DAYS_IN_SECONDS = '604800';
+// Turnstile's public test key: every visitor passes, automated ones too.
+const ALWAYS_PASSES_SITE_KEY = '1x00000000000000000000AA';
 
 // `--mode check` is a separate Worker with short-lived copies: a new version is tried there
 // before it replaces the one people have a link to.
@@ -21,14 +23,31 @@ export default defineConfig(({ mode }) => {
       env: {
         ASSETS: bindings.assets(),
         COPIES: bindings.durableObject({ worker: name, exportName: 'VisitorCopy' }),
+        DAILY_USE: bindings.durableObject({ worker: name, exportName: 'DailyUse' }),
         NEW_COPIES: bindings.rateLimit({
           namespace: isCheck ? '4102' : '4101',
           simple: { limit: 20, period: 60 },
         }),
+        READING_BURSTS: bindings.rateLimit({
+          namespace: isCheck ? '4104' : '4103',
+          simple: { limit: 5, period: 60 },
+        }),
         COPY_LIFETIME_SECONDS: bindings.text(isCheck ? '30' : SEVEN_DAYS_IN_SECONDS),
+        LIMITS: bindings.json({
+          readingsPerCopy: 5,
+          readingsPerAddress: 20,
+          readingsPerDay: isCheck ? 20 : 50,
+          copiesPerAddress: 50,
+        }),
+        TURNSTILE_SITE_KEY: bindings.text(isCheck ? ALWAYS_PASSES_SITE_KEY : '0x4AAAAAAG_kTVQ3Enxx_3M0'),
+        TURNSTILE_SECRET: bindings.secret(),
+        TURNSTILE_URL: bindings.text('https://challenges.cloudflare.com/turnstile/v0/siteverify'),
+        ANTHROPIC_API_KEY: bindings.secret(),
+        ANTHROPIC_URL: bindings.text('https://api.anthropic.com'),
       },
       exports: {
         VisitorCopy: exports.durableObject({ storage: 'sqlite' }),
+        DailyUse: exports.durableObject({ storage: 'sqlite' }),
       },
     },
   };

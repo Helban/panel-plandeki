@@ -24,9 +24,20 @@ const post = (path, body = {}) =>
     body: JSON.stringify(body),
   }));
 
+/** Not a view of the panel, so it needs no turn. */
+export const fetchSiteKey = () => request('/api/human-check');
+
 export const fetchPanel = () => inTurn(() => request('/api/panel', { headers: shownCopyHeader() }));
 
 export const readEnquiry = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/read`);
+
+export const addEnquiry = (submission) => post('/api/enquiries', submission);
+
+export const addLine = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/lines`);
+
+export const removeLine = (lineId) => post(`/api/lines/${encodeURIComponent(lineId)}/remove`);
+
+export const matchLine = (lineId, code) => post(`/api/lines/${encodeURIComponent(lineId)}/catalogue`, { code });
 
 export const correctLine = (lineId, field, value) => post(`/api/lines/${encodeURIComponent(lineId)}`, { field, value });
 

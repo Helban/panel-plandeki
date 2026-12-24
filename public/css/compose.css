@@ -1,0 +1,85 @@
+.new-enquiry {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0 1.25rem 0.5rem;
+  font-weight: 650;
+}
+
+.compose {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  max-width: 78ch;
+  margin-top: 1.25rem;
+}
+
+.compose label {
+  font-weight: 650;
+}
+
+.compose textarea {
+  width: 100%;
+  min-height: 13rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  color: inherit;
+  background: var(--paper);
+  font: inherit;
+  resize: vertical;
+}
+
+.compose textarea[readonly] {
+  background: var(--message);
+}
+
+.compose .choices {
+  margin-top: 0.5rem;
+}
+
+.compose p:empty,
+.human-check:empty {
+  display: none;
+}
+
+.try-another {
+  margin-top: 1rem;
+}
+
+.news {
+  max-width: 78ch;
+  margin-top: 0.75rem;
+  font-weight: 650;
+}
+
+.add-line,
+.line-actions {
+  grid-column: 1 / -1;
+}
+
+.line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.add-line {
+  margin-top: 1rem;
+}
+
+.catalogue-choice {
+  width: 16rem;
+  max-width: 100%;
+}
+
+/* Quantity and price only: the columns of the sizes would stand empty. */
+.enquiry-line.is-foreign .net {
+  grid-column: -2 / -1;
+}
+
+@media (max-width: 52rem) {
+  .new-enquiry {
+    margin: 0 1rem 0.5rem;
+  }
+}
