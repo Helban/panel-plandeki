@@ -15,7 +15,7 @@ test('the week runs from Monday to Sunday, by the calendar in Poland', () => {
 });
 
 const quote = (number, status, change) => ({ number, status, answeredAt: null, ...change });
-const order = (number, day, isLate = false) => ({ number, day, isLate });
+const order = (number, day, { isLate = false, stage = 'ready' } = {}) => ({ number, day, isLate, stage });
 
 test('every list takes in exactly what its name says', () => {
   const statuses = [null, 'draft', 'waiting', 'withdrawn', 'sent', 'accepted', 'rejected'];
@@ -29,10 +29,13 @@ test('every list takes in exactly what its name says', () => {
       quote(5, 'accepted', { answeredAt: NOW }),
       quote(6, 'rejected', { answeredAt: NOW }),
     ],
-    orders: [order(1, '2026-12-20', true), order(2, '2026-12-21', true), order(3, '2026-12-27'), order(4, '2026-12-28'), order(5, '')],
+    orders: [
+      order(1, '2026-12-20', { isLate: true }), order(2, '2026-12-23', { isLate: true }), order(3, '2026-12-27'), order(4, '2026-12-28'),
+      order(5, ''), order(6, '2026-12-21', { stage: 'done' }), order(7, '2026-12-24', { stage: 'toSew' }), order(8, '2026-12-26', { stage: 'done' }),
+    ],
   }, NOW);
   assert.deepEqual(unanswered, ['null', 'draft', 'waiting', 'withdrawn']);
-  assert.deepEqual([toApprove, thisWeek, late], [[1], [2, 3], [1, 2]]);
+  assert.deepEqual([toApprove, thisWeek, late], [[1], [3, 7], [1, 2]]);
   assert.deepEqual(accepted, [3, 5]);
 });
 

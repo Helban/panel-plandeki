@@ -70,7 +70,7 @@ export default {
     lists: {
       unanswered: 'Zapytania bez odpowiedzi',
       toApprove: 'Oferty do zatwierdzenia',
-      thisWeek: 'Zlecenia z terminem w tym tygodniu',
+      thisWeek: 'Zlecenia do zrobienia w tym tygodniu',
       late: 'Zlecenia po terminie',
       accepted: 'Wartość ofert przyjętych w ostatnich 30 dniach, netto',
     },

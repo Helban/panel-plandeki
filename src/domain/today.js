@@ -26,7 +26,8 @@ export const todayView = ({ enquiries, quotes, orders }, now) => {
   return {
     unanswered: enquiries.filter(({ quote }) => !ANSWERED.includes(quote?.status)).map(({ id }) => id),
     toApprove: numbersOf(quotes.filter(({ status }) => status === 'waiting')),
-    thisWeek: numbersOf(orders.filter(({ day }) => day >= week.from && day <= week.to)),
+    // What is late has a list of its own, and what is done needs nobody any more.
+    thisWeek: numbersOf(orders.filter(({ day, stage, isLate }) => day >= week.from && day <= week.to && stage !== 'done' && !isLate)),
     late: numbersOf(orders.filter(({ isLate }) => isLate)),
     accepted: numbersOf(quotes.filter(({ status, answeredAt }) => status === 'accepted' && answeredAt >= now - RECENT_DAYS * DAY_MS)),
   };
