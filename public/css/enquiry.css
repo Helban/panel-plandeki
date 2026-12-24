@@ -118,8 +118,8 @@
   outline-offset: 0.4rem;
 }
 
-/* A laptop with the steps open: the drawing above, the values still in one row. */
-@container (max-width: 52rem) {
+/* A laptop with the steps open: the drawing above, the values still in one row. All six columns need 55.75rem. */
+@container (max-width: 56rem) {
   .enquiry-line {
     grid-template-columns: 6rem 8rem 8rem 9rem minmax(7rem, 1fr);
   }

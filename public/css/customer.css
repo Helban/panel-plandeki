@@ -207,16 +207,22 @@ address strong {
     break-inside: avoid;
   }
 
-  /* The total never stands alone on the last page. */
+  /*
+   * The total never stands alone on the last page: the last line keeps room for it and it moves up into that room.
+   * The lines are a size container, and a rule against a break does not reach out of one.
+   */
   .lines > li:last-child {
-    break-after: avoid;
+    padding-bottom: 7.5rem;
+    border-bottom: 0;
   }
 
   .sums {
-    break-before: avoid;
+    margin-top: -6.5rem;
   }
+}
 
-  /* A sheet of A4 has room for the three columns, although it counts as a narrow screen. */
+/* A sheet of A4 has room for the three columns, although it counts as a narrow screen. A5 or a big scale has not. */
+@media print and (min-width: 41rem) {
   .locked-line {
     grid-template-columns: minmax(0, 1fr) 6rem 8rem;
   }

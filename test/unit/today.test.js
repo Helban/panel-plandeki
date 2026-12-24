@@ -42,14 +42,14 @@ test('every list takes in exactly what its name says', () => {
 });
 
 test('the sample data gives the owner something to look at, whatever day it is', () => {
-  const HALF_DAYS_IN_TWO_YEARS = 4 * 365;
-  for (let shift = 0; shift < HALF_DAYS_IN_TWO_YEARS; shift++) {
-    const now = NOW + shift * (DAY_MS / 2);
+  // Every seventh hour for two years comes to every hour of the day, the ones around midnight too.
+  const STEP_MS = 7 * 60 * 60 * 1000;
+  for (let now = NOW; now < NOW + 2 * 365 * DAY_MS; now += STEP_MS) {
     const { today } = samplePanel(now, 'owner');
     assert.deepEqual([today.unanswered.length, today.toApprove, today.late.length], [5, [45], 1], new Date(now).toISOString());
     assert.equal(today.accepted.length, 4, new Date(now).toISOString());
-    const tomorrow = now + DAY_MS;
-    // From Friday to Sunday the next working day is in another week.
-    if (workingDay(now, 1) === dayInPoland(tomorrow) && weekOf(now).to >= dayInPoland(tomorrow)) assert.deepEqual(today.thisWeek, [43], new Date(now).toISOString());
+    // From the first free day before a Monday on, nobody works any more this week.
+    const isWorkLeft = workingDay(Date.parse(dayInPoland(now)), 0) <= weekOf(now).to;
+    assert.deepEqual(today.thisWeek, isWorkLeft ? [43] : [], new Date(now).toISOString());
   }
 });

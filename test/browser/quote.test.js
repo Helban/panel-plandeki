@@ -200,4 +200,10 @@ test('the sheet has its white edge even when the print dialog gives the page non
   for (const [edge, distance] of Object.entries(edges)) assert.ok(distance >= 14 * MILLIMETRE, `${edge}: ${distance / MILLIMETRE} mm`);
   const [words, net] = await Promise.all(['.what', '.locked-net'].map((part) => page.locator(part).first().boundingBox()));
   assert.ok(net.y < words.y + words.height / 2, 'the amount stands beside the words, not under the drawing');
+
+  // A line is never broken between two pages, so what stands inside the last one stays on its page.
+  const [lastLine, total] = await Promise.all(['.lines > li:last-child', '.sums'].map((part) => page.locator(part).boundingBox()));
+  assert.ok(total.y >= lastLine.y && total.y + total.height <= lastLine.y + lastLine.height, JSON.stringify({ lastLine, total }));
+  const [lastWords] = await page.locator('.lines > li:last-child .drawing, .lines > li:last-child .words').evaluateAll((parts) => [Math.max(...parts.map((part) => part.getBoundingClientRect().bottom))]);
+  assert.ok(total.y >= lastWords, 'the total does not lie on the last line');
 });

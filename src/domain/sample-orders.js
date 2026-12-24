@@ -1,7 +1,8 @@
 import { eventRecord } from './history.js';
-import { STAGES } from './orders.js';
+import { dayInPoland, STAGES } from './orders.js';
 import { quoteRecords } from './quote.js';
 import { workingDay, workingTime } from './sample-days.js';
+import { weekOf } from './today.js';
 
 const MINUTE_MS = 60 * 1000;
 const ANSWERED_AT_MINUTES = 8 * 60 + 40;
@@ -10,6 +11,16 @@ const INSTALLED_AT_MS = 13 * 60 * MINUTE_MS;
 const FIRST_NUMBER = 41;
 export const NEXT_NUMBER = 45;
 
+/**
+ * Tomorrow, or today when the week ends with it, so that the owner's list for this week has something on it. On a
+ * weekend and before a holiday there is no working day left, and the list is empty, as it would be in a workshop.
+ */
+const dayThisWeek = (now) => {
+  const today = Date.parse(dayInPoland(now));
+  const next = workingDay(today, 1);
+  return next <= weekOf(now).to ? next : workingDay(today, 0);
+};
+
 /** Enquiries that have already become orders. Days are counted from the day the copy is made. */
 export const PAST_ENQUIRIES = [
   {
@@ -17,28 +28,28 @@ export const PAST_ENQUIRIES = [
     customer_id: 'siedem-stogow',
     subject: 'Plandeka na pryzmę',
     receivedDaysAgo: 22,
-    order: { stage: 'done', inDays: -5 },
+    order: { stage: 'done', dayOf: (now) => workingDay(now, -5) },
   },
   {
     id: 'burty',
     customer_id: 'trzy-osie',
     subject: 'Plandeka na burty',
     receivedDaysAgo: 15,
-    order: { stage: 'ready', inDays: -2 },
+    order: { stage: 'ready', dayOf: (now) => workingDay(now, -2) },
   },
   {
     id: 'brama-hali',
     customer_id: 'siedem-sekow',
     subject: 'Zasłony do hali',
     receivedDaysAgo: 12,
-    order: { stage: 'inSewing', inDays: 1 },
+    order: { stage: 'inSewing', dayOf: dayThisWeek },
   },
   {
     id: 'taras',
     customer_id: 'cztery-parasole',
     subject: 'Osłony na taras',
     receivedDaysAgo: 8,
-    order: { stage: 'toSew', inDays: 11 },
+    order: { stage: 'toSew', dayOf: (now) => workingDay(now, 11) },
   },
 ];
 
@@ -75,9 +86,9 @@ const timesOf = (receivedAt) => {
   };
 };
 
-const orderRecords = (enquiry, { number, order: { stage, inDays }, address, now }) => {
+const orderRecords = (enquiry, { number, order: { stage, dayOf }, address, now }) => {
   const times = timesOf(enquiry.receivedAt);
-  const day = workingDay(now, inDays);
+  const day = dayOf(now);
   const { quotes: [quote], quote_lines: lines } = quoteRecords(enquiry, { number, createdAt: times.prepared });
   return {
     quotes: [{ ...quote, status: 'accepted', sent_at: times.sent, answered_at: times.accepted }],
