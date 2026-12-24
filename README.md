@@ -65,6 +65,6 @@ TypeScript support and cannot load `cloudflare.config.ts`.
 - On paper the letterhead and the note about the invented company repeat on every page only because the
   sheet is a table there and both groups refuse to break (`css/customer.css`).
 - `public/_headers` covers static files only. The Worker sets its own headers in `src/api/responses.js`.
-- For about half a minute after a deploy the old and the new version answer in turns, and a new Worker can
-  reach a Durable Object still running the old class. New routes then give 404 or 503. Wait a minute
-  before `scripts/check-live.js`.
+- For a minute or so after a deploy the old and the new version answer in turns, and a new Worker can
+  reach a Durable Object still running the old class. New routes then give 404 or 503, and files
+  come in the old version. `scripts/check-live.js` waits until every file is the new one three times in a row.

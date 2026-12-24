@@ -5,6 +5,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const EXPIRY_MARGIN_SECONDS = 5;
+const ROLLOUT_LIMIT_MS = 120_000;
+const ROLLOUT_POLL_MS = 2000;
+const GOOD_ROUNDS_IN_A_ROW = 3;
 
 const [address, lifetimeSeconds] = process.argv.slice(2);
 if (!address) throw new Error('Give the address of the panel');
@@ -12,9 +15,22 @@ const origin = new URL(address).origin;
 
 const publicDirectory = new URL('../public/', import.meta.url);
 const servedFiles = readdirSync(publicDirectory, { recursive: true }).filter((file) => /\.(js|css|woff2)$/.test(file));
-for (const file of servedFiles) {
-  const served = Buffer.from(await (await fetch(`${origin}/${file}`)).arrayBuffer());
-  assert.ok(served.equals(readFileSync(new URL(file, publicDirectory))), `${file} differs from the one in public/`);
+const isServedAsHere = async (file) => {
+  const reply = await fetch(`${origin}/${file}`);
+  return Buffer.from(await reply.arrayBuffer()).equals(readFileSync(new URL(file, publicDirectory)));
+};
+const outdatedFiles = async () => {
+  const matches = await Promise.all(servedFiles.map(isServedAsHere));
+  return servedFiles.filter((_, index) => !matches[index]);
+};
+
+// Right after a deploy the old and the new version answer in turns, so one good round proves nothing.
+const deadline = Date.now() + ROLLOUT_LIMIT_MS;
+for (let goodRounds = 0; goodRounds < GOOD_ROUNDS_IN_A_ROW;) {
+  const outdated = await outdatedFiles();
+  goodRounds = outdated.length === 0 ? goodRounds + 1 : 0;
+  assert.ok(goodRounds > 0 || Date.now() < deadline, `not the ones in public/: ${outdated.join(', ')}`);
+  await sleep(ROLLOUT_POLL_MS);
 }
 console.log(`${servedFiles.length} files are the ones in public/: ok`);
 
