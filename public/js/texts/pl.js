@@ -12,7 +12,7 @@ export default {
     count: (step, all) => `Krok ${step} z ${all}`,
     steps: {
       read: {
-        title: 'Odczytaj mail od klienta',
+        title: 'Odczytaj maila od klienta',
         hint: 'Naciśnij „Odczytaj zapytanie”. Z maila powstanie lista plandek.',
       },
       fill: {
@@ -21,17 +21,19 @@ export default {
         other: 'Naciśnij „Pokaż, czego brakuje” i uzupełnij oznaczone pola, a pojawi się cena.',
       },
       accept: {
-        title: 'Wyślij ofertę i przyjmij ją jako klient',
+        title: 'Przekaż ofertę i przyjmij ją jako klient',
         none: 'Naciśnij „Przygotuj ofertę”.',
         draft: 'Naciśnij „Przekaż i zobacz jako klient”. Otworzy się strona, którą klient dostaje linkiem.',
-        waiting: 'Tak dużą ofertę najpierw zatwierdza właścicielka. Potem przekaż ją klientowi.',
+        'waiting-office': 'Tak dużą ofertę zatwierdza właścicielka. Naciśnij „Zobacz jako właścicielka”.',
+        'waiting-owner': 'Ta oferta czeka na zgodę właścicielki. Naciśnij „Zatwierdź ofertę”.',
         sent: 'Naciśnij „Zobacz jako klient” i przyjmij ofertę.',
       },
       crew: {
         title: 'Zobacz zlecenie oczami ekipy',
-        hint: 'Ekipa widzi na telefonie adres, wymiary i termin, bez cen.',
+        hint: 'Ekipa widzi na telefonie adres, wymiary i rysunki, bez cen.',
         press: (stage) => `Naciśnij „${stage}”.`,
-        anyStage: 'Zmień etap dowolnego zlecenia.',
+        fromList: 'Otwórz „Przenieś do” przy dowolnym zleceniu i wybierz etap.',
+        anyStage: 'Naciśnij dowolny etap.',
       },
       owner: {
         title: 'Sprawdź dzień oczami właścicielki',
@@ -43,6 +45,8 @@ export default {
       crew: 'Zobacz jako ekipa',
       owner: 'Zobacz jako właścicielka',
     },
+    officeStep: 'Ten krok robi biuro.',
+    elsewhere: 'Ten krok jest na innym ekranie.',
     goThere: 'Przejdź tam',
     done: ', zrobione',
     ending: 'To cała droga od maila do zlecenia.',

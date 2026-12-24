@@ -66,3 +66,15 @@ test('every role has its name and its bell, and the sentences name the real limi
   assert.deepEqual([needsApproval({ net: LIMIT }), needsApproval({ net: LIMIT + 1 })], [false, true]);
   for (const sentence of [texts.quoteState.waiting, texts.errors.needsApproval]) assert.match(sentence, /5\u00a0000 zł netto/);
 });
+
+test('every button the steps name is called that on the screen', () => {
+  const labels = [
+    texts.readEnquiry, texts.showMissing, texts.prepareQuote, texts.sendQuote, texts.viewAsCustomer, texts.seeAsOwner, texts.approveQuote, texts.move, texts.acceptQuote,
+  ];
+  const { press, ...crew } = texts.guide.steps.crew;
+  const sentences = [...Object.values({ ...texts.guide.steps, crew }).flatMap(Object.values), texts.demoBar.sent];
+  const named = sentences.flatMap((sentence) => [...sentence.matchAll(/„([^”]+)”/g)].map((match) => match[1]));
+  assert.ok(named.length >= 8);
+  for (const name of named) assert.ok(labels.includes(name), name);
+  assert.equal(press('W szyciu'), 'Naciśnij „W szyciu”.');
+});

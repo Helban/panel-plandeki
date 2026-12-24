@@ -65,8 +65,10 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 - Five steps lead a visitor from the message to the owner's day. The Worker reads from the events how far they have come
   (`src/domain/guide.js`), with whatever enquiry they have taken; only the last step, a look at "Dziś", is remembered by
   the browser. Whoever closes the steps can bring them back.
-- The switch of the roles waits for the fourth step. It is there at once after `?start=zlecenia`, after a big quote, or
-  when the steps are closed, and once seen it stays.
+- The switch of the roles waits for the fourth step. It is there at once after `?start=zlecenia` or when the steps
+  are closed, and with the first change of the role; once seen it stays.
+- A step says what to press only where it can be pressed. It speaks about the enquiry on the screen, or else the last
+  one worked on that can get a price: nobody is led on with a message about screws.
 - The role is kept in the copy and changed with a switch that stands in for signing in: there are no accounts here.
   `src/domain/roles.js` lists who may do what, and the copy checks it before every change.
 - The crew's answer is put together field by field without prices, quotes and enquiries (`src/domain/crew-view.js`).

@@ -1,4 +1,4 @@
-import { addressOf, asksForStart, placeAt, startAddress } from './address.js';
+import { addressOf, asksForOrders, asksForStart, placeAt, startAddress } from './address.js';
 import * as api from './api.js';
 import { customerAddress } from './customer-api.js';
 import { announce, element } from './dom.js';
@@ -23,6 +23,7 @@ const bellNews = document.getElementById('bell-news');
 const roleArea = document.getElementById('roles');
 const roleBlock = document.querySelector('.role-area');
 const guideArea = document.getElementById('guide');
+const guideNews = document.getElementById('guide-news');
 const guideOpener = document.getElementById('guide-open');
 const sectionArea = document.getElementById('sections');
 const listArea = document.getElementById('list');
@@ -35,7 +36,7 @@ let panel = null;
 
 /** Three roles mean nothing to somebody who does not know yet what the panel does, so they wait for the step about them. */
 const areRolesDue = () =>
-  haveRolesAppeared() || isGuideClosed() || panel.role !== 'office' || !['read', 'fill', 'accept'].includes(currentStep(panel));
+  haveRolesAppeared() || isGuideClosed() || panel.role !== 'office' || !['read', 'fill', 'accept'].includes(currentStep(panel, location.hash));
 
 const drawGuide = () => {
   const { copy, role } = panel;
@@ -47,6 +48,10 @@ const drawGuide = () => {
   guideArea.hidden = isClosed;
   guideOpener.hidden = !isClosed;
   guideArea.replaceChildren(...(isClosed ? [] : guideContent(panel, { hash: location.hash, ...actions })));
+  guideArea.classList.toggle('is-pressed-here', guideArea.querySelector('.is-current') !== null && !guideArea.querySelector('.is-current :is(a, button)'));
+  const step = guideArea.querySelector('.is-current')?.innerText ?? '';
+  // Written only when it changes: a screen reader says it again with every write.
+  if (guideNews.textContent !== step) guideNews.textContent = step;
 };
 
 const draw = () => {
@@ -107,12 +112,13 @@ const showRealRole = async () => {
 
 /**
  * Shows the panel that comes back. Returns whether the change went through. `fallbackId` takes the keyboard
- * when the pressed control is gone.
+ * when the pressed control is gone, and `beforeDraw` can move to another address without drawing the old one first.
  */
-const update = async (pendingPanel, fallbackId = 'lines') => {
+const update = async (pendingPanel, fallbackId = 'lines', beforeDraw = () => {}) => {
   try {
     panel = await pendingPanel;
     await pointerReleased();
+    beforeDraw();
     keepFocus(draw, fallbackId);
     quietBell();
     return true;
@@ -129,10 +135,20 @@ const update = async (pendingPanel, fallbackId = 'lines') => {
   }
 };
 
+/** Somebody who only looked at the news has lost nothing when the role was switched elsewhere: they just see the real one. */
+const markSeenOrRefresh = async (at) => {
+  try {
+    return await api.markSeen(at);
+  } catch (error) {
+    if (!(error instanceof PanelError) || error.code !== 'roleChanged') throw error;
+    return api.fetchPanel();
+  }
+};
+
 /** Looking at the news makes the bell quiet. Without a copy there is no news: the sample data starts with a quiet bell. */
 const quietBell = () => {
   const { bell } = panel;
-  if (bell.unread > 0 && placeAt(location.hash).screen === 'bell') update(api.markSeen(bell.items[0].at), 'page-title');
+  if (bell.unread > 0 && placeAt(location.hash).screen === 'bell') update(markSeenOrRefresh(bell.items[0].at), 'page-title');
 };
 
 const focusOpened = () => {
@@ -170,14 +186,16 @@ const actions = {
     announce(texts.roleSwitched(texts.actors[role]));
   },
   onShowStep: async (role, address) => {
-    if (!await update(api.switchRole(role), 'page-title')) return;
-    goTo(address);
+    if (!await update(api.switchRole(role), 'page-title', () => history.pushState(null, '', address))) return;
+    window.scrollTo(0, 0);
+    focusOpened();
     announce(texts.roleSwitched(texts.actors[role]));
   },
   onCloseGuide: () => {
     closeGuide();
     draw();
-    guideOpener.focus();
+    // Not on the button that opens them again: a key held a moment too long would do just that.
+    focusOpened();
   },
   onCompose: async (submission, sentFrom) => {
     // New enquiries are the office's work: prepared by the owner, a big quote would need nobody's consent.
@@ -240,8 +258,6 @@ const asDesk = async (loaded) => {
 /** `?start=` picks the first screen and then leaves the address, so that a refresh stays where the person is. */
 const openStart = async (loaded) => {
   if (!asksForStart(location.search)) return loaded;
-  // Whoever comes to see the orders came for a panel with roles.
-  if (new URLSearchParams(location.search).get('start') === 'zlecenia') rememberRoles();
   const shown = await asDesk(loaded);
   const address = shown.role === 'crew' ? addressOf.orderList : startAddress(location.search, shown.enquiries);
   history.replaceState(null, '', `/${location.hash || address}`);
@@ -261,6 +277,7 @@ onReturn(() => {
   if (panel?.copy) update(api.fetchPanel());
 });
 
+if (asksForOrders(location.search)) rememberRoles();
 guideOpener.addEventListener('click', () => {
   openGuide();
   draw();

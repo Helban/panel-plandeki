@@ -54,6 +54,9 @@ const startIn = (search) => {
   return Object.hasOwn(STARTS, start ?? '') ? STARTS[start] : null;
 };
 
+/** Whoever comes to see the orders came for a panel with roles. */
+export const asksForOrders = (search) => startIn(search) === STARTS.zlecenia;
+
 export const asksForStart = (search) => startIn(search) !== null;
 
 /** The two ways into the demo: `?start=zapytanie` and `?start=zlecenia`. Returns null for any other. */

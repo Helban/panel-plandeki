@@ -6,67 +6,90 @@ import texts from './texts/pl.js';
 import { hasOwnerLooked } from './visit-memory.js';
 
 const DESK = ['office', 'owner'];
+const NO_LIVE_QUOTE = ['rejected', 'withdrawn'];
 
-const quoteOf = ({ enquiries = [], guide }) => enquiries.find(({ id }) => id === guide.enquiryId)?.quote ?? null;
-
-const enquiryPlace = ({ guide }) => addressOf.enquiry(guide.enquiryId);
-
-const quotePlace = (panel) => {
-  const quote = quoteOf(panel);
-  return quote && !['rejected', 'withdrawn'].includes(quote.status) ? addressOf.quote(quote.number) : enquiryPlace(panel);
+/** The enquiry on the screen, when it can still be led to an order; the steps speak about what the person is looking at. */
+const enquiryInSight = ({ enquiries = [], quotes = [] }, hash) => {
+  const { screen, key } = placeAt(hash);
+  const quote = screen === 'quote' && quotes.find(({ number }) => String(number) === key);
+  const enquiry = screen === 'enquiry' || quote
+    ? enquiries.find(({ id }) => id === (quote ? quote.enquiry.id : key ?? enquiries[0].id))
+    : null;
+  if (!enquiry || enquiry.quote?.status === 'accepted') return null;
+  if (enquiry.status !== 'new' && !enquiry.lines.some(({ item }) => item)) return null;
+  return { id: enquiry.id, isRead: enquiry.status !== 'new', isComplete: enquiry.total !== null, quote: enquiry.quote };
 };
 
-/** Who takes a step, the first one named when the role has to be switched, and where. */
+const liveQuote = ({ quote }) => (quote && !NO_LIVE_QUOTE.includes(quote.status) ? quote : null);
+
+/** Who takes a step, the first one named when the role has to be switched, where, and whether it is behind. */
 const STEPS = {
-  read: { roles: DESK, place: enquiryPlace },
-  fill: { roles: DESK, place: enquiryPlace },
-  accept: { roles: DESK, place: quotePlace },
-  crew: { roles: ['crew'], place: ({ guide }) => (guide.orderNumber ? addressOf.order(guide.orderNumber) : addressOf.orderList) },
-  owner: { roles: ['owner'], place: () => addressOf.today },
+  read: { roles: DESK, place: ({ enquiry }) => addressOf.enquiry(enquiry.id), isDone: ({ enquiry, orderNumber }) => orderNumber !== null || enquiry.isRead },
+  fill: { roles: DESK, place: ({ enquiry }) => addressOf.enquiry(enquiry.id), isDone: ({ enquiry, orderNumber }) => orderNumber !== null || enquiry.isComplete },
+  accept: {
+    roles: DESK,
+    place: ({ enquiry }) => (liveQuote(enquiry) ? addressOf.quote(liveQuote(enquiry).number) : addressOf.enquiry(enquiry.id)),
+    isDone: ({ orderNumber }) => orderNumber !== null,
+  },
+  crew: {
+    roles: ['crew'],
+    place: ({ orderNumber }) => (orderNumber ? addressOf.order(orderNumber) : addressOf.orderList),
+    isDone: ({ hasCrewMoved }) => hasCrewMoved,
+  },
+  owner: { roles: ['owner'], place: () => addressOf.today, isDone: ({ copy }) => hasOwnerLooked(copy) },
 };
 const NAMES = Object.keys(STEPS);
 
-const isDone = (name, { copy, guide }) => (name === 'owner' ? hasOwnerLooked(copy) : guide.done.includes(name));
+const wayOf = (panel, hash) => ({ ...panel.guide, copy: panel.copy, enquiry: enquiryInSight(panel, hash) ?? panel.guide.enquiry });
 
 /** Returns null when the whole way is behind. */
-export const currentStep = (panel) => NAMES.find((name) => !isDone(name, panel)) ?? null;
+export const currentStep = (panel, hash) => NAMES.find((name) => !STEPS[name].isDone(wayOf(panel, hash))) ?? null;
 
-/** An empty address opens the first enquiry, and a step with a quote may be taken from the enquiry as well. */
-const isThere = (name, panel, hash) => {
+/** An empty address opens the first enquiry. */
+const isThere = (address, panel, hash) => {
   const { screen, key } = placeAt(hash);
-  const enquiryId = screen === 'enquiry' && (key ?? panel.enquiries?.[0].id);
-  if (name === 'accept' && enquiryId === panel.guide.enquiryId) return true;
-  return enquiryId ? addressOf.enquiry(enquiryId) === STEPS[name].place(panel) : hash === STEPS[name].place(panel);
+  return address === (screen === 'enquiry' && !key && panel.enquiries ? addressOf.enquiry(panel.enquiries[0].id) : hash);
 };
 
-const hintOf = (name, panel) => {
-  const hints = texts.guide.steps[name];
-  if (name === 'fill') return panel.guide.enquiryId === 'wiata' ? hints.sample : hints.other;
-  if (name === 'accept') return hints[quoteOf(panel)?.status] ?? hints.none;
-  if (name !== 'crew' || panel.role !== 'crew') return hints.hint;
-  const order = panel.orders.find(({ number }) => number === panel.guide.orderNumber);
-  const next = order && STAGES[STAGES.indexOf(order.stage) + 1];
-  return next ? hints.press(stageName(next, order)) : hints.anyStage;
+const PRESS = {
+  read: ({ hints }) => hints.hint,
+  fill: ({ hints, way }) => (way.enquiry.id === 'wiata' ? hints.sample : hints.other),
+  accept: ({ hints, way, role }) => hints[liveQuote(way.enquiry)?.status === 'waiting' ? `waiting-${role}` : liveQuote(way.enquiry)?.status ?? 'none'],
+  crew: ({ hints, way, panel }) => {
+    const order = panel.orders.find(({ number }) => number === way.orderNumber);
+    if (!order) return hints.fromList;
+    const next = STAGES[STAGES.indexOf(order.stage) + 1];
+    return next ? hints.press(stageName(next, order)) : hints.anyStage;
+  },
+  owner: ({ hints }) => hints.hint,
 };
 
-/** The way to where the step is taken, for somebody who is somewhere else or in another role. */
-const wayTo = (name, panel, { hash, onShowStep }) => {
+/** What to press is said only where it can be pressed. Anywhere else the step tells whose it is and leads there. */
+const instruction = (name, panel, { hash, onShowStep }) => {
   const { roles, place } = STEPS[name];
+  const way = wayOf(panel, hash);
+  const hints = texts.guide.steps[name];
+  const address = place(way);
   if (!roles.includes(panel.role)) {
     const [role] = roles;
-    return [actionButton({ id: `guide-as-${role}`, label: texts.guide.seeAs[role], isPrimary: true }, () => onShowStep(role, place(panel)))];
+    return {
+      hint: roles === DESK ? texts.guide.officeStep : hints.hint,
+      way: [actionButton({ id: `guide-as-${role}`, label: texts.guide.seeAs[role], isPrimary: true }, () => onShowStep(role, address))],
+    };
   }
-  return isThere(name, panel, hash) ? [] : [actionLink({ href: place(panel), label: texts.guide.goThere })];
+  if (isThere(address, panel, hash)) return { hint: PRESS[name]({ hints, way, panel, role: panel.role }), way: [] };
+  return { hint: texts.guide.elsewhere, way: [actionLink({ href: address, label: texts.guide.goThere })] };
 };
 
 const stepItem = (name, panel, context) => {
-  const isCurrent = name === currentStep(panel);
-  const done = isDone(name, panel);
+  const isCurrent = name === currentStep(panel, context.hash);
+  const isDone = STEPS[name].isDone(wayOf(panel, context.hash));
+  const { hint, way } = isCurrent ? instruction(name, panel, context) : {};
   const item = element(
     'li',
-    { className: `guide-step${done ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}` },
-    element('p', { className: 'guide-title' }, texts.guide.steps[name].title, ...(done ? [element('span', { className: 'visually-hidden' }, texts.guide.done)] : [])),
-    ...(isCurrent ? [element('p', { className: 'guide-hint' }, hintOf(name, panel)), ...wayTo(name, panel, context)] : []),
+    { className: `guide-step${isDone ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}` },
+    element('p', { className: 'guide-title' }, texts.guide.steps[name].title, ...(isDone ? [element('span', { className: 'visually-hidden' }, texts.guide.done)] : [])),
+    ...(isCurrent ? [element('p', { className: 'guide-hint' }, hint), ...way] : []),
   );
   if (isCurrent) item.setAttribute('aria-current', 'step');
   return item;
@@ -85,7 +108,7 @@ const closeButton = (onClose) => {
 
 /** Beside the panel on a wide screen, a strip with the current step above it on a narrow one: the style sheet decides. */
 export const guideContent = (panel, { hash, onShowStep, onCloseGuide }) => {
-  const step = currentStep(panel);
+  const step = currentStep(panel, hash);
   return [
     element('h2', {}, texts.guide.title),
     element('p', { className: 'guide-intro' }, texts.guide.intro),

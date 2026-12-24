@@ -75,7 +75,7 @@
   background: none;
 }
 
-.phone-only {
+.narrow-only {
   display: none;
 }
 
@@ -115,6 +115,14 @@
 
   .side {
     grid-row: 1 / -1;
+  }
+
+  .narrow-only {
+    display: inline;
+  }
+
+  .wide-only {
+    display: none;
   }
 
   main {
@@ -169,16 +177,29 @@
 }
 
 @media (max-width: 52rem) {
-  .phone-only {
-    display: inline;
+  /* The step to take now comes before a list of any length. */
+  .side {
+    display: contents;
   }
 
-  .wide-only {
-    display: none;
+  .side > * {
+    background: var(--side);
   }
 
   #guide {
-    padding: 0.25rem 1rem 0.75rem;
+    order: 1;
+  }
+
+  #list {
+    order: 2;
+  }
+
+  main {
+    order: 3;
+  }
+
+  #guide {
+    padding: 0 1rem 0.5rem;
   }
 
   .guide-count {
@@ -193,6 +214,7 @@
 
   #guide #guide-close {
     grid-row: 1;
+    min-height: 2.4rem;
     padding: 0;
     border-color: transparent;
     font-weight: 400;
@@ -200,7 +222,7 @@
   }
 
   /* After the first click the person knows what this is, and the page needs the room. */
-  .about:has(+ #own-copy:not([hidden])) .phone-only {
+  .about:has(+ #own-copy:not([hidden])) .narrow-only {
     display: none;
   }
 
@@ -209,7 +231,7 @@
   }
 
   /* The crew's big button has to stay on the first screen, so while it is the one to press the step is one line. */
-  [data-role="crew"] #guide:not(:has(.primary)) {
+  [data-role="crew"] #guide.is-pressed-here {
     align-items: center;
     padding-block: 0;
 
@@ -223,7 +245,8 @@
     }
   }
 
-  [data-role="crew"]:not(.has-no-guide) #own-copy {
+  /* A notice may ask for this very button. */
+  [data-role="crew"]:not(.has-no-guide):not(:has(#notice:not(:empty))) #own-copy {
     display: none;
   }
 
