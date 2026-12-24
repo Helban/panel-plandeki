@@ -4,13 +4,15 @@ import { parseRole } from '../domain/roles.js';
 import { isTooLongFor } from '../domain/documents.js';
 import { parseCatalogueCode } from '../domain/catalogue.js';
 import { answerCustomerQuote, readCustomerQuote } from './customer-quote.js';
-import { addingEnquiry, newReader } from './new-enquiry.js';
+import { addingDocument, addingEnquiry } from './new-enquiry.js';
 import { ApiError, json } from './responses.js';
 import { clearedSessionCookie, createSecret, sessionCookie } from './session.js';
 import { changePanel, readPanel, startOver } from './visitor.js';
 
 // A message of 6000 characters, a Turnstile token of up to 2048 and the escapes of JSON.
 const MAX_BODY_CHARACTERS = 30_000;
+// Beside a file and not in the form with it, so that it can be checked before the file is let in.
+const TOKEN_HEADER = 'X-Human-Token';
 
 const readBody = async (request) => {
   // Refuses a declared giant before reading it; the second check covers a body without a length.
@@ -54,12 +56,8 @@ const addEnquiry = async (call) => {
 };
 
 const addEnquiryWithDocument = async (call) => {
-  const { request, env } = call;
-  requireAllowedLength(request);
-  const reader = newReader(env);
-  const { text, token, problem } = await reader.open(request.body, request.headers.get('Content-Type') ?? '');
-  if (problem) throw new ApiError(422, problem);
-  return change(call, await addingEnquiry(call, { text, token, isByHand: false, hasDocument: true, reader }));
+  requireAllowedLength(call.request);
+  return change(call, await addingDocument(call, call.request.headers.get(TOKEN_HEADER)));
 };
 
 const showSiteKey = ({ env }) => json({ siteKey: env.TURNSTILE_SITE_KEY });

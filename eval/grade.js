@@ -13,12 +13,17 @@ const FIELDS = {
   quantityUnit: ({ line, expected }) => line.quantityUnit.toLowerCase().startsWith(expected.unit) && (expected.unit !== '' || line.quantityUnit === ''),
   widthMm: ({ line, expected }) => isOneOf(line.widthMm, expected.width),
   heightMm: ({ line, expected }) => isOneOf(line.heightMm, expected.height),
-  color: ({ line, expected }) => expected.code === null || hasStem(line.color, expected.color),
-  eyeletSpacingMm: ({ line, expected }) => expected.code === null || isOneOf(line.eyeletSpacingMm, expected.eyelets),
+  color: ({ line, expected }) => hasStem(line.color, expected.color),
+  eyeletSpacingMm: ({ line, expected }) => isOneOf(line.eyeletSpacingMm, expected.eyelets),
   installation: ({ line, expected }) => isOneOf(line.installation, expected.installation),
-  name: ({ line, expected }) => !expected.name || hasStem(line.name, expected.name),
+  name: ({ line, expected }) => hasStem(line.name, expected.name),
 };
-const FIELD_COUNT = Object.keys(FIELDS).length;
+
+/** Colour and eyelets of things we do not sell are nobody's business here, and a tarpaulin may be called anything. */
+const comparedFields = (expected) => Object.keys(FIELDS).filter((field) => {
+  if (field === 'name') return Boolean(expected.name);
+  return expected.code !== null || !['color', 'eyeletSpacingMm'].includes(field);
+});
 
 const lineView = (row) => ({
   name: row.name,
@@ -33,7 +38,7 @@ const lineView = (row) => ({
   sourceText: row.source_text,
 });
 
-const wrongFields = (line, expected) => Object.keys(FIELDS).filter((field) => !FIELDS[field]({ line, expected }));
+const wrongFields = (line, expected) => comparedFields(expected).filter((field) => !FIELDS[field]({ line, expected }));
 
 /** A mark on the field itself, a conflict about that field, or a source that sends the person back to the message. */
 const isMarked = (issues, field, conflict) => issues.some((issue) =>
@@ -58,7 +63,7 @@ const gradeLine = ({ line, issues }, expected, { conflict: enquiryConflict, isAr
   const conflict = between?.field ?? enquiryConflict;
   const isTold = between ? isDifferenceTold(issues, between) : issues.some(({ kind }) => kind === 'conflict');
   return {
-    values: FIELD_COUNT,
+    values: comparedFields(expected).length,
     silent: wrong.filter((field) => !isMarked(issues, field, conflict)).map((field) => `${field}: ${line[field] ?? 'puste'}`),
     untold: conflict && !isTold && !isArguable ? [`${conflict}: ${line[conflict]}`] : [],
     marked: wrong.filter((field) => isMarked(issues, field, conflict)),
@@ -79,7 +84,7 @@ export const gradeReading = (enquiry, raw) => {
     const closest = takeClosest(lines, expected);
     return closest
       ? gradeLine(closest, expected, enquiry)
-      : { values: FIELD_COUNT, silent: [`brak pozycji ${expected.name ?? expected.code}`], untold: [], marked: [], needless: [] };
+      : { values: comparedFields(expected).length, silent: [`brak pozycji ${expected.name ?? expected.code}`], untold: [], marked: [], needless: [] };
   });
   return {
     values: grades.reduce((sum, { values }) => sum + values, 0),

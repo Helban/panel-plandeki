@@ -38,10 +38,10 @@ const send = (path, { headers = {}, body }) =>
 const post = (path, body = {}) => send(path, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** The browser names the type of a form itself, together with what separates its parts. */
-const postForm = (path, fields) => {
+const postForm = (path, fields, headers) => {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.append(name, value);
-  return send(path, { body: form });
+  return send(path, { headers, body: form });
 };
 
 /** Not a view of the panel, so it needs no turn. */
@@ -54,7 +54,7 @@ export const readEnquiry = (enquiryId) => post(`/api/enquiries/${encodeURICompon
 /** A file is sent only to be read. Whoever types the lines by hand keeps it. */
 export const addEnquiry = ({ file = null, ...submission }) => {
   if (!file || submission.byHand) return post('/api/enquiries', { ...submission, hasDocument: file !== null });
-  return postForm('/api/enquiries/with-document', { message: submission.message, token: submission.token, document: file });
+  return postForm('/api/enquiries/with-document', { message: submission.message, document: file }, { 'X-Human-Token': submission.token });
 };
 
 export const addLine = (enquiryId) => post(`/api/enquiries/${encodeURIComponent(enquiryId)}/lines`);

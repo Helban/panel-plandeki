@@ -6,7 +6,7 @@ export const ORIGIN = `https://${PUBLIC_HOST}`;
 export const CHECK_KEY = 'the key of the weekly check';
 
 const LIMITS = { readingsPerCopy: 5, readingsPerAddress: 20, readingsPerDay: 50, copiesPerAddress: 1000, copiesPerDay: 1000 };
-const TIMEOUTS_MS = { turnstile: 500, count: 500, model: 1000, modelWithDocument: 1000 };
+const TIMEOUTS_MS = { turnstile: 500, upload: 700, count: 500, model: 1000, modelWithDocument: 1000 };
 
 /** `services` are the addresses of stand-ins for Turnstile and the Claude API, see stand-ins.js. */
 export const startServer = async ({ lifetimeSeconds = 600, limits = {}, services = {}, checkKey = CHECK_KEY } = {}) => {
@@ -72,11 +72,10 @@ export const newVisitor = (server) => {
     async submitDocument(document, { message = '', token = 'human' } = {}, headers = {}) {
       const form = new FormData();
       form.append('message', message);
-      form.append('token', token);
       form.append('document', new Blob([document], { type: 'application/pdf' }), 'zapytanie.pdf');
       // Written out here, so that the request says how long it is, as the one of a browser does.
       const packed = new Response(form);
-      return visitor.send('POST', '/api/enquiries/with-document', { raw: await packed.arrayBuffer(), headers: { 'Content-Type': packed.headers.get('Content-Type'), ...headers } });
+      return visitor.send('POST', '/api/enquiries/with-document', { raw: await packed.arrayBuffer(), headers: { 'Content-Type': packed.headers.get('Content-Type'), ...(token && { 'X-Human-Token': token }), ...headers } });
     },
     addLine: (enquiryId) => visitor.send('POST', `/api/enquiries/${enquiryId}/lines`),
     removeLine: (lineId) => visitor.send('POST', `/api/lines/${lineId}/remove`),

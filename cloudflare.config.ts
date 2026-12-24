@@ -45,8 +45,9 @@ export default defineConfig(({ mode }) => {
           copiesPerAddress: isCheck ? 200 : 50,
           copiesPerDay: 500,
         }),
+        // A file of 2 MB takes 16 s on a phone that sends 1 Mb/s.
         // Fifteen items take about 11 s to read, an answer cut at the limit of tokens about 19 s.
-        TIMEOUTS_MS: bindings.json({ turnstile: 5000, count: 10_000, model: 25_000, modelWithDocument: 40_000 }),
+        TIMEOUTS_MS: bindings.json({ turnstile: 5000, upload: 60_000, count: 10_000, model: 25_000, modelWithDocument: 40_000 }),
         TURNSTILE_SITE_KEY: bindings.text(isCheck ? ALWAYS_PASSES_SITE_KEY : '0x4AAAAAAG_kTVQ3Enxx_3M0'),
         TURNSTILE_SECRET: bindings.secret(),
         TURNSTILE_URL: bindings.text('https://challenges.cloudflare.com/turnstile/v0/siteverify'),

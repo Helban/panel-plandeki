@@ -70,6 +70,11 @@ test('on a phone the lines and the document are two views, and a redraw keeps th
   await page.waitForLoadState('networkidle');
   assert.equal(await page.isVisible('.document-view'), true);
 
+  await page.click('#show-lines');
+  assert.equal(await focusedId(page), 'oslony-stodoly-2-compare');
+  assert.ok(await isFocusInSight(page));
+
+  await page.click('#show-document');
   await page.click('#show-missing');
   assert.equal(await page.isVisible('.lines'), true);
   assert.equal(await focusedId(page), 'oslony-stodoly-1-quantity-message');

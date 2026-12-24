@@ -52,6 +52,8 @@ test('the same size in other units is no difference, and is not lost when the mo
   assert.deepEqual(issuesOf(same), []);
   const oneSided = { ...itemWith(['quantity', '', '6 szt.']), quantity: null };
   assert.equal(rowOf(oneSided).quantity, 6);
+  assert.equal(rowOf({ ...itemWith(['color', '', 'zielony']), color: '' }).color, 'zielony');
+  assert.equal(rowOf({ ...itemWith(['installation', 'nie', '']), installation: null }).installation, 0);
 });
 
 test('words that are no amount are shown without a value to press', () => {

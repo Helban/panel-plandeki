@@ -19,6 +19,7 @@ export default {
       fill: {
         title: 'Uzupełnij to, czego klient nie podał',
         sample: 'Brakuje wysokości drugiej plandeki. Naciśnij „Pokaż, czego brakuje” i wybierz 3 m, a pojawi się cena.',
+        document: 'W mailu są 4 osłony boków, w dokumencie 6. Naciśnij „Pokaż, czego brakuje” i wybierz jedną z tych liczb, a pojawi się cena.',
         other: 'Naciśnij „Pokaż, czego brakuje” i uzupełnij oznaczone pola, a pojawi się cena.',
       },
       accept: {

@@ -115,13 +115,14 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - The model only reads. It never counts, sets a price or fills in what the message leaves out: an empty field says
   whether the client left it out, wrote it without a unit, or wrote something that cannot be used.
 - Before a live reading is paid for: the size of what was sent (6000 characters, 2 MB for a file), Turnstile, a limit on bursts from
-  one address, for a PDF the free count of its tokens, then a place among the 5 readings of the copy, the 20 of the address and
+  one address, for a PDF its first bytes and the free count of its tokens, then a place among the 5 readings of the copy, the 20 of the address and
   the 50 of everybody that day (UTC). An outage or a used up limit ends the same way everywhere: the message stays next to an
   empty form, and the rest of the panel works without the model.
 - A file that is no PDF, is over 2 MB, has a password, is damaged or counts more than 20 000 tokens (about five full pages) is
   turned away with the reason. Nothing is saved then, and what was typed stays in the form.
-- An uploaded PDF is never stored. The Durable Object that reads it has it in memory for a few seconds, the browser tab as long
-  as it stays open. After a refresh the page says so and takes the file again, for comparing only.
+- An uploaded PDF is never stored. The Durable Object that reads it has it in memory until the answer comes, the browser tab as
+  long as it stays open. A file may take a minute to arrive, and nobody who has not passed Turnstile can begin to send one: an
+  object that waits uses up a daily allowance of the free plan too. After a refresh the page says so and takes the file again, for comparing only.
 - The code can look for the words of an item in the message, but not in a document. So everything that comes from a document has a
   "compare with the document" button instead of a check.
 - When the message and the document give two values for one field, the model reports both, the code empties the field whatever the
@@ -137,7 +138,9 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - A copy takes 1000 written rows, the 110 or so of making it included: about 220 ordinary changes, or about ten quotes of 40 lines
   prepared and deleted. It also takes 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a day,
   everybody together 500. Rows are what the platform's free plan limits (100 000 a day, and then every object on the account
-  stops): one address can use up about half of them, three working together still all.
+  stops): one address can use up about half of them, or four fifths if the platform counts the deletion of a copy as well. Three
+  working together still use up all. The other daily allowances of that plan have no guard here: 100 000 requests, and 5 million
+  rows read, of which one look at a copy filled to the brim takes about 570.
 - A sample nobody has changed is answered from its stored reading, for free.
 - A thing we do not sell stays on the list without a price until a person matches it to the catalogue or removes it.
 - When one source gives two values for the same thing, the field stays empty, both stand beside it, and a person decides.
@@ -152,7 +155,7 @@ It ends with an error at the first thing that does not work, so the timer can ra
 
 | | Haiku 5.5 | Sonnet 5.6 |
 |---|---|---|
-| wrong values without a warning, of 1350 | 0 | 0 |
+| wrong values without a warning, of 1146 | 0 | 0 |
 | two different values in the message, not reported, of 18 | 6 | 0 |
 | time of one reading, median / longest | 4.2 s / 10.6 s | 2.5 s / 6.3 s |
 | cost of one reading | 0.0007 USD | 0.0091 USD |
@@ -167,10 +170,12 @@ scans without a text layer), three times each:
 
 | | Haiku 5.5 | Sonnet 5.6 |
 |---|---|---|
-| wrong values without a warning, of 1269 | 2 | 0 |
+| wrong values without a warning, of 1119 | 2 | 0 |
 | two different values, not reported, of 39 | 0 | 0 |
 | time of one reading, median / longest | 5.4 s / 11.5 s | 3.0 s / 10.9 s |
 | cost of one reading | 0.0011 USD | 0.0155 USD |
+
+Four of the 25 were written after the instructions were settled: on them both models have 0 of 360 and 0 of 9.
 
 An early sample message, "4 for the sides, the rest as in the document", was read as a correction, and nobody was told about the 6
 in the file. The instructions now say what a correction is, and that message is one of the 25.

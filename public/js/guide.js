@@ -53,7 +53,7 @@ const isThere = (address, panel, hash) => {
 
 const PRESS = {
   read: ({ hints }) => hints.hint,
-  fill: ({ hints, way }) => (way.enquiry.id === 'wiata' ? hints.sample : hints.other),
+  fill: ({ hints, way }) => ({ wiata: hints.sample, 'oslony-stodoly': hints.document }[way.enquiry.id] ?? hints.other),
   accept: ({ hints, way, role }) => hints[liveQuote(way.enquiry)?.status === 'waiting' ? `waiting-${role}` : liveQuote(way.enquiry)?.status ?? 'none'],
   crew: ({ hints, way, panel }) => {
     const order = panel.orders.find(({ number }) => number === way.orderNumber);

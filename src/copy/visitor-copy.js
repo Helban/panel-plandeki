@@ -52,11 +52,20 @@ export class VisitorCopy extends DurableObject {
     return this.#change(visitor, 'workOnEnquiries', (sql) => addEnquiry(sql, submission));
   }
 
+  /**
+   * For an enquiry whose reading has been paid for. The role and the room in the copy were looked at when the place was taken:
+   * what has changed since then must not waste it.
+   */
+  async addPaidEnquiry(secret, submission) {
+    return await this.#refusal({ secret }, 'look') ?? await this.#apply((sql) => addEnquiry(sql, submission)) ?? this.#panel();
+  }
+
   /** Takes one of the live readings a copy may have. Starting over gives a new copy, but not a new day. */
   async reserveReading(visitor, limit) {
     const refusal = await this.#refusal(visitor, 'workOnEnquiries');
     if (refusal) return refusal;
     const { sql } = this.ctx.storage;
+    if (this.#isWornOut()) return refused('tooManyChanges');
     if (hasAllOwnEnquiries(sql)) return refused('tooManyEnquiries');
     const isReserved = this.#meta().live_readings < limit;
     if (isReserved) sql.exec('UPDATE meta SET live_readings = live_readings + 1, rows_written = rows_written + 1');

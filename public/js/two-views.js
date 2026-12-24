@@ -3,14 +3,24 @@ import texts from './texts/pl.js';
 
 const VIEWS = ['lines', 'document'];
 const shownFor = new Map();
+// The control that sent the person to the document: going back leads to it again.
+let cameFrom = null;
 
 const apply = (views, shown) => {
   views.dataset.shown = shown;
   for (const button of views.querySelectorAll('.view-switch button')) button.setAttribute('aria-pressed', String(button.id === `show-${shown}`));
 };
 
+const returnToSender = () => {
+  const sender = document.getElementById(cameFrom);
+  cameFrom = null;
+  sender?.focus({ preventScroll: true });
+  sender?.scrollIntoView({ block: 'center' });
+};
+
 /** Brings one of the two on the screen and hands it the keyboard. Where both are visible, only the second part shows. */
-export const showView = (name) => {
+export const showView = (name, senderId = null) => {
+  cameFrom = senderId;
   const views = document.querySelector('.two-views');
   if (views) {
     shownFor.set(views.dataset.enquiry, name);
@@ -28,6 +38,7 @@ export const twoViews = (enquiryId, { lines, document: documentPart }) => {
     button.addEventListener('click', () => {
       shownFor.set(enquiryId, name);
       apply(views, name);
+      if (name === 'lines' && cameFrom) returnToSender();
     });
     return button;
   });

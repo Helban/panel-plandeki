@@ -81,7 +81,7 @@ const fieldsOf = (line, onCorrect) => [
 const compareButton = (line) => {
   const button = element('button', { type: 'button', id: `${line.id}-compare`, className: 'as-link' }, texts.documents.compare);
   button.setAttribute('aria-label', texts.documents.compareLine(line.position));
-  button.addEventListener('click', () => showView('document'));
+  button.addEventListener('click', () => showView('document', button.id));
   return button;
 };
 

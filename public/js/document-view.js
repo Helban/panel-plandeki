@@ -40,7 +40,7 @@ let last = { key: null };
 export const documentView = (enquiry, copy, { onAttachDocument }) => {
   const place = { copy, enquiryId: enquiry.id };
   const address = enquiry.document.isOwn ? documentAddress(place) : enquiry.document.file;
-  const key = `${enquiry.id} ${address}`;
+  const key = `${copy} ${enquiry.id} ${address}`;
   if (last.key !== key) {
     last = {
       key,

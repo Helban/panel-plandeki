@@ -19,28 +19,38 @@ const formIn = async (body, type) => {
   }
 };
 
+/** A running object uses up a daily allowance of time, so nobody may keep one waiting. An abort signal would not end a silence. */
+const within = (timeout, promise) => {
+  const { promise: late, resolve } = Promise.withResolvers();
+  const timer = setTimeout(resolve, timeout, null);
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+};
+
 /**
- * Reads one enquiry and is never used again. It keeps nothing: the file stays in memory between the free question how long it
+ * Reads one enquiry and is never used again. It stores nothing: the file stays in memory between the free question how long it
  * is and the paid reading. The work is done here and not in the Worker, because packing two megabytes takes tens of
  * milliseconds of CPU time. The free plan gives the Worker ten for a request, and an object thirty seconds.
  */
 export class EnquiryReader extends DurableObject {
   #documentBytes = null;
 
-  /** Takes over a form with a file. Returns the other fields, or the code of what is wrong with the file. */
+  /** Takes over a form with a file. Returns its text, or the code of what is wrong, also when it is not all here in time. */
   async open(body, type) {
-    const form = await formIn(body, type);
+    const form = await within(this.env.TIMEOUTS_MS.upload, formIn(body, type));
     const file = form?.get('document');
     if (!(file instanceof File)) return { problem: 'badRequest' };
-    this.#documentBytes = new Uint8Array(await file.arrayBuffer());
-    return { text: form.get('message'), token: form.get('token'), ...checkDocument(this.#documentBytes) };
+    const documentBytes = new Uint8Array(await file.arrayBuffer());
+    const { problem } = checkDocument(documentBytes);
+    if (problem) return { problem };
+    this.#documentBytes = documentBytes;
+    return { text: form.get('message') };
   }
 
   /** Free of charge, and it shows whether the file opens at all. */
-  async count(message) {
-    const { client, document } = modelClient(this.env, this.#documentBytes);
+  async count(enquiry) {
     try {
-      return { tokens: await countTokens(client, { model: READING_MODEL, timeout: this.env.TIMEOUTS_MS.count, message, document }) };
+      const tokens = await this.#ask(enquiry, (client, question) => countTokens(client, { timeout: this.env.TIMEOUTS_MS.count, ...question }));
+      return { tokens };
     } catch (error) {
       if (error instanceof DocumentError && error.isLocked) return { problem: 'documentLocked' };
       if (error instanceof DocumentError) return { problem: 'documentUnreadable' };
@@ -51,15 +61,23 @@ export class EnquiryReader extends DurableObject {
   }
 
   /** What the model wrote, or `problem`: why there is nothing to show. */
-  async read(message) {
-    const { client, document } = modelClient(this.env, this.#documentBytes);
+  async read(enquiry) {
     try {
-      const { raw } = await readMessage(client, { model: READING_MODEL, message, document });
+      const { raw } = await this.#ask(enquiry, readMessage);
       return { raw, model: READING_MODEL, problem: null };
     } catch (error) {
       if (!(error instanceof ReadingError)) throw error;
       logFailure(error);
       return { raw: null, model: null, problem: error.code };
+    } finally {
+      this.#documentBytes = null;
     }
+  }
+
+  #ask({ message, hasDocument }, ask) {
+    // An object can be restarted between two calls. Without its file the message would be read as if it had come alone.
+    if (hasDocument && !this.#documentBytes) throw new ReadingError('unavailable', new Error('the file is gone'));
+    const { client, document } = modelClient(this.env, this.#documentBytes);
+    return ask(client, { model: READING_MODEL, message, document });
   }
 }

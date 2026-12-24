@@ -51,7 +51,7 @@ export const differencesIn = (item) => comparedIn(item).filter(({ isDifferent })
 export const agreedIn = (item) =>
   comparedIn(item)
     .filter(({ isDifferent }) => !isDifferent)
-    .map(({ field, message, document }) => ({ field, value: message.value ?? document.value }));
+    .map(({ field, message, document }) => ({ field, value: [message.value, document.value].find((value) => value !== null && value !== '') ?? null }));
 
 /** Nobody but a person can tell whether something was read well from a document: the code sees only the message. */
 export const isFromDocument = ({ seenIn }) => seenIn !== undefined && seenIn.toUpperCase() !== MESSAGE_ONLY;
