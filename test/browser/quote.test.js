@@ -180,3 +180,24 @@ test('on paper there are no buttons, and the note about the invented company sta
   for (const hidden of ['#demo-bar', '.answer']) assert.equal(await page.isVisible(hidden), false, hidden);
   assert.ok(await page.isVisible('.disclaimer'));
 });
+
+test('the sheet has its white edge even when the print dialog gives the page none', async () => {
+  await sendQuote();
+  await page.click('#accept-quote');
+  await page.waitForSelector('#answer-given');
+  const MILLIMETRE = 96 / 25.4;
+  // A sheet of A4 without any margin of the printer, as with "Margins: none".
+  await page.setViewportSize({ width: Math.round(210 * MILLIMETRE), height: Math.round(297 * MILLIMETRE) });
+  await page.emulateMedia({ media: 'print' });
+  const edges = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.brand, h1, .drawing, .locked-net, .sums dd, #answer-given, .disclaimer p')].map((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    });
+    return { left: Math.min(...boxes.map(({ left }) => left)), right: window.innerWidth - Math.max(...boxes.map(({ right }) => right)), top: Math.min(...boxes.map(({ top }) => top)) };
+  });
+  for (const [edge, distance] of Object.entries(edges)) assert.ok(distance >= 14 * MILLIMETRE, `${edge}: ${distance / MILLIMETRE} mm`);
+  const [words, net] = await Promise.all(['.what', '.locked-net'].map((part) => page.locator(part).first().boundingBox()));
+  assert.ok(net.y < words.y + words.height / 2, 'the amount stands beside the words, not under the drawing');
+});

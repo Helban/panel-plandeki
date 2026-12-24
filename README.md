@@ -145,7 +145,8 @@ Haiku picked one value every time and did not say so. Fifteen items fit in the l
 - The session cookie is `Secure`, so the panel cannot work over plain http. The Worker redirects, and for that
   the start page runs through it (`runWorkerFirst`).
 - On paper the letterhead and the note about the invented company repeat on every page only because the
-  sheet is a table there and both groups refuse to break (`css/customer.css`).
+  sheet is a table there and both groups refuse to break (`css/customer.css`). The white edge is a part of the sheet, because
+  "Margins: none" in the print dialog removes the page's own.
 - `public/_headers` covers static files only. The Worker sets its own headers in `src/api/responses.js`.
 - Safari keeps no `Secure` cookie on plain http, localhost included: the page tests cannot run in WebKit, a
   deployed address can. It also refuses a date field that a person has emptied, hence the button that removes the day.

@@ -127,12 +127,17 @@ address strong {
   }
 }
 
+/*
+ * The white edge belongs to the sheet itself, not to the page of the printer: "Margins: none" in the print dialog takes
+ * the latter away. Zero here also keeps the browser from printing its own date and address in that edge.
+ */
 @page {
-  margin: 15mm;
+  margin: 0;
 }
 
 @media print {
   body {
+    padding: 0 15mm;
     background: none;
     font-size: 11pt;
   }
@@ -151,17 +156,34 @@ address strong {
     break-inside: avoid;
   }
 
+  .letterhead p:first-child {
+    padding-top: 15mm;
+  }
+
+  /* Neither group may have a border or a padding of its own, so their paragraphs carry them. */
+  .letterhead p:last-child {
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1.5pt solid var(--ink);
+  }
+
   .disclaimer {
     display: table-footer-group;
     break-inside: avoid;
   }
 
-  .letterhead p:last-child {
-    padding-bottom: 1rem;
+  .disclaimer p {
+    padding: 1rem 0 12mm;
   }
 
-  .disclaimer p {
-    padding-top: 1rem;
+  /* Printers leave backgrounds out, and without one the indent looks like a mistake. */
+  .answer-given {
+    margin-top: 1.25rem;
+    padding: 0;
+  }
+
+  #page {
+    margin-top: 0;
   }
 
   #demo-bar,
@@ -173,5 +195,27 @@ address strong {
   .sums,
   address {
     break-inside: avoid;
+  }
+
+  /* The total never stands alone on the last page. */
+  .lines > li:last-child {
+    break-after: avoid;
+  }
+
+  .sums {
+    break-before: avoid;
+  }
+
+  /* A sheet of A4 has room for the three columns, although it counts as a narrow screen. */
+  .locked-line {
+    grid-template-columns: minmax(0, 1fr) 6rem 8rem;
+  }
+
+  .locked-line .what {
+    grid-column: auto;
+  }
+
+  .amount-ordered {
+    display: block;
   }
 }
