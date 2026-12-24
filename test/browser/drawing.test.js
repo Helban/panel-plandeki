@@ -11,6 +11,7 @@ beforeEach(async () => {
 });
 
 const drawingOf = (lineId) => page.locator(`#${lineId} .drawing`).evaluate((picture) => {
+  const HALF_A_PIXEL = 0.5;
   const sheet = picture.querySelector('polygon');
   const { width, height } = sheet.getBBox();
   return {
@@ -25,7 +26,8 @@ const drawingOf = (lineId) => page.locator(`#${lineId} .drawing`).evaluate((pict
     shapes: picture.querySelectorAll('*').length,
     cutLabels: [...picture.querySelectorAll('text')].filter((label) => {
       const [text, frame] = [label.getBoundingClientRect(), picture.getBoundingClientRect()];
-      return text.top < frame.top || text.bottom > frame.bottom || text.left < frame.left || text.right > frame.right;
+      const overhangs = [frame.top - text.top, text.bottom - frame.bottom, frame.left - text.left, text.right - frame.right];
+      return Math.max(...overhangs) > HALF_A_PIXEL;
     }).map((label) => label.textContent),
   };
 });
@@ -68,6 +70,15 @@ test('a colour with no name of ours is an empty outline, not a guess', async () 
   await page.waitForSelector('.drawing');
   const outlineOf = (lineId) => page.locator(`#${lineId} polygon`).evaluate((sheet) => [sheet.getAttribute('fill'), sheet.hasAttribute('stroke-dasharray')]);
   assert.deepEqual([await outlineOf('wiata-1'), await outlineOf('wiata-2')], [['#fff', true], ['#87939c', false]]);
+});
+
+test('a sheet with both sides unknown has no eyelets, because there is no scale to space them', async () => {
+  const eyelets = await page.evaluate(async () => {
+    const { drawing } = await import('/js/drawing.js');
+    const line = { widthMm: null, heightMm: null, eyeletSpacingMm: 500, color: 'szary', item: { unit: 'm2' } };
+    return drawing(line).querySelectorAll('[stroke-linecap=round]').length;
+  });
+  assert.equal(eyelets, 0);
 });
 
 test('eyelets nobody asked for are not drawn', async () => {

@@ -8,10 +8,10 @@ export const addressOf = {
 };
 
 const PLACES = [
-  { screen: 'enquiryList', pattern: /^#zapytania$/ },
+  { screen: 'enquiryList', pattern: /^#zapytania\/?$/ },
   { screen: 'enquiry', pattern: /^#zapytanie\/(.+)$/ },
   { screen: 'quote', pattern: /^#oferta\/(.*)$/ },
-  { screen: 'orderList', pattern: /^#zlecenia$/ },
+  { screen: 'orderList', pattern: /^#zlecenia\/?$/ },
   { screen: 'order', pattern: /^#zlecenie\/(.*)$/ },
 ];
 

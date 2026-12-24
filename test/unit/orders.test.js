@@ -65,7 +65,7 @@ test('sample orders tell a story that could have happened, whatever day and hour
     assert.equal(orders.filter(isLate).length, 1, started);
     for (const { stage, day, history, number } of orders) {
       const times = history.map(({ at }) => at);
-      assert.deepEqual(times, times.toSorted((a, b) => a - b), `${number} from ${started}`);
+      assert.ok(times.every((at, index) => index === 0 || at > times[index - 1]), `${number} from ${started}`);
       assert.ok(times.at(-1) < now, `${number} from ${started}`);
       for (const at of [...times, Date.parse(`${day}T12:00Z`)]) assert.ok(isWorkingMoment(at), `${number} from ${started}`);
       assert.equal(history.findLast(({ kind }) => kind === 'stageMoved')?.to ?? 'toSew', stage);
@@ -93,8 +93,8 @@ test('the nearest day stands first and an order without one last', () => {
 });
 
 test('an address that leads nowhere still opens the right section', () => {
-  const screens = ['#zlecenie/45', '#zlecenie/abc', '#zlecenia', '#oferta/45', '#zapytania', '#nonsense', ''].map((hash) => placeAt(hash).screen);
-  assert.deepEqual(screens, ['order', 'order', 'orderList', 'quote', 'enquiryList', 'enquiry', 'enquiry']);
+  const screens = ['#zlecenie/45', '#zlecenie/abc', '#zlecenia', '#zlecenia/', '#oferta/45', '#zapytania', '#nonsense', ''].map((hash) => placeAt(hash).screen);
+  assert.deepEqual(screens, ['order', 'order', 'orderList', 'orderList', 'quote', 'enquiryList', 'enquiry', 'enquiry']);
 });
 
 test('a day of another year says so', (context) => {

@@ -29,6 +29,7 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     await press('read-enquiry');
     await page.waitForSelector('#wiata-1-quantity');
     await tabTo(page, 'wiata-1-quantity');
+    assert.ok(await isFocusInSight(page), 'quantity');
     await page.keyboard.press('Control+A');
     await page.keyboard.type('12');
     await page.keyboard.press('Enter');
@@ -45,6 +46,7 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     await page.waitForSelector('#order-day');
 
     await tabTo(page, 'order-day');
+    assert.ok(await isFocusInSight(page), 'day');
     await page.keyboard.type(TYPED_DIGITS);
     assert.equal(await page.inputValue('#order-day'), TYPED_DAY);
     await page.keyboard.press('Enter');
@@ -84,6 +86,12 @@ test('?start=zapytanie opens the unread enquiry, on a phone too', async () => {
   assert.ok(await page.isVisible('#read-enquiry'));
   await page.goto(`${panel.address}/?start=nonsense`);
   await page.waitForSelector('#read-enquiry');
+});
+
+test('an address that already names a screen wins over ?start=, which leaves the address anyway', async () => {
+  await page.goto(`${panel.address}/?start=zlecenia#zapytanie/naczepa`);
+  await page.waitForSelector('#naczepa-1-quantity');
+  assert.equal(page.url(), `${panel.address}/#zapytanie/naczepa`);
 });
 
 test('a returning visitor whose copy expired still gets to the start the link asked for', async () => {
@@ -127,7 +135,7 @@ test('an order the customer collects is never called installed', async () => {
   assert.doesNotMatch(await page.innerText('.facts'), /[Mm]onta|Zamontowane/);
 });
 
-test('a date waiting for its button survives a redraw, and an empty one takes the day off', async () => {
+test('a date waiting for its button survives a redraw, and a saved day can be taken off', async () => {
   await page.goto(`${panel.address}/#zlecenie/${SAMPLE_ORDER}`);
   await page.waitForSelector('#order-day');
   const saved = await page.innerText('#saved-day');
@@ -138,10 +146,9 @@ test('a date waiting for its button survives a redraw, and an empty one takes th
   assert.deepEqual([await page.inputValue('#order-day'), await page.innerText('#saved-day')], [dayAfter(20), saved]);
   assert.ok(await page.isVisible('#unsaved-day'));
 
-  await page.fill('#order-day', '');
-  await page.click('#save-day');
+  await page.click('#remove-day');
   await page.waitForFunction(() => document.querySelector('#saved-day').textContent === 'Bez terminu');
-  assert.equal(await page.isVisible('#unsaved-day'), false);
+  assert.deepEqual([await focusedId(page), await page.locator('#remove-day').count()], ['order-day', 0]);
   assert.match(await historyText(), /Usunięto termin: /);
 });
 

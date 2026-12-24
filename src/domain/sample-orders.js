@@ -47,18 +47,26 @@ export const PAST_ENQUIRIES = [
   },
 ];
 
+/** One stage a working day after another, and the last one on the day of the installation. */
+const stageMoves = ({ stage, day, acceptedAt }) => {
+  const moves = [];
+  let at = acceptedAt;
+  for (let index = 1; index <= STAGES.indexOf(stage); index++) {
+    at = STAGES[index] === 'done' ? Date.parse(day) + INSTALLED_AT_MS : workingTime(at, 1, MOVED_AT_MINUTES);
+    moves.push({ at, from: STAGES[index - 1], to: STAGES[index] });
+  }
+  return moves;
+};
+
 const eventsOf = (enquiry, { number, day, stage, times }) => {
   const event = (at, actor, kind, change) => eventRecord({ enquiryId: enquiry.id, at, actor, kind, ...change });
-  const moves = STAGES.slice(1, STAGES.indexOf(stage) + 1);
-  const movedAt = (to, index) =>
-    (to === 'done' ? Date.parse(day) + INSTALLED_AT_MS : workingTime(times.accepted, index + 1, MOVED_AT_MINUTES));
   return [
     event(times.prepared, 'office', 'quotePrepared', { to: number }),
     event(times.sent, 'office', 'quoteSent', { to: number }),
     event(times.accepted, 'customer', 'quoteAccepted', { to: number }),
     event(times.planned, 'office', 'daySet', { to: day }),
-    ...moves.map((to, index) =>
-      event(movedAt(to, index), 'office', 'stageMoved', { from: STAGES[index], to })),
+    ...stageMoves({ stage, day, acceptedAt: times.accepted })
+      .map(({ at, from, to }) => event(at, 'office', 'stageMoved', { from, to })),
   ];
 };
 

@@ -158,6 +158,22 @@ test('another link pasted into the same tab opens the other quote', async () => 
   await page.waitForFunction(() => document.querySelector('h1')?.textContent.endsWith('45'));
 });
 
+test('the largest amounts there can be do not run into the sizes on the narrowest phone', async () => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route('**/api/customer-quote', async (route) => {
+    const reply = await route.fetch();
+    const visit = await reply.json();
+    Object.assign(visit.quote.lines[0], { quantity: 10_000, widthMm: 999_999, heightMm: 999_999 });
+    visit.quote.lines[0].price.net = 44_999_910_000_045;
+    await route.fulfill({ response: reply, json: visit });
+  });
+  await sendQuote();
+  const [sizes, amount] = await Promise.all(['.amount-ordered span:last-child', '.locked-net'].map((part) => page.locator(part).boundingBox()));
+  const isApart = sizes.x + sizes.width <= amount.x || sizes.y >= amount.y + amount.height || amount.y >= sizes.y + sizes.height;
+  assert.ok(isApart, JSON.stringify({ sizes, amount }));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+});
+
 test('on paper there are no buttons, and the note about the invented company stays', async () => {
   await sendQuote();
   await page.emulateMedia({ media: 'print' });

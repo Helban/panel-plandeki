@@ -16,6 +16,7 @@ TypeScript support and cannot load `cloudflare.config.ts`.
     npm run test:worker   # builds, then runs the real Worker locally
     npm run test:browser  # builds, then clicks through it in Chromium (npx playwright install chromium-headless-shell)
     npm run test:all      # one build, then the three sets side by side
+    BROWSER=firefox npm run test:browser   # the same in Firefox (npx playwright install firefox)
     npm run lint
     npm run deploy        # needs `npx cf auth login` once
 
@@ -73,6 +74,8 @@ TypeScript support and cannot load `cloudflare.config.ts`.
 - On paper the letterhead and the note about the invented company repeat on every page only because the
   sheet is a table there and both groups refuse to break (`css/customer.css`).
 - `public/_headers` covers static files only. The Worker sets its own headers in `src/api/responses.js`.
+- Safari keeps no `Secure` cookie on plain http, localhost included: the page tests cannot run in WebKit, a
+  deployed address can. It also refuses a date field that a person has emptied, hence the button that removes the day.
 - For a minute or so after a deploy the old and the new version answer in turns, and a new Worker can
   reach a Durable Object still running the old class. New routes then give 404 or 503, and files
   come in the old version. `scripts/check-live.js` waits until every file is the new one three times in a row.

@@ -125,7 +125,7 @@ const actions = {
     announce(texts.orderMoved(number, stageName(stage, panel.orders.find((order) => order.number === number))));
   },
   onSetDay: async (number, day) => {
-    if (await update(api.setOrderDay(number, day))) announce(texts.daySaved);
+    if (await update(api.setOrderDay(number, day), 'order-day')) announce(day ? texts.daySaved : texts.dayRemoved);
   },
 };
 

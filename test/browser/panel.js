@@ -1,7 +1,9 @@
 import { after, afterEach, before, beforeEach } from 'node:test';
-import { chromium } from 'playwright';
+import * as playwright from 'playwright';
 import { startServer } from '../worker/visitor.js';
 
+// BROWSER=firefox or BROWSER=webkit runs the same tests in another engine, once it is installed.
+const engine = playwright.default[process.env.BROWSER ?? 'chromium'];
 const DESKTOP = { width: 1280, height: 800 };
 const TIMEOUT_MS = 5000;
 
@@ -17,7 +19,7 @@ export const openPanelBeforeEach = () => {
   before(async () => {
     panel.server = await startServer();
     panel.address = String((await panel.server.listen()).url).replace(/\/$/, '');
-    panel.browser = await chromium.launch();
+    panel.browser = await engine.launch();
   });
   after(async () => {
     await panel.browser.close();

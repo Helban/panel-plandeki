@@ -1,3 +1,4 @@
+import { actionButton } from './action.js';
 import { addressOf } from './address.js';
 import { element } from './dom.js';
 import { historyList } from './history-list.js';
@@ -22,6 +23,8 @@ const dayFact = (order, onSetDay) => {
     { className: 'day-form' },
     field,
     element('button', { type: 'submit', id: 'save-day' }, texts.saveDay),
+    // Safari treats a date field a person has emptied as a mistake and does not send it.
+    ...(order.day ? [actionButton({ id: 'remove-day', label: texts.removeDay }, () => onSetDay(order.number, ''))] : []),
   );
   const unsaved = element('p', { id: 'unsaved-day', className: 'late', hidden: true }, texts.dayNotSaved);
   const showUnsaved = () => { unsaved.hidden = field.value === order.day; };
