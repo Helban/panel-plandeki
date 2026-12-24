@@ -24,8 +24,11 @@
   --field-border: #6d7f91;
   --action: #1d55a0;
   --action-pressed: #163f78;
+  --action-on-dark: #2f74c0;
   --warning: #a5330a;
   --radius: 5px;
+  /* About 80 letters: a digit of this font, which is what `ch` counts, is wider than its average letter. */
+  --measure: 58ch;
 }
 
 *,
@@ -36,7 +39,7 @@
 
 /* Keeps a focused field clear of the sticky bar with the total, which takes four rows on a phone. */
 html {
-  scroll-padding-block: 1rem 10.5rem;
+  scroll-padding-block: 1rem 11rem;
 }
 
 body {
@@ -84,9 +87,12 @@ button,
   cursor: pointer;
 }
 
-button:hover,
-.button:hover {
-  border-color: var(--ink);
+/* A phone keeps the hover on after a press, and the next button in the same place would look pressed. */
+@media (hover: hover) {
+  button:hover,
+  .button:hover {
+    border-color: var(--ink);
+  }
 }
 
 .button {
@@ -109,10 +115,18 @@ button.primary,
   background: var(--action);
 }
 
-button.primary:hover,
-.button.primary:hover {
-  border-color: var(--action-pressed);
-  background: var(--action-pressed);
+@media (hover: hover) {
+  button.primary:hover,
+  .button.primary:hover {
+    border-color: var(--action-pressed);
+    background: var(--action-pressed);
+  }
+}
+
+button.danger {
+  border-color: var(--warning);
+  color: #fff;
+  background: var(--warning);
 }
 
 :focus-visible {
@@ -132,6 +146,13 @@ button.primary:hover,
 
 .soft {
   color: var(--ink-soft);
+}
+
+/* Links inside a text take a finger's width without moving the lines apart. */
+p a:not(.button),
+.told-about,
+.customer-name {
+  padding-block: 0.4rem;
 }
 
 .visually-hidden {

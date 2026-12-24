@@ -54,7 +54,10 @@ const lineList = (enquiry, panel, actions) => [
   enquiry.status === 'quoted' ? lockedLines(enquiry.lines) : editableLines(enquiry, panel, actions),
 ];
 
-/** The way to see what a change in the message does to the reading and to the price. */
+/**
+ * The way to see what a change in the message does to the reading and to the price. It stands under the lines: right
+ * after a reading a second press must not land on it, where "read" has just been.
+ */
 const tryAnother = (enquiry) =>
   element('p', { className: 'try-another' }, element('a', { id: 'try-another', className: 'button', href: addressOf.variantOf(enquiry.id) }, texts.compose.variant.title));
 
@@ -68,7 +71,7 @@ const page = (enquiry, panel, actions) => [
   element('h1', { id: 'page-title', tabIndex: -1 }, enquiry.subject),
   element('p', { className: 'soft' }, ...senderOf(enquiry)),
   message(enquiry.body, enquiry.lines.map((line) => line.sourceText)),
-  ...(enquiry.status === 'new' ? [readAction(enquiry, actions.onRead)] : [tryAnother(enquiry), ...lineList(enquiry, panel, actions)]),
+  ...(enquiry.status === 'new' ? [readAction(enquiry, actions.onRead)] : [...lineList(enquiry, panel, actions), tryAnother(enquiry)]),
 ];
 
 const showMissing = (lines) => {

@@ -40,12 +40,12 @@ for (const size of [WIDE, PHONE]) {
     await page.locator('.is-current', { hasText: 'Przekaż i zobacz jako klient' }).waitFor();
     await page.click('#send-quote');
     await page.waitForSelector('#accept-quote');
-    assert.match(await page.innerText('#demo-bar'), /Naciśnij „Przyjmuję ofertę”/);
+    assert.match(await page.innerText('#demo-bar'), /naciśnij „Przyjmuję ofertę”/);
     await page.click('#accept-quote');
     await page.click('#show-order');
     await waitForStep('oczami ekipy');
     await page.click('#guide-as-crew');
-    await page.waitForSelector('.stage-choices');
+    await page.waitForSelector('.crew-day');
     assert.match(await page.innerText('.is-current .guide-hint'), /Naciśnij „W szyciu”/);
     await page.click('.is-next');
     await waitForStep('oczami właścicielki');
@@ -136,12 +136,12 @@ test('a browser that keeps nothing still shows and closes the steps', async () =
   assert.ok(await page.isVisible('#roles'));
 });
 
-for (const size of [PHONE, { width: 360, height: 640 }]) {
+for (const size of [PHONE, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
   test(`with the steps open the crew still has the big button on the first screen of ${size.width} x ${size.height}`, async () => {
     await page.setViewportSize(size);
     await acceptQuote();
     await page.click('#guide-as-crew');
-    await page.waitForSelector('.stage-choices');
+    await page.waitForSelector('.crew-day');
     assert.ok(await page.isVisible('.guide-hint'));
     const bottom = await page.evaluate(() => { window.scrollTo(0, 0); return document.querySelector('.is-next').getBoundingClientRect().bottom; });
     assert.ok(bottom <= size.height, String(bottom));

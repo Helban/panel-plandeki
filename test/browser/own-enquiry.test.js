@@ -49,7 +49,7 @@ test('the whole way by keyboard: 6 becomes 12, is read live and has its own pric
   await page.keyboard.press('Enter');
   await page.waitForSelector('#nowe-1-1-quantity');
   assert.equal(await page.inputValue('#nowe-1-1-quantity'), '12');
-  assert.equal(await page.innerText('h1'), 'Plandeki na wiatę (kopia)');
+  assert.equal(await page.innerText('#page-title'), 'Plandeki na wiatę (kopia)');
   assert.equal(await focusedId(page), 'page-title');
   assert.match(await page.innerText('.lines-head'), /AI na żywo/);
   assert.match(await page.innerText('#bar-text'), /7\s920,00/);
@@ -126,7 +126,7 @@ for (const [situation, answer] of [['refuses the visitor', 'error-callback'], ['
     await page.click('#new-enquiry');
     await page.fill('#message-text', 'Dwie plandeki 3 x 2 m');
     await page.click('#read-message');
-    await page.waitForFunction(() => document.querySelector('#message-problem').textContent.includes('człowiek'));
+    await page.waitForFunction(() => document.querySelector('#message-problem').textContent.includes('robotem'));
     assert.equal(await page.inputValue('#message-text'), 'Dwie plandeki 3 x 2 m');
     assert.equal(await page.getAttribute('#read-message', 'aria-disabled'), 'false');
 
@@ -167,7 +167,7 @@ test('the way to a sample leads to one that is still open, also after the first 
   await page.fill('#message-text', '2 sztuki 3 x 2 m');
   await page.click('#read-message');
   await page.click('#reading-news a');
-  await page.waitForFunction(() => document.querySelector('h1').textContent === 'Osłony ogródka na zimę');
+  await page.waitForFunction(() => document.querySelector('#page-title').textContent === 'Osłony ogródka na zimę');
   assert.ok(await page.isVisible('#ogrodek-1-quantity'));
 });
 
@@ -268,7 +268,7 @@ for (const width of [320, 390, 834, 1280]) {
     await page.waitForSelector('[data-role=crew] .stages');
     await widthIsKept('orders of the crew');
     await page.click('.order-row .subject');
-    await page.waitForSelector('.stage-choices');
+    await page.waitForSelector('.crew-day');
     await widthIsKept('order of the crew');
     await page.click('#bell');
     await page.waitForSelector('.history');

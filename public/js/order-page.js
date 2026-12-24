@@ -4,15 +4,13 @@ import { element } from './dom.js';
 import { customerLink } from './customer-link.js';
 import { eventSentence, historyList, historyRow } from './history-list.js';
 import { lockedLines } from './locked-line.js';
-import { dayText, moveButtons, orderStatus } from './order-facts.js';
+import { plannedDay, stageChoices } from './order-facts.js';
 import { sums } from './sums.js';
 import texts from './texts/pl.js';
 
 const stageFact = (order, onMove) => [
   element('h2', {}, texts.stage),
-  element('p', { id: 'order-stage', tabIndex: -1 }, orderStatus(order)),
-  element('p', { id: 'move-label', className: 'soft' }, texts.move),
-  element('div', { className: 'choices' }, ...moveButtons(order, onMove)),
+  stageChoices(order, onMove),
 ];
 
 /** Saved with a button, not on every change: a date typed by hand is a valid date long before it is finished. */
@@ -37,7 +35,7 @@ const dayFact = (order, onSetDay) => {
   });
   return [
     element('h2', {}, element('label', { htmlFor: field.id }, label)),
-    element('p', { id: 'saved-day', className: order.isLate ? 'late' : '' }, dayText(order)),
+    element('p', { id: 'saved-day', className: order.isLate ? 'late' : '' }, plannedDay(order)),
     form,
     unsaved,
   ];

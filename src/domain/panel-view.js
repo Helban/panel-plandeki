@@ -91,7 +91,7 @@ const quoteViews = (records, { customers, enquiries }) =>
     });
   });
 
-const orderViews = (records, { customers, enquiries, quotes, now }) =>
+const orderViews = (records, { customers, enquiries, enquiriesShown, quotes, now }) =>
   records.orders.map((order) => {
     const quote = quotes.find(({ number }) => number === order.quote_number);
     const enquiry = enquiries.get(quote.enquiry.id);
@@ -99,6 +99,7 @@ const orderViews = (records, { customers, enquiries, quotes, now }) =>
       quote,
       enquiry,
       customer: customers.get(enquiry.customer_id),
+      deadline: enquiriesShown.find(({ id }) => id === enquiry.id).deadline,
       now,
       history: historyView(enquiry, records.events.filter((event) => event.enquiry_id === enquiry.id)),
     });
@@ -132,8 +133,8 @@ export const panelView = (records, { role, now, startedAt }) => {
   const customers = byId(records.customers);
   const enquiries = byId(records.enquiries);
   const quotes = quoteViews(records, { customers, enquiries });
-  const orders = orderViews(records, { customers, enquiries, quotes, now });
   const enquiriesShown = enquiryViews(records);
+  const orders = orderViews(records, { customers, enquiries, enquiriesShown, quotes, now });
   const shared = { role, bell: bellView(records, role), guide: guideView(records, { enquiries: enquiriesShown, startedAt }) };
   if (role === 'crew') return { ...shared, orders: orders.map(crewOrder) };
   const desk = { enquiries: enquiriesShown, quotes, orders };

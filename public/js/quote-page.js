@@ -78,19 +78,29 @@ const approvalAction = (number, role, { onApprove, onSwitchRole }) =>
     ? actionButton({ id: 'approve-quote', label: texts.approveQuote, isPrimary: true }, () => onApprove(number))
     : actionButton({ id: 'see-as-owner', label: texts.seeAsOwner, isPrimary: true }, () => onSwitchRole('owner')));
 
-const barActions = ({ number, status, linkSecret }, { role, address }, actions) => {
+/** After the customer's "no" or a withdrawal the lines are open again. An older quote of the same enquiry leads nowhere. */
+const correctionLink = ({ number, enquiry }, enquiries) => {
+  const { status, quote } = enquiries.find(({ id }) => id === enquiry.id);
+  return status === 'read' && quote.number === number
+    ? [actionLink({ href: addressOf.enquiry(enquiry.id), label: texts.correctLines, isPrimary: true })]
+    : [];
+};
+
+const barActions = (quote, { role, address, enquiries }, actions) => {
+  const { number, status, linkSecret } = quote;
   if (status === 'waiting') return [approvalAction(number, role, actions)];
   if (status === 'draft') {
     return [actionButton({ id: 'send-quote', label: texts.sendQuote, isPrimary: true }, () => actions.onSend(number))];
   }
   return [
     ...(linkSecret ? [actionLink({ href: address, label: texts.viewAsCustomer, isPrimary: status === 'sent' })] : []),
+    ...correctionLink(quote, enquiries),
     ...(status === 'accepted' ? [actionLink({ href: addressOf.order(number), label: texts.showOrder, isPrimary: true })] : []),
   ];
 };
 
-export const quoteScreen = (quote, { copy, role }, actions) => {
-  const viewer = { role, address: customerAddress(copy, quote.linkSecret) };
+export const quoteScreen = (quote, { copy, role, enquiries }, actions) => {
+  const viewer = { role, enquiries, address: customerAddress(copy, quote.linkSecret) };
   return {
     page: page(quote, viewer, actions),
     bar: { text: [sums(quote.total)], actions: barActions(quote, viewer, actions) },

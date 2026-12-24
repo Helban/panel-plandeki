@@ -38,6 +38,10 @@
   margin-top: 0.5rem;
 }
 
+.compose p {
+  max-width: var(--measure);
+}
+
 .compose p:empty,
 .human-check:empty {
   display: none;
@@ -48,7 +52,7 @@
 }
 
 .news {
-  max-width: 78ch;
+  max-width: var(--measure);
   margin-top: 0.75rem;
   font-weight: 650;
 }

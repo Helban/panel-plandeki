@@ -101,14 +101,6 @@ test('starting over in a tab left behind shows the newer copy instead of deletin
   assert.equal(enquiryIn(await visitor.open(), 'ogrodek').lines[0].quantity, 5);
 });
 
-test('nothing is offered to search engines', async () => {
-  for (const path of ['/', '/oferta', '/js/app.js', '/api/panel', '/no-such-page']) {
-    const reply = await server.fetch(`${ORIGIN}${path}`);
-    assert.equal(reply.headers.get('X-Robots-Tag'), 'noindex', path);
-    await reply.body?.cancel();
-  }
-});
-
 test('plain http goes to https, where the cookie can be kept', async () => {
   for (const path of ['/', '/oferta', '/api/panel']) {
     const reply = await server.fetch(`http://panel.test${path}`, { redirect: 'manual' });

@@ -23,6 +23,10 @@ body {
   font-weight: 700;
 }
 
+#demo-bar .button {
+  color: var(--ink);
+}
+
 #demo-bar :focus-visible {
   outline-color: #fff;
 }
@@ -112,6 +116,10 @@ address strong {
   color: var(--ink-soft);
 }
 
+.disclaimer p {
+  max-width: var(--measure);
+}
+
 @media (max-width: 40rem) {
   body {
     background: var(--paper);
@@ -122,7 +130,9 @@ address strong {
     padding: 1.25rem 1rem 2rem;
   }
 
-  .answer button {
+  .answer button:not(#print-quote),
+  .answer .button {
+    justify-content: center;
     width: 100%;
   }
 }

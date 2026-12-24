@@ -15,7 +15,9 @@ const listEntry = (enquiry, isOpen) => {
   return link;
 };
 
+/** The title is for a phone, where the list is a screen of its own; the style sheet shows it only there. */
 export const enquiryList = (enquiries, openId) => [
+  element('h1', { className: 'list-title visually-hidden' }, texts.sections.enquiries),
   element('a', { id: 'new-enquiry', className: 'new-enquiry', href: addressOf.newEnquiry }, texts.compose.own.title),
   ...enquiries.map((enquiry) => listEntry(enquiry, enquiry.id === openId)),
 ];

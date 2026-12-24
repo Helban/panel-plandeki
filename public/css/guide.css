@@ -222,7 +222,7 @@
   }
 
   /* After the first click the person knows what this is, and the page needs the room. */
-  .about:has(+ #own-copy:not([hidden])) .narrow-only {
+  body:has(#own-copy:not([hidden])) .about .narrow-only {
     display: none;
   }
 
@@ -246,12 +246,4 @@
     }
   }
 
-  /* A notice may ask for this very button. */
-  [data-role="crew"]:not(.has-no-guide):not(:has(#notice:not(:empty))) #own-copy {
-    display: none;
-  }
-
-  [data-role="crew"]:not(.has-no-guide) .role-note {
-    grid-column: 1 / -1;
-  }
 }

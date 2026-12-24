@@ -1,7 +1,7 @@
 import { addressOf } from './address.js';
 import { element } from './dom.js';
 import { lockedLines } from './locked-line.js';
-import { dayText, moveButtons, orderStatus } from './order-facts.js';
+import { plannedDay, stageChoices } from './order-facts.js';
 import texts from './texts/pl.js';
 
 const where = ({ hasInstallation, address, customer }) =>
@@ -23,11 +23,10 @@ export const crewOrderScreen = (order, { onMove }) => ({
       'p',
       { className: 'crew-day' },
       order.hasInstallation ? texts.installationDay : texts.collectionDay,
-      element('strong', { className: order.isLate ? 'late' : '' }, dayText(order)),
+      element(order.day ? 'strong' : 'span', { className: order.isLate ? 'late' : '' }, plannedDay(order)),
     ),
     where(order),
-    element('p', { id: 'order-stage', tabIndex: -1 }, orderStatus(order)),
-    element('div', { className: 'choices stage-choices', role: 'group', ariaLabel: texts.move }, ...moveButtons(order, onMove)),
+    stageChoices(order, onMove),
     element('h2', { id: 'lines', tabIndex: -1 }, texts.lines),
     lockedLines(order.lines),
   ],

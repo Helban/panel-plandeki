@@ -27,6 +27,7 @@
   <script type="module" src="/js/app.js"></script>
 </head>
 <body>
+  <button type="button" id="skip-to-page">Przejdź do treści</button>
   <div class="side">
     <header>
       <div class="brand-row">
@@ -39,10 +40,9 @@
         </a>
       </div>
       <p class="about">Firma jest zmyślona, panel działa. <span class="invitation wide-only">To Twoja prywatna kopia, klikaj śmiało.</span><span class="invitation narrow-only">Klient pisze maila, a z niego powstaje oferta i zlecenie.</span></p>
-      <div id="own-copy" hidden></div>
       <div class="role-area" hidden>
         <div id="roles" role="group" aria-label="Rola" aria-describedby="role-note"></div>
-        <p id="role-note" class="role-note">Ten przełącznik zastępuje logowanie. W prawdziwym systemie każdy loguje się na swoje konto.</p>
+        <p id="role-note" class="role-note"><span class="wide-only">Ten przełącznik zastępuje logowanie. W prawdziwym systemie każdy loguje się na swoje konto.</span><span class="narrow-only">W prawdziwym systemie każdy ma własne konto.</span></p>
       </div>
       <button type="button" id="guide-open" hidden>Pokaż kroki</button>
     </header>
@@ -56,6 +56,7 @@
     <footer class="about-demo">
       <p>Firma i wszystkie dane są zmyślone. Panel to własne demo Adama Kramarczyka, <a href="https://helban.dev/">helban.dev</a>.</p>
       <p>W prawdziwym wdrożeniu dochodzą konta użytkowników, podłączona skrzynka i wysyłka maili.</p>
+      <div id="own-copy" hidden></div>
     </footer>
     <div id="bar" hidden>
       <div id="bar-text" role="status"></div>

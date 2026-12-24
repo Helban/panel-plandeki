@@ -14,7 +14,7 @@ const closingButton = (dialog, properties, label) => {
 const confirmation = (onConfirm) => {
   const question = element('p', { id: 'start-again-question' }, texts.startAgainQuestion);
   const dialog = element('dialog', {}, question);
-  const confirm = closingButton(dialog, { id: 'confirm-start-again', className: 'primary' }, texts.confirmStartAgain);
+  const confirm = closingButton(dialog, { id: 'confirm-start-again', className: 'danger' }, texts.confirmStartAgain);
   confirm.addEventListener('click', onConfirm);
   const keep = closingButton(dialog, { id: 'keep-copy', autofocus: true }, texts.keepCopy);
   dialog.setAttribute('aria-labelledby', question.id);

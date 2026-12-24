@@ -130,7 +130,7 @@ test('opening another enquiry moves the keyboard to its title', async () => {
   await page.focus('a[href="#zapytanie/ogrodek"]');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.activeElement.id === 'page-title');
-  assert.equal(await page.innerText('h1'), 'Osłony ogródka na zimę');
+  assert.equal(await page.innerText('#page-title'), 'Osłony ogródka na zimę');
 });
 
 test('the message is text: markup in it is shown, never run', async () => {

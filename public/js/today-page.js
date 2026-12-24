@@ -34,7 +34,7 @@ const numbers = (panel) => [
 const listBehind = (name, panel) => {
   const records = recordsOn(name, panel);
   return [
-    element('a', { className: 'back-link', href: addressOf.today }, texts.sections.today),
+    element('a', { className: 'back-link', href: addressOf.today }, texts.backToToday),
     element('h1', { id: 'page-title', tabIndex: -1 }, texts.today.titles[name] ?? texts.today.lists[name], ...countMark(records.length)),
     records.length > 0 ? recordList(KINDS[name], records) : element('p', { className: 'soft empty-stage' }, texts.today.empty),
     ...(name === 'accepted' && records.length > 0 ? [element('p', { className: 'list-total' }, `${texts.today.total} `, element('strong', {}, amountOn(name, panel)))] : []),

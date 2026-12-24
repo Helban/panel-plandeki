@@ -17,6 +17,8 @@ export const showFirstMissing = (lines) => {
   const line = lines.find(({ price }) => !price);
   const { field } = line.issues.find(({ blocking }) => blocking);
   const issueRow = document.getElementById(issueId(line, field)).parentElement;
+  // On a big screen nothing has to move, and the press still needs an answer.
+  issueRow.classList.add('is-pointed-at');
   document.getElementById(line.id).scrollIntoView({ block: 'end' });
   // The ready choices first: the field itself would bring up the keyboard of a phone, right over them.
   (issueRow.querySelector('button') ?? document.getElementById(fieldId(line, field)))?.focus({ preventScroll: true });

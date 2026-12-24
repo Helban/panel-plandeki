@@ -77,8 +77,10 @@ const instruction = (name, panel, { hash, onShowStep }) => {
       way: [actionButton({ id: `guide-as-${role}`, label: texts.guide.seeAs[role], isPrimary: true }, () => onShowStep(role, address))],
     };
   }
+  if (placeAt(hash).screen === 'compose') return { hint: texts.guide.composing, way: [] };
   if (isThere(address, panel, hash)) return { hint: PRESS[name]({ hints, way, panel, role: panel.role }), way: [] };
-  return { hint: texts.guide.elsewhere, way: [actionLink({ href: address, label: texts.guide.goThere })] };
+  const isRejected = name === 'accept' && way.enquiry.quote?.status === 'rejected';
+  return { hint: isRejected ? hints.rejected : texts.guide.elsewhere, way: [actionLink({ href: address, label: texts.guide.goThere })] };
 };
 
 const stepItem = (name, panel, context) => {

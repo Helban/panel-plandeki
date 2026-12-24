@@ -25,7 +25,7 @@ test('every number of the day is the length of the list behind it, and the amoun
     await page.click(`#today-${name}`);
     await page.waitForSelector('.back-link');
     const rows = await page.locator('.record').count();
-    assert.equal(await page.innerText('h1 .count'), String(rows), name);
+    assert.equal(await page.innerText('#page-title .count'), String(rows), name);
     if (name === 'accepted') {
       const amounts = await page.locator('.record .detail').allInnerTexts();
       const sum = amounts.reduce((total, amount) => total + groszeIn(amount), 0);
@@ -68,7 +68,7 @@ test('the name of a customer opens their card from an enquiry, a quote and an or
     await page.goto(`${panel.address}/${address}`);
     await page.locator('#page .customer-name').first().click();
     await page.waitForSelector('.contact');
-    assert.equal(await page.innerText('h1'), name, address);
+    assert.equal(await page.innerText('#page-title'), name, address);
   }
   assert.match(await page.innerText('.contact'), /cztery\.parasole@example\.com/);
   assert.deepEqual(await page.locator('#page h2 .count').allInnerTexts(), ['2', '1', '1']);

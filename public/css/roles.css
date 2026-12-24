@@ -12,9 +12,16 @@
   justify-content: center;
   min-width: 2.75rem;
   min-height: 2.75rem;
+  position: relative;
+  z-index: 1;
   margin: -0.4rem -0.6rem -0.4rem 0;
   border-radius: var(--radius);
   text-decoration: none;
+}
+
+/* The number has an edge of its own, and it belongs in line with the rest. */
+#bell:has(#bell-count:not(:empty)) {
+  margin-right: 0;
 }
 
 #bell:hover {
@@ -86,8 +93,11 @@
   margin-top: 0.6rem;
 }
 
-.crew-day strong {
+.crew-day > * {
   display: block;
+}
+
+.crew-day strong {
   font-size: 1.35rem;
 }
 
@@ -97,17 +107,37 @@
   font-style: normal;
 }
 
-#order-stage .status {
+/* Where the order is now: in the row of the buttons, but not one of them. */
+.stage-now {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 600;
+}
+
+.stage-now .status {
   color: var(--ink);
 }
 
-.stage-choices {
-  flex-direction: column;
-  margin: 0.6rem 0 1.75rem;
+/* Two in a row, so that the next stage is on the first screen of a small phone. */
+[data-role="crew"] .stage-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0.8rem 0 1.75rem;
 }
 
-.stage-choices button {
+[data-role="crew"] .stage-choices > * {
+  justify-content: center;
   min-height: 3.5rem;
+  padding: 0 0.5rem;
+}
+
+[data-role="crew"] .stage-now {
+  background: var(--message);
 }
 
 .stage-choices .is-next {
@@ -116,9 +146,11 @@
   background: var(--action);
 }
 
-.stage-choices .is-next:hover {
-  border-color: var(--action-pressed);
-  background: var(--action-pressed);
+@media (hover: hover) {
+  .stage-choices .is-next:hover {
+    border-color: var(--action-pressed);
+    background: var(--action-pressed);
+  }
 }
 
 @media (max-width: 52rem) {
@@ -130,6 +162,7 @@
     grid-column: 1 / -1;
     margin-top: 0.5rem;
   }
+
   /* The crew needs the big button on the first screen, so of the sentence only the part about the invented company stays. */
   [data-role="crew"] .invitation {
     display: none;
@@ -151,12 +184,8 @@
 
   [data-role="crew"] .role-note {
     grid-row: 4;
+    grid-column: 1 / -1;
   }
 
-  [data-role="crew"] #own-copy {
-    grid-row: 4;
-    grid-column: 2;
-    margin-top: 0.4rem;
-  }
 }
 

@@ -55,7 +55,7 @@ test('every state of a quote has its texts', () => {
   for (const group of ['quoteStatuses', 'quoteOnList']) assert.deepEqual(keysOf(texts[group]), statuses, group);
   assert.deepEqual(keysOf(texts.lastQuote), ['rejected', 'withdrawn']);
   assert.deepEqual(keysOf(texts.answerGiven), ['accepted', 'rejected']);
-  assert.deepEqual(keysOf(texts.demoBar), ['accepted', 'back', 'rejected', 'sent', 'showOrder']);
+  assert.deepEqual(keysOf(texts.demoBar), ['accepted', 'back', 'rejected', 'sent']);
 });
 
 test('every role has its name and its bell, and the sentences name the real limit', () => {

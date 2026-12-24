@@ -56,7 +56,7 @@ test('a customer with the link sees the quote and no way into the panel', async 
   await customer.goto(page.url());
   await customer.waitForSelector('#accept-quote');
   assert.equal(await customer.innerText('#demo-bar'), '');
-  assert.equal(await customer.locator('a').count(), 0);
+  assert.deepEqual(await customer.locator('a').evaluateAll((links) => links.map(({ href }) => href)), ['https://helban.dev/']);
   assert.match(await customer.innerText('body'), /Dokument przykładowy, firma zmyślona/);
 
   await customer.click('#reject-quote');

@@ -29,11 +29,13 @@ export const dayInPoland = (now) => polishDay.format(now);
 export const isLate = ({ day, stage }, now) => day !== '' && stage !== 'done' && day < dayInPoland(now);
 
 /** The lines come from the accepted quote, so an order has no copy of its own that could differ. */
-export const orderView = (order, { quote, enquiry, customer, history, now }) => ({
+export const orderView = (order, { quote, enquiry, customer, deadline, history, now }) => ({
   number: order.quote_number,
   stage: order.stage,
   day: order.day,
   isLate: isLate(order, now),
+  // The customer's own words. Whoever plans the day needs them, and the day itself is still empty.
+  deadline,
   address: order.address,
   hasInstallation: quote.lines.some((line) => line.price.installationNet > 0),
   enquiry: { id: enquiry.id, subject: enquiry.subject },

@@ -8,7 +8,6 @@ after(() => server.close());
 
 const robotsOf = async (address) => {
   const reply = await server.fetch(address);
-  assert.equal(reply.status, 200, address);
   await reply.body.cancel();
   return reply.headers.get('X-Robots-Tag');
 };
@@ -18,6 +17,7 @@ test('only the start page of the public address may be found by a search engine'
   assert.equal(await robotsOf(`${ORIGIN}/?start=zlecenia`), null);
   assert.equal(await robotsOf(`${ORIGIN}/oferta`), 'noindex');
   assert.equal(await robotsOf(`${ORIGIN}/api/panel`), 'noindex');
+  assert.equal(await robotsOf(`${ORIGIN}/no-such-page`), 'noindex');
   assert.equal(await robotsOf('https://panel-check.test/'), 'noindex');
 });
 

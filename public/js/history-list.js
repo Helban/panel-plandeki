@@ -45,6 +45,6 @@ export const historyRow = ({ at, actor }, ...told) =>
 
 /** The same with the enquiry it was about, for a list that covers many of them. */
 export const historyRowOf = (event, { href, subject, order }, ...marks) =>
-  historyRow(event, element('a', { id: `told-${event.at}-${event.kind}`, href }, subject), element('span', { className: 'told' }, eventSentence(event, order)), ...marks);
+  historyRow(event, element('a', { id: `told-${event.at}-${event.kind}`, className: 'told-about', href }, subject), element('span', { className: 'told' }, eventSentence(event, order)), ...marks);
 
 export const historyList = (rows) => element('ol', { className: 'history' }, ...rows);

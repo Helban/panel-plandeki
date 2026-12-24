@@ -1,4 +1,4 @@
-import { actionButton } from './action.js';
+import { actionButton, actionLink } from './action.js';
 import { addressOf } from './address.js';
 import { acceptQuote, fetchCustomerQuote, rejectQuote } from './customer-api.js';
 import { element } from './dom.js';
@@ -33,7 +33,11 @@ const answerButtons = () => [
 const answerGiven = ({ status, answeredAt }) =>
   element('p', { id: 'answer-given', className: 'answer-given', tabIndex: -1 }, texts.answerGiven[status](formatDay(answeredAt)));
 
-const quotePage = (quote) => {
+/** Only for the owner of the copy, right under the confirmation: this is where the way back to the panel is looked for. */
+const orderLink = ({ quote, isOwner }) =>
+  (isOwner && quote.status === 'accepted' ? [actionLink({ href: `/${addressOf.order(quote.number)}`, label: texts.showOrder, isPrimary: true })] : []);
+
+const quotePage = ({ quote, isOwner }) => {
   const isOpen = quote.status === 'sent';
   return [
     element('h1', {}, texts.quoteTitle(quote.number)),
@@ -42,7 +46,7 @@ const quotePage = (quote) => {
     lockedLines(quote.lines),
     sums(quote.total),
     ...(isOpen ? [] : [answerGiven(quote)]),
-    element('div', { className: 'answer' }, ...(isOpen ? answerButtons() : []), printButton()),
+    element('div', { className: 'answer' }, ...(isOpen ? answerButtons() : orderLink({ quote, isOwner })), printButton()),
   ];
 };
 
@@ -50,7 +54,7 @@ const quotePage = (quote) => {
 const demoBarContent = ({ number, status }) => [
   element('p', {}, texts.demoBar[status]),
   status === 'accepted'
-    ? element('a', { id: 'show-order', href: `/${addressOf.order(number)}` }, texts.demoBar.showOrder)
+    ? element('a', { id: 'show-order', className: 'button', href: `/${addressOf.order(number)}` }, texts.showOrder)
     : element('a', { href: `/${addressOf.quote(number)}` }, texts.demoBar.back),
 ];
 
@@ -58,7 +62,7 @@ const draw = () => {
   document.title = visit ? texts.customerPageTitle(visit.quote.number) : document.title;
   // The owner keeps the way back even when the link has just died.
   demoBar.replaceChildren(...(visit?.isOwner ? demoBarContent(visit.quote) : []));
-  pageArea.replaceChildren(...(visit && isLinkAlive ? quotePage(visit.quote) : []));
+  pageArea.replaceChildren(...(visit && isLinkAlive ? quotePage(visit) : []));
 };
 
 const update = async (pendingVisit) => {

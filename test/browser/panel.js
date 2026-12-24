@@ -36,7 +36,7 @@ export const openPanelBeforeEach = ({ hasGuide = false } = {}) => {
   beforeEach(async () => {
     panel.page = await panel.newVisitorPage();
     await panel.page.goto(panel.address);
-    await panel.page.waitForSelector('h1');
+    await panel.page.waitForSelector('#page-title');
   });
   afterEach(() => panel.page?.context().close());
   return panel;

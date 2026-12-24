@@ -32,6 +32,8 @@ const barArea = document.getElementById('bar');
 const barText = document.getElementById('bar-text');
 const barActions = document.getElementById('bar-actions');
 
+const START_TITLE = document.title;
+
 let panel = null;
 
 /** Three roles mean nothing to somebody who does not know yet what the panel does, so they wait for the step about them. */
@@ -54,6 +56,12 @@ const drawGuide = () => {
   if (guideNews.textContent !== step) guideNews.textContent = step;
 };
 
+/** Every screen has a name in the tab and in the history of the browser. The bare address keeps the name of the whole demo. */
+const showTitle = () => {
+  const heading = location.hash && document.querySelector(document.body.classList.contains('shows-list') ? '.list-title' : '#page-title');
+  document.title = heading ? texts.screenTitle(heading.textContent) : START_TITLE;
+};
+
 const draw = () => {
   const { section, isList, list, page, bar } = screenAt(location.hash, panel, actions);
   document.body.classList.toggle('shows-list', isList);
@@ -74,6 +82,7 @@ const draw = () => {
   barText.replaceChildren(...bar.text);
   barActions.replaceChildren(...bar.actions);
   barArea.hidden = bar.text.length === 0;
+  showTitle();
 };
 
 const clearNotice = () => {
@@ -177,12 +186,23 @@ const quoteNumbered = (number) => panel.quotes.find((quote) => quote.number === 
 /** For a control at the bottom of a long page that hands the keyboard over to something at its top. */
 const bringFocusIntoView = () => document.activeElement.scrollIntoView({ block: 'nearest' });
 
+/** On a phone the message fills the screen, and what has been read from it would come out below the edge. */
+const showWhatWasRead = () => {
+  const firstLine = document.querySelector('.lines > li');
+  if (firstLine && firstLine.getBoundingClientRect().bottom > barArea.getBoundingClientRect().top) {
+    document.getElementById('lines').scrollIntoView({ block: 'start' });
+  }
+};
+
 /** What the screens can do. */
 const actions = {
-  onRead: (enquiryId) => update(api.readEnquiry(enquiryId)),
+  onRead: async (enquiryId) => {
+    if (await update(api.readEnquiry(enquiryId))) showWhatWasRead();
+  },
   onSwitchRole: async (role) => {
     if (!await update(api.switchRole(role), 'page-title')) return;
-    bringFocusIntoView();
+    // The switch and the name of the screen are at the top, also for whoever pressed the button in the bar.
+    window.scrollTo(0, 0);
     announce(texts.roleSwitched(texts.actors[role]));
   },
   onShowStep: async (role, address) => {
@@ -283,5 +303,6 @@ guideOpener.addEventListener('click', () => {
   draw();
   document.getElementById('guide-close').focus();
 });
+document.getElementById('skip-to-page').addEventListener('click', focusOpened);
 ownCopyArea.append(startAgainButton(startAgain));
 update(api.fetchPanel().then(openStart));

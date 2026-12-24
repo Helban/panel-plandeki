@@ -22,12 +22,25 @@ body {
   font-size: 0.95rem;
 }
 
-#own-copy {
-  margin-top: 0.6rem;
+#skip-to-page:not(:focus) {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-#start-again {
-  background: none;
+#skip-to-page:focus {
+  position: fixed;
+  z-index: 2;
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+#own-copy {
+  margin-top: 0.75rem;
 }
 
 dialog {
@@ -148,6 +161,15 @@ main {
   font-size: 0.95rem;
 }
 
+.about-demo p {
+  max-width: var(--measure);
+}
+
+#notice p {
+  color: var(--warning);
+  font-weight: 650;
+}
+
 #notice:not(:empty) {
   display: flex;
   flex-wrap: wrap;
@@ -169,7 +191,8 @@ main {
   justify-content: space-between;
   position: sticky;
   bottom: 0;
-  padding: 0.75rem 2rem;
+  /* The button ends where the page above it ends. */
+  padding: 0.75rem max(2rem, 100% - 74rem) 0.75rem 2rem;
   color: #fff;
   background: var(--ink);
 }
@@ -182,6 +205,14 @@ main {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+  /* Stays on the right when it does not fit beside the sums. */
+  margin-left: auto;
+}
+
+/* The blue of the page is too dark to stand out here. */
+#bar-actions .primary {
+  border-color: var(--action-on-dark);
+  background: var(--action-on-dark);
 }
 
 #bar-actions:empty {
@@ -196,7 +227,8 @@ main {
   outline-color: #fff;
 }
 
-.back {
+.back,
+.list-title {
   display: none;
 }
 
@@ -219,16 +251,12 @@ main {
     padding: 0.6rem 1rem;
   }
 
-  .about:has(+ #own-copy[hidden]) {
+  .about {
     grid-column: 1 / -1;
   }
 
-  #own-copy {
-    margin-top: 0;
-  }
-
-  #start-again {
-    padding: 0 0.75rem;
+  #bar-actions {
+    margin-left: 0;
   }
 
   #page > h1:first-child {
@@ -249,6 +277,10 @@ main {
   body.shows-list #page,
   body.shows-list #bar {
     display: none;
+  }
+
+  body.shows-list .list-title {
+    display: block;
   }
 
   .back {

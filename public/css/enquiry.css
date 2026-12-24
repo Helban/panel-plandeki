@@ -1,5 +1,5 @@
 .message {
-  max-width: 78ch;
+  max-width: var(--measure);
   margin-top: 1rem;
   padding: 1rem 1.15rem;
   border-radius: var(--radius);
@@ -111,13 +111,27 @@
   align-items: center;
 }
 
+/* Shows where the empty field is, also when nothing on the screen had to move. */
+.issue-row.is-pointed-at {
+  border-radius: var(--radius);
+  outline: 3px solid var(--action);
+  outline-offset: 0.4rem;
+}
+
+/* A laptop with the steps open: the drawing above, the values still in one row. */
 @container (max-width: 52rem) {
   .enquiry-line {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 6rem 8rem 8rem 9rem minmax(7rem, 1fr);
   }
 
   .enquiry-line .what {
     grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 43rem) {
+  .enquiry-line {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .enquiry-line .net {

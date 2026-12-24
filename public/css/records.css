@@ -95,6 +95,17 @@
   white-space: nowrap;
 }
 
+.today tr {
+  position: relative;
+}
+
+/* The whole row leads to the list, not only the number at its end. */
+.today a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
 .today a {
   display: inline-flex;
   align-items: center;

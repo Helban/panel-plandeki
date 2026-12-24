@@ -18,6 +18,7 @@ export const crewOrder = (order) => ({
   stage: order.stage,
   day: order.day,
   isLate: order.isLate,
+  deadline: order.deadline,
   address: order.address,
   hasInstallation: order.hasInstallation,
   enquiry: { subject: order.enquiry.subject },

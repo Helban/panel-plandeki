@@ -35,7 +35,7 @@ test('on a phone the crew finishes an order with big buttons and sees no money a
     const next = page.locator('.stage-choices .is-next');
     assert.equal(await next.getAttribute('id'), `move-${SAMPLE_ORDER}-${stage}`);
     const { height, width } = await next.boundingBox();
-    assert.ok(height >= 56 && width >= PHONE.width * 0.8, `${width} x ${height}`);
+    assert.ok(height >= 56 && width >= PHONE.width * 0.4, `${width} x ${height}`);
     await next.click();
     await page.waitForSelector(`#order-stage .is-${stage}`);
     assert.equal(await focusedId(page), 'order-stage');
