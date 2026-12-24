@@ -50,6 +50,7 @@ export const newVisitor = (server) => {
       const reply = await server.fetch(`${ORIGIN}${path}`, {
         method,
         body: raw ?? (body && JSON.stringify(body)),
+        ...(raw instanceof ReadableStream && { duplex: 'half' }),
         headers: {
           Origin: ORIGIN,
           'CF-Connecting-IP': address,

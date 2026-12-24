@@ -103,9 +103,12 @@ test('exactly 20 000 tokens go through', async () => {
   assert.equal(newest(await newVisitor(server).submitDocument(PDF)).readingOrigin, 'live');
 });
 
-test('a request that says it is far too long is not read, and one that does not say is refused', async () => {
+test('a request that says it is too long, or does not say how long it is, is refused unread', async () => {
   const visitor = newVisitor(server);
-  assert.deepEqual((await visitor.submitDocument(Buffer.alloc(3 * 1024 * 1024))).answer, { error: 'documentTooBig' });
+  // A good file and a long field beside it: only the length of the whole can stop it.
+  assert.deepEqual((await visitor.submitDocument(PDF, { token: 'x'.repeat(2.2 * 1024 * 1024) })).answer, { error: 'documentTooBig' });
+  const unmeasured = new ReadableStream({ start: (controller) => { controller.enqueue(new Uint8Array(PDF)); controller.close(); } });
+  assert.equal((await visitor.send('POST', '/api/enquiries/with-document', { raw: unmeasured, headers: { 'Content-Type': 'multipart/form-data; boundary=x' } })).status, 411);
   const { status, answer } = await visitor.send('POST', '/api/enquiries/with-document', { raw: 'not a form', headers: { 'Content-Type': 'text/plain' } });
   assert.deepEqual([status, answer], [422, { error: 'badRequest' }]);
   assert.equal(standIns.calls.turnstile.length, 0);

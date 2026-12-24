@@ -45,7 +45,7 @@ export default defineConfig([
   },
   {
     // Callbacks handed to page.evaluate run in the browser.
-    files: ['test/browser/**/*.js'],
+    files: ['test/browser/**/*.js', 'scripts/weekly-check.js'],
     languageOptions: { globals: { ...globals.browser } },
   },
 ]);
