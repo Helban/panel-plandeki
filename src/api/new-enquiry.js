@@ -15,6 +15,16 @@ const isAffordable = (env, address) => {
   return env.DAILY_USE.getByName('today').reserve('reading', { users: [{ name: address, limit: perAddress }], perDay });
 };
 
+/** A reader can be stopped in the middle, by a deploy for one. For the visitor that is an outage like any other. */
+const readBy = async (reader, enquiry) => {
+  try {
+    return await reader.read(enquiry);
+  } catch (error) {
+    console.error(JSON.stringify({ message: 'the reader has stopped', error: String(error) }));
+    return { raw: null, model: null, problem: 'unavailable' };
+  }
+};
+
 /** Whoever cannot get a live reading, for whatever reason, goes on with an empty form next to the message. */
 const readLive = async ({ request, env }, { enquiry, reader }, { copy, visitor }) => {
   const place = await copy.reserveReading(visitor, env.LIMITS.readingsPerCopy);
@@ -24,7 +34,7 @@ const readLive = async ({ request, env }, { enquiry, reader }, { copy, visitor }
     await copy.returnReading(visitor.secret);
     return { reading: typedByHand('unavailable') };
   }
-  const { raw, model, problem } = await reader.read(enquiry);
+  const { raw, model, problem } = await readBy(reader, enquiry);
   // The day keeps its count, because a failed call may have cost money. The visitor got nothing for it.
   if (problem === 'unavailable') await copy.returnReading(visitor.secret);
   return { reading: problem ? typedByHand(problem) : { origin: 'live', raw, model, problem } };

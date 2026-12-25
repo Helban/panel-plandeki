@@ -98,9 +98,21 @@ const checkTurnstile = async (page, message) => {
   }, siteKey);
   await widget;
   await page.waitForTimeout(WIDGET_START_MS);
-  // Codes that begin with 1 are about the key and the host. The others doubt the visitor, and this one is a program.
-  const setupErrors = (await page.evaluate(() => window.widgetErrors)).filter((code) => /^1\d{5}$/.test(code));
+  // Codes that begin with 1 are about the key and the host, except for 1106.., a visitor who took too long. The others
+  // doubt the visitor, and this one is a program.
+  const setupErrors = (await page.evaluate(() => window.widgetErrors)).filter((code) => /^1(?!106)\d{5}$/.test(code));
   assert.deepEqual(setupErrors, [], 'the widget of Turnstile');
+  await checkOwnWidget(page, message);
+};
+
+/** The page itself has to ask Turnstile too, when somebody sends a message to be read. */
+const checkOwnWidget = async (page, message) => {
+  await page.goto(`${origin}/#nowe-zapytanie`);
+  await page.reload();
+  await page.fill('#message-text', message);
+  const widget = page.waitForRequest((request) => request.url().startsWith('https://challenges.cloudflare.com/cdn-cgi/'));
+  await page.click('#read-message');
+  await widget;
 };
 
 const checkRefusals = async (message) => {
@@ -108,6 +120,8 @@ const checkRefusals = async (message) => {
     const reply = await post('/api/enquiries', { body: { message }, headers });
     assert.deepEqual([reply.status, await reply.json()], [403, { error: 'notVerified' }], 'a program without the key');
   }
+  const form = await send('/api/enquiries/with-document', { body: 'x', headers: { 'Content-Type': 'multipart/form-data; boundary=x' } });
+  assert.deepEqual([form.status, await form.json()], [403, { error: 'notVerified' }], 'a file from a program without the key');
 };
 
 /** Returns the enquiry that a reply to a live reading adds, and removes the copy made for it. */

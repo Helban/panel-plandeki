@@ -135,17 +135,19 @@ It ends with an error at the first thing that does not work, so the timer can ra
   taken it over yet.
 - A file that is no PDF, is over 2 MB, has a password, is damaged or counts more than 20 000 tokens (about five full pages) is
   turned away with the reason. Nothing is saved then, and what was typed stays in the form.
-- An uploaded PDF is never stored. The Durable Object that reads it has it in memory until the answer comes, the browser tab as
-  long as it stays open. A file may take a minute to arrive, and nobody who has not passed Turnstile can begin to send one: an
+- An uploaded PDF is never stored. The Durable Object that reads it has it in memory until the answer comes, or, when the file
+  does not get as far as a reading, until the platform drops the idle object. The browser tab has it as long as it stays open. A file may take a minute to arrive, and nobody who has not passed Turnstile can begin to send one: an
   object that waits uses up a daily allowance of the free plan too. After a refresh the page says so and takes the file again, for comparing only.
 - The code can look for the words of an item in the message, but not in a document. So everything that comes from a document has a
   "compare with the document" button instead of a check.
-- When the message and the document give two values for one field, or a document that came alone does, the model reports both, the code empties the field whatever the
-  model has put there, and a person picks. Both values stay beside the field after that. The same size in other units is no
-  difference. A message that says the document is out of date corrects it. When the two name different goods, the item counts as
-  not in the catalogue until a person matches it.
+- When the message and the document give two values for one field, the model reports both, the code empties the field whatever the
+  model has put there, and a person picks. Both values stay beside the field after that. Two values inside a document that came
+  alone are reported as a conflict, in words, and there it is the model that leaves the field empty. The same size in other units is no
+  difference. A message that says the document is out of date corrects it. When the two name different goods, the model is told to
+  match the item to nothing in the catalogue, so a person has to.
 - After a refresh the page takes any PDF for comparing. The name of the first one was not kept, so it says that it cannot check.
-- A sheet of the sample document is never drawn narrower than 40rem: on a phone it slides sideways, and its letters stay above 12 px.
+- A sheet of the sample document is never drawn narrower than 40rem: on a phone it slides sideways, and its letters stay above
+  12 px. Beside the items on a wide screen it is only as wide as its column, with letters of about 10 px, and opens in full with a press.
 - The weekly check is a program, and Turnstile is there to stop programs. The header `X-Check-Key` with the right key takes the
   place of that one check; every limit still holds. Without `CHECK_KEY` on the server nobody passes this way.
 - Search engines may list the start page of the public address only. A quote, the API, the scripts and the pages of every other address say `noindex`.
@@ -215,8 +217,9 @@ therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), 
   "18 gru 2026", because a day in digits does not fit a new column and shows as ########. 10 to 31 March are still
   a pixel too wide (all twelve months measured in Excel 16). Text that would become a formula or a number gets
   an apostrophe in front, which Excel shows. Measured with Aptos Narrow 11, the font Excel starts with now.
-- `panel-plandeki-check` lets everybody through Turnstile, because it uses the public test key. Its `ANTHROPIC_API_KEY`
-  is therefore set to a real key only for the time of a check, and to `off` afterwards.
+- `panel-plandeki-check` lets everybody through Turnstile, because it uses the public test key, and it lives on the same daily
+  allowances of the account. So its `ANTHROPIC_API_KEY` is a real key only for the time of a check, `off` afterwards, and its
+  workers.dev address is switched off between checks. A deploy with `--mode check` switches it on again.
 - Changing the tables or the sample data requires a higher `COPY_VERSION` in `src/copy/schema.js`.
   Older copies then count as expired; there are no migrations.
 - `src/domain/sample-readings.js` is generated. A unit test goes red when a sample message, the instructions, the

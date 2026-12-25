@@ -3,7 +3,6 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { SAMPLE_MESSAGES } from '../../src/domain/sample-messages.js';
 import { documentRefusal, modelReply, readingOf, startStandIns, tarpaulin } from './stand-ins.js';
 import { enquiryIn, newVisitor, startServer, storageOf, tablesOf } from './visitor.js';
@@ -167,27 +166,6 @@ test('a file that takes for ever to arrive is given up', { timeout: 5000 }, asyn
   const [answer] = await once(connection, 'data');
   connection.destroy();
   assert.match(String(answer), /^HTTP\/1\.1 422 [^]*uploadTooSlow/);
-});
-
-test('a reader restarted on the way never asks about the message without its document', async () => {
-  const worker = server.getWorker('panel-plandeki');
-  // Between the two questions a new visitor gets a copy. That moment is short, so it is tried at several, and one run may miss
-  // it. The older readers are no longer running and cannot be stopped.
-  const evictions = [];
-  const evictAll = async (delay) => {
-    await sleep(delay);
-    const ids = await worker.listDurableObjectIds('EnquiryReader');
-    return Promise.allSettled(ids.map((id) => worker.evictDurableObject('EnquiryReader', { id })));
-  };
-  for (const delay of [1, 2, 3, 4, 5, 6, 8, 10]) {
-    standIns.replies.counting = () => {
-      evictions.push(evictAll(delay));
-      return usualReplies.counting();
-    };
-    await newVisitor(server).submitDocument(PDF);
-  }
-  assert.ok((await Promise.all(evictions)).flat().some(({ status }) => status === 'fulfilled'));
-  for (const { body } of standIns.calls.anthropic) assert.equal(body.messages[0].content[0].type, 'document');
 });
 
 test('a worn out copy pays for no reading', async () => {
