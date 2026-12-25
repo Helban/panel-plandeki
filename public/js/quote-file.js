@@ -45,8 +45,8 @@ const prepare = async (key, { link, name }) => {
     remember(key, { address, name });
     save({ address, name });
   } catch (error) {
-    if (!(error instanceof PanelError)) throw error;
     remember(key, { problem: TOLD_APART.includes(error.code) ? error.code : 'fileUnavailable' });
+    if (!(error instanceof PanelError)) throw error;
   }
 };
 

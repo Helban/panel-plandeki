@@ -108,7 +108,8 @@ It ends with an error at the first thing that does not work, so the timer can ra
   the quote has been sent. The file holds what the customer's page shows.
 - The page, its print and the file are one template. While building, `vite/quote-template.js` packs `oferta.html`, its style
   sheets, the fonts in Base64 and the modules that draw a quote into one page, and the Worker adds the quote as data.
-  That page may load nothing and run only its own script (its Content-Security-Policy).
+  That page may load nothing and run only its own script (its Content-Security-Policy). `npm run dev` packs it once: start it
+  again after a change of the page.
 - Browser Run, which prints the file, gives the free plan ten minutes a day and one file every ten seconds, for the whole
   account. So one copy gets 5 files a day, one address 10 and everybody together 100, counted before the browser starts and
   not given back after a failure. Whoever comes within ten seconds of somebody else waits for a turn, once.

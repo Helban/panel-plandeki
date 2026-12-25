@@ -199,6 +199,7 @@ address strong {
   }
 
   .disclaimer p {
+    max-width: none;
     padding: 1rem 0 12mm;
   }
 

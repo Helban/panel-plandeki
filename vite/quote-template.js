@@ -10,6 +10,9 @@ const PAGE_SCRIPT = fileURLToPath(new URL('../src/quote-file/page.js', import.me
 
 const read = (address) => readFileSync(new URL(address.replace(/^\//, ''), PUBLIC));
 
+// Anything the page would still have to load. Its policy forbids that, so the file would silently go without it.
+const LEFT_OUTSIDE = /<link\b|\ssrc=|url\("(?!data:)|@import/;
+
 /** Says which piece of the customer's page has moved, instead of making a file without it. */
 const replaceIn = (text, pattern, replacement) => {
   const replaced = text.replace(pattern, replacement);
@@ -46,6 +49,8 @@ const quoteTemplate = async () => {
     ['<head>', () => `<head>\n  <meta http-equiv="Content-Security-Policy" content="${policy(script)}">`],
     ['</body>', () => `<script type="application/json" id="quote">QUOTE</script>\n<script type="module">${script}</script>\n</body>`],
   ].reduce((page, [pattern, replacement]) => replaceIn(page, pattern, replacement), read('oferta.html').toString());
+  const [outside] = html.replace(script, '').match(LEFT_OUTSIDE) ?? [];
+  if (outside) throw new Error(`the page of the file would still load something: ${outside}`);
   const [before, after, ...others] = html.split('QUOTE</script>');
   if (others.length > 0) throw new Error('the place for the quote is not unique');
   return { before, after: `</script>${after}` };
@@ -53,7 +58,7 @@ const quoteTemplate = async () => {
 
 /**
  * Gives the Worker the page the PDF file is printed from. It is made while building, out of the files the customer's
- * browser gets, so the file, the print and the page cannot look different.
+ * browser gets, so the file, the print and the page share one template.
  */
 export const quoteTemplatePlugin = () => ({
   name: 'quote-template',
