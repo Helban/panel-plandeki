@@ -14,6 +14,13 @@ export const json = (body, { status = 200, cookie } = {}) => {
   return Response.json(body, { status, headers });
 };
 
+/** `browserMs` is what the file has cost out of the daily minutes of Browser Run. */
+export const file = (body, { type, browserMs }) => {
+  const headers = new Headers({ ...BASE_HEADERS, 'Content-Type': type });
+  if (browserMs) headers.set('Server-Timing', `browser;dur=${browserMs}`);
+  return new Response(body, { headers });
+};
+
 /** An answer the page knows how to explain: `code` is a key in public/js/texts. */
 export class ApiError extends Error {
   constructor(status, code) {

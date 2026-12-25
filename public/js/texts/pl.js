@@ -349,6 +349,18 @@ export default {
   acceptQuote: 'Przyjmuję ofertę',
   rejectQuote: 'Rezygnuję',
   print: 'Drukuj',
+  quoteFile: {
+    download: 'Pobierz PDF',
+    fileName: (number) => `oferta-${number}-plandeki-wichura.pdf`,
+    preparing: 'Przygotowuję plik. Zwykle trwa to kilka sekund.',
+    ready: 'Plik gotowy:',
+    problems: {
+      tooManyFiles: 'Dzisiejszy limit plików PDF się skończył.',
+      fileUnavailable: 'Usługa, która robi pliki PDF, teraz nie odpowiada.',
+    },
+    printHere: 'Naciśnij „Drukuj”. W oknie druku możesz też zapisać ofertę jako PDF.',
+    printAsCustomer: 'Naciśnij „Zobacz jako klient” i wydrukuj ofertę stamtąd.',
+  },
   answerGiven: {
     accepted: (day) => `Oferta przyjęta ${day}. Dziękujemy!`,
     rejected: (day) => `Rezygnacja z oferty ${day}.`,

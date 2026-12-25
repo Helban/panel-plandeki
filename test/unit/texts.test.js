@@ -44,7 +44,7 @@ test('every error code the Worker sends has a sentence, and no sentence is left 
     ...worker.matchAll(/problem: '(\w+)'/g),
     ...worker.matchAll(/new Refusal\('(\w+)'\)/g),
   ].map((match) => match[1]);
-  const explained = new Set([...Object.keys(texts.errors), ...Object.keys(texts.customerErrors)]);
+  const explained = new Set([texts.errors, texts.customerErrors, texts.quoteFile.problems].flatMap(Object.keys));
   assert.deepEqual([...new Set(sent)].toSorted(), [...explained].toSorted());
 });
 

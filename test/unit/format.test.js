@@ -10,6 +10,21 @@ test('money is grouped the Polish way, four digits included', () => {
   assert.equal(plainSpaces(formatMoney(5)), '0,05 zł');
 });
 
+test('a day is the one in Poland, also for a browser in another time zone', async () => {
+  const zone = process.env.TZ;
+  try {
+    for (const other of ['UTC', 'America/New_York', 'Asia/Tokyo']) {
+      process.env.TZ = other;
+      // The formats are made when the module loads, so every zone needs a module of its own.
+      const { formatDay } = await import(`../../public/js/format.js?${other}`);
+      assert.equal(formatDay(Date.parse('2026-12-24T23:30Z')), '25 grudnia 2026', other);
+    }
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
+
 test('metres are typed with a comma or a dot and come back the same', () => {
   assert.equal(parseMetres('3,5'), 3500);
   assert.equal(parseMetres(' 3.5 '), 3500);

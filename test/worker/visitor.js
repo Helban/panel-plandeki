@@ -5,18 +5,18 @@ export const PUBLIC_HOST = 'panel.test';
 export const ORIGIN = `https://${PUBLIC_HOST}`;
 export const CHECK_KEY = 'the key of the weekly check';
 
-const LIMITS = { readingsPerCopy: 5, readingsPerAddress: 20, readingsPerDay: 50, copiesPerAddress: 1000, copiesPerDay: 1000 };
-const TIMEOUTS_MS = { turnstile: 500, upload: 700, count: 500, model: 1000, modelWithDocument: 1000 };
+const LIMITS = { readingsPerCopy: 5, readingsPerAddress: 20, readingsPerDay: 50, copiesPerAddress: 1000, copiesPerDay: 1000, filesPerCopy: 5, filesPerAddress: 10, filesPerDay: 100 };
+const TIMEOUTS_MS = { turnstile: 500, upload: 700, count: 500, model: 1000, modelWithDocument: 1000, filePrint: 10_000, file: 20_000 };
 
 /** `services` are the addresses of stand-ins for Turnstile and the Claude API, see stand-ins.js. */
-export const startServer = async ({ lifetimeSeconds = 600, limits = {}, services = {}, checkKey = CHECK_KEY } = {}) => {
+export const startServer = async ({ lifetimeSeconds = 600, limits = {}, timeouts = {}, services = {}, checkKey = CHECK_KEY } = {}) => {
   const server = createTestServer({
     workers: [{
       projectDir: './',
       envOverrides: {
         COPY_LIFETIME_SECONDS: bindings.text(String(lifetimeSeconds)),
         LIMITS: bindings.json({ ...LIMITS, ...limits }),
-        TIMEOUTS_MS: bindings.json(TIMEOUTS_MS),
+        TIMEOUTS_MS: bindings.json({ ...TIMEOUTS_MS, ...timeouts }),
         PUBLIC_HOST: bindings.text(PUBLIC_HOST),
         CHECK_KEY: bindings.text(checkKey),
         TURNSTILE_SITE_KEY: bindings.text('1x00000000000000000000AA'),
@@ -100,12 +100,15 @@ export const openLink = (server, { copyId, secret, cookie }) => {
       method,
       headers: { Origin: ORIGIN, Authorization: `Bearer ${copyId}.${secret}`, ...(cookie && { Cookie: cookie }), ...headers },
     });
-    return { status: reply.status, answer: await reply.json(), setCookie: reply.headers.get('Set-Cookie') };
+    const isFile = reply.headers.get('Content-Type') === 'application/pdf';
+    const answer = isFile ? Buffer.from(await reply.arrayBuffer()) : await reply.json();
+    return { status: reply.status, answer, setCookie: reply.headers.get('Set-Cookie'), ...(isFile && { headers: reply.headers }) };
   };
   return {
     open: () => call('GET', ''),
     accept: (headers) => call('POST', '/accept', headers),
     reject: () => call('POST', '/reject'),
+    file: (headers) => call('POST', '/file', headers),
   };
 };
 

@@ -27,10 +27,11 @@ export default defineConfig([
   {
     // The Workers runtime: fetch, Response, crypto, no window.
     files: ['src/**/*.js'],
+    ignores: ['src/quote-file/page.js'],
     languageOptions: { globals: { ...globals.serviceworker } },
   },
   {
-    files: ['public/**/*.js'],
+    files: ['public/**/*.js', 'src/quote-file/page.js'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {
@@ -39,7 +40,7 @@ export default defineConfig([
     rules: { 'max-lines': 'off' },
   },
   {
-    files: ['*.config.js', 'test/**/*.js', 'scripts/**/*.js', 'eval/**/*.js'],
+    files: ['*.config.js', 'vite/**/*.js', 'test/**/*.js', 'scripts/**/*.js', 'eval/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
     rules: { 'max-lines-per-function': 'off', 'no-console': 'off' },
   },

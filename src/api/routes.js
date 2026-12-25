@@ -5,6 +5,7 @@ import { isTooLongFor } from '../domain/documents.js';
 import { parseCatalogueCode } from '../domain/catalogue.js';
 import { answerCustomerQuote, readCustomerQuote } from './customer-quote.js';
 import { addingDocument, addingEnquiry } from './new-enquiry.js';
+import { customerQuoteFile } from './quote-file.js';
 import { ApiError, json } from './responses.js';
 import { clearedSessionCookie, createSecret, sessionCookie } from './session.js';
 import { changePanel, readPanel, startOver } from './visitor.js';
@@ -145,6 +146,8 @@ const ROUTES = [
   route('GET', '/api/customer-quote', showCustomerQuote),
   route('POST', '/api/customer-quote/accept', acceptQuote),
   route('POST', '/api/customer-quote/reject', rejectQuote),
+  // Not a GET: every file uses up a place in the daily limits.
+  route('POST', '/api/customer-quote/file', customerQuoteFile),
   route('POST', '/api/start-over', beginAgain),
 ];
 

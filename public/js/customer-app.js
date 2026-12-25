@@ -1,14 +1,13 @@
 import { actionButton, actionLink } from './action.js';
 import { addressOf } from './address.js';
-import { acceptQuote, fetchCustomerQuote, rejectQuote } from './customer-api.js';
+import { acceptQuote, fetchCustomerQuote, ownLink, rejectQuote } from './customer-api.js';
 import { element, showLoaded } from './dom.js';
-import { formatDay } from './format.js';
 import { keepFocus } from './keep-focus.js';
-import { lockedLines } from './locked-line.js';
 import { onReturn } from './on-return.js';
 import { pointerReleased } from './pointer.js';
+import { quoteFile } from './quote-file.js';
+import { quoteSheet } from './quote-sheet.js';
 import { PanelError } from './request.js';
-import { sums } from './sums.js';
 import texts from './texts/pl.js';
 
 const demoBar = document.getElementById('demo-bar');
@@ -29,24 +28,17 @@ const answerButtons = () => [
   actionButton({ id: 'reject-quote', label: texts.rejectQuote }, () => update(rejectQuote())),
 ];
 
-/** Takes the place of the buttons, so the person sees it where they have just pressed. */
-const answerGiven = ({ status, answeredAt }) =>
-  element('p', { id: 'answer-given', className: 'answer-given', tabIndex: -1 }, texts.answerGiven[status](formatDay(answeredAt)));
-
 /** Only for the owner of the copy, right under the confirmation: this is where the way back to the panel is looked for. */
 const orderLink = ({ quote, isOwner }) =>
   (isOwner && quote.status === 'accepted' ? [actionLink({ href: `/${addressOf.order(quote.number)}`, label: texts.showOrder, isPrimary: true })] : []);
 
 const quotePage = ({ quote, isOwner }) => {
-  const isOpen = quote.status === 'sent';
+  const actions = quote.status === 'sent' ? answerButtons() : orderLink({ quote, isOwner });
+  const file = quoteFile(quote, { link: ownLink(), otherWay: texts.quoteFile.printHere });
   return [
-    element('h1', {}, texts.quoteTitle(quote.number)),
-    element('p', { className: 'soft' }, formatDay(quote.sentAt)),
-    element('address', {}, element('strong', {}, quote.customer.name || texts.unnamedCustomer), quote.customer.person, element('br'), quote.customer.address),
-    lockedLines(quote.lines),
-    sums(quote.total),
-    ...(isOpen ? [] : [answerGiven(quote)]),
-    element('div', { className: 'answer' }, ...(isOpen ? answerButtons() : orderLink({ quote, isOwner })), printButton()),
+    ...quoteSheet(quote),
+    element('div', { className: 'answer' }, ...actions, element('div', { className: 'on-paper' }, file.button, printButton())),
+    file.news,
   ];
 };
 

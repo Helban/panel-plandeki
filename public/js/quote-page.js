@@ -1,10 +1,11 @@
 import { actionButton, actionLink } from './action.js';
 import { addressOf } from './address.js';
-import { customerAddress } from './customer-api.js';
+import { customerAddress, linkOf } from './customer-api.js';
 import { customerLink } from './customer-link.js';
 import { announce, element } from './dom.js';
 import { formatMoment } from './format.js';
 import { lockedLines } from './locked-line.js';
+import { quoteFile } from './quote-file.js';
 import { quoteStatus } from './status.js';
 import { sums } from './sums.js';
 import texts from './texts/pl.js';
@@ -58,7 +59,14 @@ const takeBack = ({ number, status }, role, onWithdraw) => {
   return label ? [actionButton({ id: 'withdraw-quote', label }, () => onWithdraw(number))] : [];
 };
 
-const page = (quote, { role, address }, { onWithdraw }) => [
+/** The same file the customer gets, by the same link. Before the quote is sent there is no link, and nothing may go out. */
+const fileArea = (quote, link) => {
+  if (!quote.linkSecret) return [];
+  const { button, news } = quoteFile(quote, { link, otherWay: texts.quoteFile.printAsCustomer });
+  return [element('div', { className: 'quote-file' }, button, news)];
+};
+
+const page = (quote, { role, address, link }, { onWithdraw }) => [
   element('a', { className: 'back-link', href: addressOf.enquiry(quote.enquiry.id) }, texts.backToEnquiry(quote.enquiry.subject)),
   element('h1', { id: 'page-title', tabIndex: -1 }, texts.quoteTitle(quote.number)),
   element('p', { className: 'soft' }, customerLink(quote.customer), ...[quote.customer.person, moment(quote)].filter(Boolean).map((part) => `, ${part}`)),
@@ -69,6 +77,7 @@ const page = (quote, { role, address }, { onWithdraw }) => [
     ...takeBack(quote, role, onWithdraw),
   ),
   ...(quote.status === 'sent' ? [linkField(new URL(address, location.href).href)] : []),
+  ...fileArea(quote, link),
   element('h2', { id: 'lines', tabIndex: -1 }, texts.lines),
   lockedLines(quote.lines),
 ];
@@ -100,7 +109,7 @@ const barActions = (quote, { role, address, enquiries }, actions) => {
 };
 
 export const quoteScreen = (quote, { copy, role, enquiries }, actions) => {
-  const viewer = { role, enquiries, address: customerAddress(copy, quote.linkSecret) };
+  const viewer = { role, enquiries, address: customerAddress(copy, quote.linkSecret), link: linkOf(copy, quote.linkSecret) };
   return {
     page: page(quote, viewer, actions),
     bar: { text: [sums(quote.total)], actions: barActions(quote, viewer, actions) },

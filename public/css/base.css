@@ -170,6 +170,20 @@ p a:not(.button),
   padding-block: 0.4rem;
 }
 
+.file-news {
+  /* Room for the longest news, which comes when the person may already be reading something else. */
+  scroll-margin-bottom: 5rem;
+  text-wrap: balance;
+}
+
+.file-news a {
+  overflow-wrap: anywhere;
+}
+
+.file-news.is-problem {
+  color: var(--warning);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

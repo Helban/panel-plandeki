@@ -10,7 +10,8 @@ const MAX_QUANTITY = 10_000;
 const moneyFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', useGrouping: 'always' });
 const decimalFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3 });
 const momentFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+// The day in Poland, wherever the browser is: the one that makes the PDF files keeps the time of Greenwich.
+const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Warsaw' });
 const CALENDAR_DAY = { weekday: 'short', day: 'numeric', month: 'long' };
 const calendarFormat = new Intl.DateTimeFormat('pl-PL', CALENDAR_DAY);
 const calendarFormatWithYear = new Intl.DateTimeFormat('pl-PL', { ...CALENDAR_DAY, year: 'numeric' });

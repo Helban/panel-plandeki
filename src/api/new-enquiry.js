@@ -12,7 +12,7 @@ const newReader = (env) => env.READERS.get(env.READERS.newUniqueId());
 
 const isAffordable = (env, address) => {
   const { readingsPerAddress: perAddress, readingsPerDay: perDay } = env.LIMITS;
-  return env.DAILY_USE.getByName('today').reserve('reading', { address, perAddress, perDay });
+  return env.DAILY_USE.getByName('today').reserve('reading', { users: [{ name: address, limit: perAddress }], perDay });
 };
 
 /** Whoever cannot get a live reading, for whatever reason, goes on with an empty form next to the message. */

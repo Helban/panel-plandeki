@@ -105,8 +105,16 @@ address strong {
   margin-top: 1.75rem;
 }
 
-.answer #print-quote {
+.on-paper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-left: auto;
+}
+
+.file-news {
+  margin-top: 0.75rem;
+  text-align: right;
 }
 
 .disclaimer {
@@ -130,10 +138,18 @@ address strong {
     padding: 1.25rem 1rem 2rem;
   }
 
-  .answer button:not(#print-quote),
+  .answer > button,
   .answer .button {
     justify-content: center;
     width: 100%;
+  }
+
+  .on-paper {
+    margin-left: 0;
+  }
+
+  .file-news {
+    text-align: left;
   }
 }
 
@@ -197,7 +213,8 @@ address strong {
   }
 
   #demo-bar,
-  .answer {
+  .answer,
+  .file-news {
     display: none !important;
   }
 

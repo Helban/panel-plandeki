@@ -17,12 +17,21 @@ const throughLink = async (request, env, visit) => {
   if (!stub) throw new ApiError(410, 'deadLink');
 
   const outcome = await visit(stub, link.secret);
-  if (outcome.ok) return { quote: outcome.quote, isOwner: await isOwner(request, link, stub) };
+  if (outcome.ok) return { quote: outcome.quote, link, stub };
   throw new ApiError(outcome.reason === 'deadLink' ? 410 : 422, outcome.reason);
 };
 
-export const readCustomerQuote = (request, env) =>
-  throughLink(request, env, (copy, linkSecret) => copy.readQuoteByLink(linkSecret));
+const forCustomerPage = async (request, { quote, link, stub }) => ({ quote, isOwner: await isOwner(request, link, stub) });
 
-export const answerCustomerQuote = (request, env, answer) =>
-  throughLink(request, env, (copy, linkSecret) => copy.answerQuoteByLink(linkSecret, answer));
+const readQuote = (copy, linkSecret) => copy.readQuoteByLink(linkSecret);
+
+/** The one quote behind the link of a request, and the copy it comes from. */
+export const openLink = async (request, env) => {
+  const { quote, link } = await throughLink(request, env, readQuote);
+  return { quote, copyId: link.copyId };
+};
+
+export const readCustomerQuote = async (request, env) => forCustomerPage(request, await throughLink(request, env, readQuote));
+
+export const answerCustomerQuote = async (request, env, answer) =>
+  forCustomerPage(request, await throughLink(request, env, (copy, linkSecret) => copy.answerQuoteByLink(linkSecret, answer)));

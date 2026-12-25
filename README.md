@@ -4,7 +4,7 @@ https://panel.helban.dev, in Polish.
 
 A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and installs
 them. An enquiry, an e-mail or a PDF with it, becomes a list of items. A person corrects it, code counts the price, and
-the customer accepts the quote behind a link. The quote then becomes an order with a day, stages and a history.
+the customer accepts the quote behind a link or downloads it as a PDF. The quote then becomes an order with a day, stages and a history.
 
 Three roles share the panel: the office, the owner who approves big quotes, and the crew, whose view for a phone
 has no prices. Every customer has a card, the owner has a page with the numbers of the day, and the orders can be
@@ -29,7 +29,8 @@ TypeScript support and cannot load `cloudflare.config.ts`.
     npm run deploy        # needs `npx cf auth login` once
 
 The deployed Worker needs three secrets, `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET` and `CHECK_KEY` (`npx cf workers secrets update`).
-Tests replace both services with stand-ins from `test/worker/stand-ins.js`. The local server has no secrets, so there a
+Tests replace both services with stand-ins from `test/worker/stand-ins.js`, and make the PDF files in a local Chrome that the
+test server brings by itself (it refuses to run as root). They read the files with `pdftotext`, from `poppler-utils`. The local server has no secrets, so there a
 live reading ends with the empty form.
 
 The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
@@ -42,7 +43,7 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 ones for measuring. A new sample file needs a new stored reading.
 
 `scripts/check-live.js <address>` goes over a deployed version right after a deploy. `CHECK_KEY=... node scripts/weekly-check.js`
-is for a weekly timer: it walks the public panel to a price in a browser and has a message and a PDF read live, about three cents.
+is for a weekly timer: it walks the public panel to a quote and its PDF file in a browser, and has a message and a PDF read live, about three cents.
 It ends with an error at the first thing that does not work, so the timer can raise an alarm.
 
 `npx cf deploy --mode check` deploys a separate Worker, `panel-plandeki-check`, whose copies live
@@ -54,7 +55,8 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - `src/copy/` the Durable Object with one visitor's data, and its tables.
 - `src/reader/` what the model is told, the shape of its answer, the call, and the Durable Object that makes it. The Worker and
   the scripts share it.
-- `src/limits/` the Durable Object that counts what an address and everybody together have used up today.
+- `src/quote-file/` the PDF file of a quote: the call to Browser Run, and the script that draws the quote in that browser.
+- `src/limits/` the Durable Object that counts what an address, a copy and everybody together have used up today.
 - `src/domain/` logic without platform objects: units, prices, what needs a second look, sample data,
   what the page shows.
 - `public/` files the browser gets exactly as they are here. `index.html` + `js/app.js` is the panel,
@@ -62,6 +64,7 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - `eval/` invented enquiries and PDF files with the right answers, and the grader that puts readings through the panel's own code.
 - `documents/` the source of the sample document. Its PDF and the pictures of its pages are in `public/dokumenty/`.
 - `test/unit/` logic, `test/worker/` the built Worker over HTTP, `test/browser/` the page in Chromium.
+- `vite/` the plugin that packs the customer's page into one piece for the PDF file.
 - `cloudflare.config.ts` name, bindings, Durable Object class, lifetime of a copy.
 
 ## Business rules
@@ -101,6 +104,17 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - The CSV file is made on the page, from orders the Worker has sent to that role anyway.
 - The customer's link opens one quote and nothing else. Its secret stands after the `#`, which browsers
   do not send, so it stays out of logs and link previews. A withdrawn quote loses its secret.
+- The PDF file of a quote opens with the same link and nothing else, also from the panel, where the button is there only once
+  the quote has been sent. The file holds what the customer's page shows.
+- The page, its print and the file are one template. While building, `vite/quote-template.js` packs `oferta.html`, its style
+  sheets, the fonts in Base64 and the modules that draw a quote into one page, and the Worker adds the quote as data.
+  That page may load nothing and run only its own script (its Content-Security-Policy).
+- Browser Run, which prints the file, gives the free plan ten minutes a day and one file every ten seconds, for the whole
+  account. So one copy gets 5 files a day, one address 10 and everybody together 100, counted before the browser starts and
+  not given back after a failure. Whoever comes within ten seconds of somebody else waits for a turn, once.
+- Without a file, for whatever reason, the page says why and points at the print button. The page keeps a file it has: a
+  second press costs nothing. The answer of the customer is written on the file, so after it there is a new one.
+- A quote carries the day it was sent in Poland, whatever the clock of the browser says.
 - A draft taken back is deleted, a quote already sent stays on record as withdrawn.
 - After the answer the link still shows the quote, without buttons, so the customer can come back to it.
 - The first answer of the customer counts, and one quote makes at most one order.

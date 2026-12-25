@@ -7,11 +7,11 @@ export class PanelError extends Error {
   }
 }
 
-export const request = async (path, options) => {
+const requestAs = async (kind, path, options) => {
   let answer;
   try {
     const reply = await fetch(path, options);
-    answer = { ok: reply.ok, body: await reply.json() };
+    answer = { ok: reply.ok, body: await (reply.ok ? reply[kind]() : reply.json()) };
   } catch (error) {
     // Offline, or an answer that is not JSON (an error page of the platform).
     if (error instanceof TypeError || error instanceof SyntaxError) throw new PanelError('unavailable');
@@ -20,3 +20,7 @@ export const request = async (path, options) => {
   if (!answer.ok) throw new PanelError(answer.body.error);
   return answer.body;
 };
+
+export const request = (path, options) => requestAs('json', path, options);
+
+export const requestFile = (path, options) => requestAs('blob', path, options);

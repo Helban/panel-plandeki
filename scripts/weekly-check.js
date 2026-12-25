@@ -1,8 +1,10 @@
-// Checks once a week that the public panel still works for a visitor, with two paid readings: a message and a PDF
-// (about three cents).
+// Checks once a week that the public panel still works for a visitor: the way to a quote and its PDF file, and two paid
+// readings, of a message and of a PDF (about three cents). Needs pdftotext from poppler-utils.
 // Usage: CHECK_KEY=… node scripts/weekly-check.js [address]. Ends with an error at the first thing that does not work.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { pagesOf } from './pdf-text.js';
 
 const PUBLIC_ADDRESS = 'https://panel.helban.dev';
 const TIMEOUT_MS = 20_000;
@@ -10,6 +12,8 @@ const WIDGET_START_MS = 5000;
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const SAMPLE_WITH_DOCUMENT = 'oslony-stodoly';
 const LIVE_READING_TIMEOUT_MS = 45_000;
+// The Worker gives up on the browser that makes the file after 30 s.
+const QUOTE_FILE_TIMEOUT_MS = 35_000;
 // Turnstile's public test key. It stands on the address where new versions are tried, and there every token passes.
 const TEST_SITE_KEY = '1x00000000000000000000AA';
 
@@ -17,8 +21,8 @@ const { CHECK_KEY } = process.env;
 if (!CHECK_KEY) throw new Error('CHECK_KEY is not set');
 const { origin } = new URL(process.argv[2] ?? PUBLIC_ADDRESS);
 
-/** The way of a visitor from the message to a price, on the stored reading of the sample. Returns the message. */
-const walkToPrice = async (page) => {
+/** The way of a visitor from the message to a quote and its file, on the stored reading of the sample. Returns the message. */
+const walkToQuote = async (page) => {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(String(error)));
   page.setDefaultTimeout(TIMEOUT_MS);
@@ -28,9 +32,32 @@ const walkToPrice = async (page) => {
   await page.waitForSelector('#prepare-quote');
   assert.match(await page.innerText('#bar'), /4\s755,00/, 'the price of the sample');
   const message = await page.innerText('.message');
+  await page.click('#prepare-quote');
+  await page.click('#send-quote');
+  await page.waitForSelector('#accept-quote');
+  await checkQuoteFile(page);
+  await page.goto(origin);
   await startOver(page);
   assert.deepEqual(pageErrors, [], 'errors on the page');
   return message;
+};
+
+const plain = (text) => text.replace(/\s+/g, ' ').trim();
+
+/** Presses the button of the customer. The file has to hold the amounts the page shows. */
+const checkQuoteFile = async (page) => {
+  await page.click('#download-quote');
+  const news = page.locator('#quote-file-news').filter({ hasNotText: 'Przygotowuję' });
+  const link = page.locator('#quote-file-news a');
+  await news.waitFor({ timeout: QUOTE_FILE_TIMEOUT_MS });
+  assert.equal(await link.count(), 1, `the file of the quote: ${await news.innerText()}`);
+  const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
+  const pages = await pagesOf(await readFile(await download.path()));
+  assert.equal(pages.length, 1, 'pages of the file');
+  const shown = await page.locator('h1, .locked-net, .sums dd, .words .name').allInnerTexts();
+  for (const words of [...shown.map(plain), 'Skład Drewna Siedem Sęków', 'Dokument przykładowy, firma zmyślona.']) {
+    assert.ok(pages[0].includes(words), `the file of the quote has no "${words}"`);
+  }
 };
 
 /** Leaves no copy behind. */
@@ -123,7 +150,7 @@ const checkDocumentReading = async () => {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ locale: 'pl-PL' });
-  const sample = await walkToPrice(page);
+  const sample = await walkToQuote(page);
   // A sample as it stands is answered from its stored reading, a changed one goes to the model.
   const changed = sample.replace('6 sztuk', '12 sztuk');
   assert.notEqual(changed, sample, 'the sample with another number');
@@ -134,4 +161,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log(`${origin}: price of the sample, refusal without the key, Turnstile, a live reading and one of a PDF: ok`);
+console.log(`${origin}: quote of the sample and its PDF file, refusal without the key, Turnstile, a live reading and one of a PDF: ok`);

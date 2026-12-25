@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { checkDocument } from '../domain/documents.js';
+import { within } from '../within.js';
 import { modelClient } from './model-client.js';
 import { READING_MODEL } from './model.js';
 import { countTokens, DocumentError, ReadingError, readMessage } from './read-message.js';
@@ -19,12 +20,6 @@ const formIn = async (body, type) => {
   }
 };
 
-/** A running object uses up a daily allowance of time, so nobody may keep one waiting. An abort signal would not end a silence. */
-const within = (timeout, promise, whenLate) => {
-  const { promise: late, resolve } = Promise.withResolvers();
-  const timer = setTimeout(resolve, timeout, whenLate);
-  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
-};
 const LATE = Symbol('late');
 
 /**
@@ -35,7 +30,10 @@ const LATE = Symbol('late');
 export class EnquiryReader extends DurableObject {
   #documentBytes = null;
 
-  /** Takes over a form with a file. Returns its text, or the code of what is wrong, also when it is not all here in time. */
+  /**
+   * Takes over a form with a file. Returns its text, or the code of what is wrong. A running object uses up a daily
+   * allowance of time, so nobody may keep one waiting for the rest of a file.
+   */
   async open(body, type) {
     const form = await within(this.env.TIMEOUTS_MS.upload, formIn(body, type), LATE);
     if (form === LATE) return { problem: 'uploadTooSlow' };

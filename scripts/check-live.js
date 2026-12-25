@@ -63,6 +63,7 @@ const newVisitor = () => {
     approve: (number) => send(`/api/quotes/${number}/approve`, { method: 'POST' }),
     openLink: (link) => send('/api/customer-quote', { headers: { Authorization: `Bearer ${link}` } }),
     submit: (submission) => send('/api/enquiries', { method: 'POST', body: JSON.stringify(submission) }),
+    askForFile: (link) => send('/api/customer-quote/file', { method: 'POST', headers: { Authorization: `Bearer ${link}` } }),
     accept: (link) => send('/api/customer-quote/accept', { method: 'POST', headers: { Authorization: `Bearer ${link}` } }),
     correct: (lineId, field, value) => send(`/api/lines/${lineId}`, { method: 'POST', body: JSON.stringify({ field, value }) }),
   };
@@ -92,6 +93,7 @@ const link = `${sent.copy}.${sent.quotes.at(-1).linkSecret}`;
 const wrongLink = `${sent.copy}.${'0'.repeat(64)}`;
 assert.equal((await stranger.openLink(wrongLink)).status, 410);
 assert.equal((await stranger.accept(wrongLink)).status, 410);
+assert.equal((await stranger.askForFile(wrongLink)).status, 410);
 assert.equal((await stranger.openLink(link)).panel.isOwner, false);
 const answers = await Promise.all([stranger.accept(link), stranger.accept(link)]);
 assert.deepEqual(answers.map(({ status, panel }) => [status, panel.quote.status]), [[200, 'accepted'], [200, 'accepted']]);

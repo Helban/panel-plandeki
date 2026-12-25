@@ -10,24 +10,28 @@ const TABLES = [
 
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-/** The address under a key that is thrown away with the day, so nothing kept here leads back to a person. */
-const pseudonym = async (secret, address) => {
+/** The name under a key that is thrown away with the day, so nothing kept here leads back to a person. */
+const pseudonym = async (secret, name) => {
   const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(address)));
+  return hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(name)));
 };
 
 /**
- * What has been used up today (UTC), by one address and by everybody. There is one such object for the whole
+ * What has been used up today (UTC), by one address or copy and by everybody. There is one such object for the whole
  * demo: deleting a visitor's copy does not touch it.
  */
 export class DailyUse extends DurableObject {
-  /** Takes one use, or returns false and takes nothing when either limit has been reached. */
-  async reserve(kind, { address, perAddress, perDay = Infinity }) {
-    const user = await pseudonym(await this.#secretOfToday(), address);
+  /**
+   * Takes one use for each of `users`, an address or a copy, and for everybody. When any limit has been reached, returns
+   * false and takes nothing.
+   */
+  async reserve(kind, { users, perDay }) {
+    const secret = await this.#secretOfToday();
+    const limits = await Promise.all(users.map(async ({ name, limit }) => ({ user: await pseudonym(secret, name), limit })));
+    limits.push({ user: EVERYBODY, limit: perDay });
     return this.ctx.storage.transactionSync(() => {
-      if (this.#used(kind, user) >= perAddress || this.#used(kind, EVERYBODY) >= perDay) return false;
-      this.#add(kind, user);
-      this.#add(kind, EVERYBODY);
+      if (limits.some(({ user, limit }) => this.#used(kind, user) >= limit)) return false;
+      for (const { user } of limits) this.#add(kind, user);
       return true;
     });
   }

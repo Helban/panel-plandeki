@@ -36,7 +36,7 @@ const createCopy = async (request, env) => {
   if (!success) throw new ApiError(429, 'tooManyCopies');
   // Every copy writes about 80 rows, and the free plan of the platform stops the whole account at 100 000 a day.
   const isWithinDay = await env.DAILY_USE.getByName('today').reserve('copy', {
-    address, perAddress: env.LIMITS.copiesPerAddress, perDay: env.LIMITS.copiesPerDay,
+    users: [{ name: address, limit: env.LIMITS.copiesPerAddress }], perDay: env.LIMITS.copiesPerDay,
   });
   if (!isWithinDay) throw new ApiError(429, 'tooManyCopiesToday');
 
