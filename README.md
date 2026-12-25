@@ -42,7 +42,7 @@ The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 ones for measuring. A new sample file needs a new stored reading.
 
 `scripts/check-live.js <address>` goes over a deployed version right after a deploy. `CHECK_KEY=... node scripts/weekly-check.js`
-is for a weekly timer: it walks the public panel to a price in a browser and has one message read live, about one cent.
+is for a weekly timer: it walks the public panel to a price in a browser and has a message and a PDF read live, about three cents.
 It ends with an error at the first thing that does not work, so the timer can raise an alarm.
 
 `npx cf deploy --mode check` deploys a separate Worker, `panel-plandeki-check`, whose copies live
@@ -185,7 +185,7 @@ in the file. The instructions now say what a correction is, and that message is 
 The free plan of the platform gives the Worker 10 ms of CPU time for a request and only now and then lets more through. Reading in
 the Worker took 21 to 80 ms for a file of 2 MB, and 13 to 39 ms for a text, most of it the library for the Claude API. That work is
 therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), which has 30 s. The Worker only passes the stream on:
-4 to 9 ms for the same files.
+1 to 8 ms over 15 uploads, 8 of them of 2 MB, and 3 ms for a text (25 December 2026). The object took up to 38 ms for one step.
 
 ## Traps
 

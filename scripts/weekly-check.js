@@ -1,4 +1,5 @@
-// Checks once a week that the public panel still works for a visitor, with one paid reading (about one cent).
+// Checks once a week that the public panel still works for a visitor, with two paid readings: a message and a PDF
+// (about three cents).
 // Usage: CHECK_KEY=… node scripts/weekly-check.js [address]. Ends with an error at the first thing that does not work.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -6,6 +7,8 @@ import { chromium } from 'playwright';
 const PUBLIC_ADDRESS = 'https://panel.helban.dev';
 const TIMEOUT_MS = 20_000;
 const WIDGET_START_MS = 5000;
+const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+const SAMPLE_WITH_DOCUMENT = 'oslony-stodoly';
 const LIVE_READING_TIMEOUT_MS = 45_000;
 // Turnstile's public test key. It stands on the address where new versions are tried, and there every token passes.
 const TEST_SITE_KEY = '1x00000000000000000000AA';
@@ -37,12 +40,14 @@ const startOver = async (page) => {
   await page.waitForSelector('#read-enquiry');
 };
 
-const post = (path, { body, headers }) => fetch(`${origin}${path}`, {
+const send = (path, { body, headers }) => fetch(`${origin}${path}`, {
   method: 'POST',
   headers: { Origin: origin, ...headers },
-  body: JSON.stringify(body),
+  body,
   signal: AbortSignal.timeout(LIVE_READING_TIMEOUT_MS),
 });
+
+const post = (path, { body, headers }) => send(path, { body: JSON.stringify(body), headers });
 
 /**
  * The key goes past Turnstile, so Turnstile is looked at on its own: its widget has to start on this address, and the
@@ -54,15 +59,21 @@ const checkTurnstile = async (page, message) => {
   const madeUp = await post('/api/enquiries', { body: { message, token: 'made up' } });
   assert.deepEqual([madeUp.status, await madeUp.json()], [403, { error: 'notVerified' }], 'a made up token');
 
-  const complaints = [];
-  page.on('console', (entry) => { if (/Turnstile.*Error: 1\d{5}/.test(entry.text())) complaints.push(entry.text()); });
-  await page.goto(`${origin}/#nowe-zapytanie`);
-  await page.fill('#message-text', message);
+  await page.goto(origin);
+  await page.addScriptTag({ url: TURNSTILE_SCRIPT });
   const widget = page.waitForRequest((request) => request.url().startsWith('https://challenges.cloudflare.com/cdn-cgi/'));
-  await page.click('#read-message');
+  // A widget of our own, because the one of the page keeps its errors to itself.
+  await page.evaluate((sitekey) => {
+    window.widgetErrors = [];
+    window.turnstile.render(document.body.appendChild(document.createElement('div')), {
+      sitekey, 'error-callback': (code) => window.widgetErrors.push(String(code)),
+    });
+  }, siteKey);
   await widget;
   await page.waitForTimeout(WIDGET_START_MS);
-  assert.deepEqual(complaints, [], 'the widget of Turnstile');
+  // Codes that begin with 1 are about the key and the host. The others doubt the visitor, and this one is a program.
+  const setupErrors = (await page.evaluate(() => window.widgetErrors)).filter((code) => /^1\d{5}$/.test(code));
+  assert.deepEqual(setupErrors, [], 'the widget of Turnstile');
 };
 
 const checkRefusals = async (message) => {
@@ -72,16 +83,41 @@ const checkRefusals = async (message) => {
   }
 };
 
-const checkLiveReading = async (message) => {
-  const reply = await post('/api/enquiries', { body: { message }, headers: { 'X-Check-Key': CHECK_KEY } });
+/** Returns the enquiry that a reply to a live reading adds, and removes the copy made for it. */
+const addedEnquiry = async (reply, about) => {
   const panel = await reply.json();
-  assert.equal(reply.status, 200, `live reading: ${JSON.stringify(panel)}`);
+  assert.equal(reply.status, 200, `${about}: ${JSON.stringify(panel)}`);
   const [enquiry] = panel.enquiries;
   const session = reply.headers.get('Set-Cookie').split(';')[0];
   const cleared = await post('/api/start-over', { body: {}, headers: { Cookie: session, 'X-Panel-Copy': panel.copy } });
   assert.equal(cleared.status, 200, 'removing the copy');
-  assert.deepEqual([enquiry.readingOrigin, enquiry.readingProblem], ['live', null], 'live reading');
+  assert.deepEqual([enquiry.readingOrigin, enquiry.readingProblem], ['live', null], about);
+  return enquiry;
+};
+
+const checkLiveReading = async (message) => {
+  const reply = await post('/api/enquiries', { body: { message }, headers: { 'X-Check-Key': CHECK_KEY } });
+  const enquiry = await addedEnquiry(reply, 'live reading');
   assert.deepEqual(enquiry.lines.map(({ quantity }) => quantity), [12, 1], 'quantities of the live reading');
+};
+
+/** The sample document with another number in the message: the two have to stand beside each other. */
+const checkDocumentReading = async () => {
+  const { enquiries } = await (await fetch(`${origin}/api/panel`)).json();
+  const { body: sample, document } = enquiries.find(({ id }) => id === SAMPLE_WITH_DOCUMENT);
+  const message = sample.replace('4 osłony', '5 osłon');
+  assert.notEqual(message, sample, 'the message of the sample with a document');
+  const form = new FormData();
+  form.append('message', message);
+  form.append('document', await (await fetch(`${origin}${document.file}`)).blob(), 'zapytanie.pdf');
+  // Packed beforehand, so that the request says how long it is.
+  const packed = new Response(form);
+  const reply = await send('/api/enquiries/with-document', {
+    body: await packed.arrayBuffer(), headers: { 'Content-Type': packed.headers.get('Content-Type'), 'X-Check-Key': CHECK_KEY },
+  });
+  const { lines } = await addedEnquiry(reply, 'reading of a PDF');
+  const [difference] = lines[0].issues;
+  assert.deepEqual([lines.length, difference?.message?.value, difference?.document?.value], [3, 5, 6], 'the numbers of the message and of the PDF');
 };
 
 const browser = await chromium.launch();
@@ -94,7 +130,8 @@ try {
   await checkRefusals(changed);
   await checkTurnstile(page, changed);
   await checkLiveReading(changed);
+  await checkDocumentReading();
 } finally {
   await browser.close();
 }
-console.log(`${origin}: price of the sample, refusal without the key, Turnstile and a live reading: ok`);
+console.log(`${origin}: price of the sample, refusal without the key, Turnstile, a live reading and one of a PDF: ok`);

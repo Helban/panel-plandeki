@@ -61,6 +61,7 @@ test('words that are no amount are shown without a value to press', () => {
     const [{ message, document, isOpen }] = issuesOf(itemWith(['quantity', words, '6 szt.']));
     assert.deepEqual([message, document.value, isOpen], [{ text: words, value: null }, 6, true]);
   }
+  assert.equal(issuesOf(itemWith(['installation', 'constructor', 'tak']))[0].message.value, null);
   assert.equal(issuesOf(itemWith(['quantity', '1 200 szt.', '6 szt.']))[0].message.value, 1200);
 });
 

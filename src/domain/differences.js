@@ -5,7 +5,7 @@ const MESSAGE_ONLY = 'WIADOMOSC';
 const STATED_AMOUNT = /^(\d{1,3}(?:[ \u00a0]\d{3})+|\d+)(?:[.,](\d+))?\s*(\p{L}*)\.?$/u;
 const METRES = /^metr(?:y|a|ów)?$/;
 
-/** "4 plandeki" says 4 pieces and "3,5 m" says 3.5 metres. Returns null for anything longer than an amount with its unit. */
+/** "4 szt." is 4 pieces and "3,5 m" is 3.5 metres. Returns null for anything longer than an amount with its unit. */
 const amountIn = (text) => {
   const [, whole, fraction = '0', unit] = text.toLowerCase().match(STATED_AMOUNT) ?? [];
   return whole ? { value: Number(`${whole.replace(/\D/g, '')}.${fraction}`), unit: METRES.test(unit) ? 'm' : unit } : null;
@@ -22,7 +22,7 @@ const piecesIn = (text) => {
   return amount && isCountedInPieces(amount.unit) && isQuantity(amount.value) ? amount.value : null;
 };
 
-const ANSWERS = { tak: true, nie: false };
+const ANSWERS = new Map([['tak', true], ['nie', false]]);
 
 /** What the model may call a field, the field of a line, and how a value of it is read from the client's words. */
 const FIELDS = {
@@ -31,7 +31,7 @@ const FIELDS = {
   height: { field: 'heightMm', valueIn: sideIn },
   eyeletSpacing: { field: 'eyeletSpacingMm', valueIn: sideIn },
   color: { field: 'color', valueIn: (text) => text },
-  installation: { field: 'installation', valueIn: (text) => ANSWERS[text.toLowerCase()] ?? null },
+  installation: { field: 'installation', valueIn: (text) => ANSWERS.get(text.toLowerCase()) ?? null },
 };
 export const COMPARED_FIELDS = Object.keys(FIELDS);
 
