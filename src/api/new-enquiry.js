@@ -95,13 +95,13 @@ const requireReadable = async ({ reader, enquiry }) => {
  * file over before the visitor is known to be a person: a slow sender keeps the object that receives it running.
  */
 export const addingDocument = async (call, token) => {
-  const isAllowed = await isAdmitted(call, token);
+  // The page still has the message and the file, and offers to type the lines by hand.
+  if (!await isAdmitted(call, token)) throw new ApiError(503, 'readingUnavailable');
   const { request, env } = call;
   const reader = newReader(env);
   const { text, problem } = await reader.open(request.body, request.headers.get('Content-Type') ?? '');
   if (problem) throw new ApiError(422, problem);
   const message = requireMessage(text, { hasDocument: true });
   const question = { enquiry: { message, hasDocument: true }, reader };
-  const ready = isAllowed ? await requireReadable(question) : typedByHand('unavailable');
-  return adding(call, { message, document: 'own' }, { ready, question });
+  return adding(call, { message, document: 'own' }, { ready: await requireReadable(question), question });
 };

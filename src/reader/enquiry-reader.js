@@ -20,11 +20,12 @@ const formIn = async (body, type) => {
 };
 
 /** A running object uses up a daily allowance of time, so nobody may keep one waiting. An abort signal would not end a silence. */
-const within = (timeout, promise) => {
+const within = (timeout, promise, whenLate) => {
   const { promise: late, resolve } = Promise.withResolvers();
-  const timer = setTimeout(resolve, timeout, null);
+  const timer = setTimeout(resolve, timeout, whenLate);
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 };
+const LATE = Symbol('late');
 
 /**
  * Reads one enquiry and is never used again. It stores nothing: the file stays in memory between the free question how long it
@@ -36,7 +37,8 @@ export class EnquiryReader extends DurableObject {
 
   /** Takes over a form with a file. Returns its text, or the code of what is wrong, also when it is not all here in time. */
   async open(body, type) {
-    const form = await within(this.env.TIMEOUTS_MS.upload, formIn(body, type));
+    const form = await within(this.env.TIMEOUTS_MS.upload, formIn(body, type), LATE);
+    if (form === LATE) return { problem: 'uploadTooSlow' };
     const file = form?.get('document');
     if (!(file instanceof File)) return { problem: 'badRequest' };
     const documentBytes = new Uint8Array(await file.arrayBuffer());

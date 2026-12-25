@@ -10,9 +10,13 @@ const openLink = (href) =>
 
 const pagePicture = (src, index, { file, pages }) =>
   element(
-    'a',
-    { className: 'document-page', href: file, target: '_blank', rel: 'noopener' },
-    element('img', { src, ...PAGE, alt: texts.documents.page(index + 1, pages.length) }),
+    'div',
+    { className: 'document-page' },
+    element(
+      'a',
+      { href: file, target: '_blank', rel: 'noopener' },
+      element('img', { src, ...PAGE, alt: texts.documents.page(index + 1, pages.length) }),
+    ),
   );
 
 const samplePages = (sample) => [
@@ -24,6 +28,7 @@ const samplePages = (sample) => [
 const lostFile = (onAttach) => [
   element('p', {}, texts.documents.notKept),
   documentField({ id: 'attach-document', label: texts.documents.attachAgain }, onAttach).area,
+  element('p', { className: 'soft' }, texts.documents.notCompared),
 ];
 
 const ownFile = (address, onAttach) =>

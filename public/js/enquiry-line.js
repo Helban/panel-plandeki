@@ -85,9 +85,9 @@ const compareButton = (line) => {
   return button;
 };
 
-export const enquiryLine = (line, { catalogue, isOwn }, { onCorrect, onMatchLine, onRemoveLine }) => {
+export const enquiryLine = (line, { catalogue, isOwn, hasMessage }, { onCorrect, onMatchLine, onRemoveLine }) => {
   const rows = line.issues.map((issue) => {
-    const row = issueRow(line, issue, onCorrect);
+    const row = issueRow(line, issue, { hasMessage, onCorrect });
     if (issue.kind === 'notInCatalogue') row.append(catalogueField(line, catalogue, onMatchLine));
     return row;
   });

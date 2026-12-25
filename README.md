@@ -116,8 +116,9 @@ It ends with an error at the first thing that does not work, so the timer can ra
   whether the client left it out, wrote it without a unit, or wrote something that cannot be used.
 - Before a live reading is paid for: the size of what was sent (6000 characters, 2 MB for a file), Turnstile, a limit on bursts from
   one address, for a PDF its first bytes and the free count of its tokens, then a place among the 5 readings of the copy, the 20 of the address and
-  the 50 of everybody that day (UTC). An outage or a used up limit ends the same way everywhere: the message stays next to an
-  empty form, and the rest of the panel works without the model.
+  the 50 of everybody that day (UTC). An outage or a used up limit ends with the message next to an empty form, and the rest of
+  the panel works without the model. Only a PDF stopped by the first three stays on the page where it was chosen: nobody has
+  taken it over yet.
 - A file that is no PDF, is over 2 MB, has a password, is damaged or counts more than 20 000 tokens (about five full pages) is
   turned away with the reason. Nothing is saved then, and what was typed stays in the form.
 - An uploaded PDF is never stored. The Durable Object that reads it has it in memory until the answer comes, the browser tab as
@@ -125,9 +126,12 @@ It ends with an error at the first thing that does not work, so the timer can ra
   object that waits uses up a daily allowance of the free plan too. After a refresh the page says so and takes the file again, for comparing only.
 - The code can look for the words of an item in the message, but not in a document. So everything that comes from a document has a
   "compare with the document" button instead of a check.
-- When the message and the document give two values for one field, the model reports both, the code empties the field whatever the
+- When the message and the document give two values for one field, or a document that came alone does, the model reports both, the code empties the field whatever the
   model has put there, and a person picks. Both values stay beside the field after that. The same size in other units is no
-  difference. A message that says the document is out of date corrects it.
+  difference. A message that says the document is out of date corrects it. When the two name different goods, the item counts as
+  not in the catalogue until a person matches it.
+- After a refresh the page takes any PDF for comparing. The name of the first one was not kept, so it says that it cannot check.
+- A sheet of the sample document is never drawn narrower than 40rem: on a phone it slides sideways, and its letters stay above 12 px.
 - The weekly check is a program, and Turnstile is there to stop programs. The header `X-Check-Key` with the right key takes the
   place of that one check; every limit still holds. Without `CHECK_KEY` on the server nobody passes this way.
 - Search engines may list the start page of the public address only. A quote, the API, the scripts and the pages of every other address say `noindex`.
@@ -138,8 +142,9 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - A copy takes 1000 written rows, the 110 or so of making it included: about 220 ordinary changes, or about ten quotes of 40 lines
   prepared and deleted. It also takes 30 enquiries of the visitor's own and 40 lines in each. One address makes 50 copies a day,
   everybody together 500. Rows are what the platform's free plan limits (100 000 a day, and then every object on the account
-  stops): one address can use up about half of them, or four fifths if the platform counts the deletion of a copy as well. Three
-  working together still use up all. The other daily allowances of that plan have no guard here: 100 000 requests, and 5 million
+  stops): one address can use up about half of them. Our count is the stricter one: for a copy filled with small changes
+  the platform counted 780 rows where we had 1001, and none for deleting it (25 December 2026). Three addresses
+  working together still use up all, and one connection with a whole /56 of IPv6 counts as many addresses. The other daily allowances of that plan have no guard here: 100 000 requests, and 5 million
   rows read, of which one look at a copy filled to the brim takes about 570.
 - A sample nobody has changed is answered from its stored reading, for free.
 - A thing we do not sell stays on the list without a price until a person matches it to the catalogue or removes it.
@@ -165,20 +170,22 @@ Haiku picked one value every time and did not say so. Fifteen items fit in the l
 
 ### With a PDF
 
-Measured on 25 December 2026 on 25 invented enquiries with a PDF (`eval/documents.js`: tables, letters, a form, a drawing, three
-scans without a text layer), three times each:
+Measured on 25 December 2026 on 28 invented enquiries with a PDF (`eval/documents.js`: tables, letters, a form, a drawing, three
+files of grey, tilted pictures of pages without a text layer), three times each:
 
 | | Haiku 5.5 | Sonnet 5.6 |
 |---|---|---|
-| wrong values without a warning, of 1119 | 2 | 0 |
-| two different values, not reported, of 39 | 0 | 0 |
-| time of one reading, median / longest | 5.4 s / 11.5 s | 3.0 s / 10.9 s |
-| cost of one reading | 0.0011 USD | 0.0155 USD |
+| wrong values without a warning, of 1191 | 1 | 0 |
+| two different values, not reported, of 48 | 1 | 0 |
+| time of one reading, median / longest | 5.3 s / 11.3 s | 3.1 s / 10.6 s |
+| cost of one reading | 0.0011 USD | 0.0156 USD |
 
-Four of the 25 were written after the instructions were settled: on them both models have 0 of 360 and 0 of 9.
+Four of the 28 were never used to improve the instructions: on them both models have 0 of 360 and 0 of 9. These are small files. The
+dearest reading the limits let through, 20 000 tokens in and 4000 out, costs 0.08 USD on Sonnet, so 50 of them a day use up a budget
+of 20 USD a month in five days. The budget of the key is the last stop, and after it everybody gets the empty form.
 
 An early sample message, "4 for the sides, the rest as in the document", was read as a correction, and nobody was told about the 6
-in the file. The instructions now say what a correction is, and that message is one of the 25.
+in the file. The instructions now say what a correction is, and that message is one of the 28.
 
 ## CPU time
 

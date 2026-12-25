@@ -23,7 +23,7 @@ const readAction = (enquiry, onRead) =>
 const editableLines = (enquiry, panel, actions) => {
   // The stored readings stay a clean first screen; anything read live or typed in may need a line less.
   const isOwn = enquiry.readingOrigin !== 'stored';
-  const context = { catalogue: panel.catalogue, isOwn };
+  const context = { catalogue: panel.catalogue, isOwn, hasMessage: enquiry.body !== '' };
   return element(
     'div',
     { className: 'lines-area' },
@@ -43,8 +43,9 @@ const openSample = (enquiries) =>
   enquiries.find(({ status, document }) => status === 'new' && !document)
   ?? enquiries.find(({ status, readingOrigin }) => status === 'read' && readingOrigin === 'stored');
 
-const originOf = ({ status, document, readingOrigin }) => {
+const originOf = ({ status, document, body, readingOrigin }) => {
   if (status === 'quoted') return texts.linesLocked;
+  if (body === '' && readingOrigin === 'live') return texts.documents.readAlone;
   return (document ? texts.documents.readingOrigins : texts.readingOrigins)[readingOrigin];
 };
 

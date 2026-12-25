@@ -18,5 +18,6 @@ written, for example "4 szt." and "6 szt."; for installation "tak" or "nie".
 the document only when it says that the value there is wrong or out of date ("zamiast", "pomyłka", "zmieniło się"): then take the \
 value from the message and report no difference. A message that gives a value of its own and sends to the document for the rest corrects \
 nothing: report the difference.
-- conflict: only for two values inside the message or inside the document.
+- conflict: for two values inside the message or inside the document, and for a difference between the two that has no field of its own, \
+such as another kind of goods. When they name different goods for the same item, its catalogueCode is BRAK.
 - address and deadline: when the two differ, write both and say where each of them stands.`;

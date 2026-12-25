@@ -116,8 +116,8 @@ const checkDocumentReading = async () => {
     body: await packed.arrayBuffer(), headers: { 'Content-Type': packed.headers.get('Content-Type'), 'X-Check-Key': CHECK_KEY },
   });
   const { lines } = await addedEnquiry(reply, 'reading of a PDF');
-  const [difference] = lines[0].issues;
-  assert.deepEqual([lines.length, difference?.message?.value, difference?.document?.value], [3, 5, 6], 'the numbers of the message and of the PDF');
+  const differences = lines.flatMap(({ issues }) => issues).filter(({ kind }) => kind === 'difference');
+  assert.deepEqual(differences.map(({ message: mail, document: sheet }) => [mail.value, sheet.value]), [[5, 6]], 'the numbers of the message and of the PDF');
 };
 
 const browser = await chromium.launch();

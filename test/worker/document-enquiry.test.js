@@ -166,7 +166,7 @@ test('a file that takes for ever to arrive is given up', { timeout: 5000 }, asyn
   // Nothing more is ever sent.
   const [answer] = await once(connection, 'data');
   connection.destroy();
-  assert.match(String(answer), /^HTTP\/1\.1 422 [^]*badRequest/);
+  assert.match(String(answer), /^HTTP\/1\.1 422 [^]*uploadTooSlow/);
 });
 
 test('a reader restarted on the way never asks about the message without its document', async () => {
@@ -224,7 +224,19 @@ test('the message of the sample alone does not get the answer that needed its do
 
 test('quick repeated files are held back before they are counted', async () => {
   const visitor = newVisitor(server);
-  for (let reading = 0; reading < 7; reading++) await visitor.submitDocument(PDF);
+  let last;
+  for (let reading = 0; reading < 7; reading++) last = await visitor.submitDocument(PDF);
   assert.ok(pathsAsked().filter((path) => path === COUNTING).length <= 6);
-  assert.equal(newest(await visitor.open()).readingProblem, 'unavailable');
+  assert.deepEqual([last.status, last.answer], [503, { error: 'readingUnavailable' }]);
+});
+
+test('while Turnstile gives no answer, nobody takes a file over', async () => {
+  const before = await readersUsed();
+  for (const turnstile of [() => new Promise(() => {}), () => ({ status: 500, body: { success: false, 'error-codes': ['internal-error'] } })]) {
+    standIns.replies.turnstile = turnstile;
+    const visitor = newVisitor(server);
+    const { status, answer } = await visitor.submitDocument(PDF);
+    assert.deepEqual([status, answer, visitor.cookie], [503, { error: 'readingUnavailable' }, null]);
+  }
+  assert.equal(await readersUsed(), before);
 });

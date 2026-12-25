@@ -28,12 +28,13 @@ const wordsOf = (field, { text, value }) => (field === 'quantity' && value !== n
 
 /**
  * The message and the document side by side. Both stay after one of them has been chosen, so that the choice can be seen and
- * changed. A value the code cannot use stands there too, but without a button.
+ * changed. A value the code cannot use stands there too, but without a button. A document that came alone can only differ
+ * from itself.
  */
-const differenceRow = (line, { field, isOpen, ...sources }, onCorrect) => {
+const differenceRow = (line, { field, isOpen, ...sources }, { hasMessage, onCorrect }) => {
   const values = ['message', 'document'].map((source) => {
     const { value } = sources[source];
-    const label = texts.documents.valueIn[source](wordsOf(field, sources[source]));
+    const label = texts.documents.valueIn[hasMessage ? source : 'document'](wordsOf(field, sources[source]));
     if (value === null) return element('span', { className: 'stated' }, label);
     const button = answerButton(line, field, { key: source, label, value }, onCorrect);
     button.setAttribute('aria-pressed', String(value === line[field]));
@@ -41,14 +42,14 @@ const differenceRow = (line, { field, isOpen, ...sources }, onCorrect) => {
   });
   const subject = texts.subjects[field];
   const difference = row(line, field, isOpen
-    ? { sentence: texts.issues.difference(subject) }
+    ? { sentence: hasMessage ? texts.issues.difference(subject) : texts.documents.twoValues(subject) }
     : { sentence: texts.documents.settled(subject), className: 'soft' }, values);
   difference.classList.add('is-difference');
   return difference;
 };
 
-export const issueRow = (line, issue, onCorrect) => {
-  if (issue.kind === 'difference') return differenceRow(line, issue, onCorrect);
+export const issueRow = (line, issue, { hasMessage, onCorrect }) => {
+  if (issue.kind === 'difference') return differenceRow(line, issue, { hasMessage, onCorrect });
   const { kind, field, stated } = issue;
   return row(line, field, { sentence: texts.issues[kind](texts.subjects[field], stated) }, answersTo(issue).map((answer) => answerButton(line, field, answer, onCorrect)));
 };

@@ -107,6 +107,26 @@ test('a file of the visitor is read and stays in the tab, and after a refresh th
   assert.equal(await page.isVisible('.document-view'), true);
 });
 
+test('a sheet of the document can be read on a phone, before the reading and after it', async () => {
+  await page.setViewportSize(PHONE);
+  // The letters of the sheet are 15 px high at its full width of 794 px.
+  const letterHeight = async () => 15 * (await page.locator('.document-page img').first().boundingBox()).width / 794;
+  await page.goto(`${panel.address}/#zapytanie/oslony-stodoly`);
+  await page.waitForSelector('.document-page img');
+  assert.ok(await letterHeight() >= 12, `${await letterHeight()} px`);
+  await page.click('#read-enquiry');
+  await page.click('#show-document');
+  assert.ok(await letterHeight() >= 12, `${await letterHeight()} px`);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+});
+
+test('a document that came alone does not speak about a mail', async () => {
+  await sendOwn();
+  assert.match(await page.innerText('.lines-head'), /Dokument odczytało AI na żywo/);
+  assert.equal(await page.innerText('#nowe-1-1-quantity-issue'), 'Liczba sztuk: dokument podaje dwie wartości');
+  assert.doesNotMatch(await page.innerText('.two-views'), /mail/i);
+});
+
 const REFUSED = [
   ['with a password', () => documentRefusal('is password protected.'), /zabezpieczony hasłem/],
   ['damaged', () => documentRefusal('was not valid.'), /wygląda na uszkodzony/],

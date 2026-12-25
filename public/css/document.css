@@ -39,21 +39,29 @@
 
 .document-view {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
   justify-items: start;
   margin-top: 1.25rem;
 }
 
+/* A sheet of paper fitted to a phone has letters of 7 px. It keeps a width that can be read, and slides sideways. */
 .document-page {
-  display: block;
+  width: 100%;
   max-width: 46rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+
+.document-page a {
+  display: block;
+  min-width: 40rem;
 }
 
 .document-page img {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--line);
 }
 
 .document-field {
@@ -147,5 +155,9 @@
 
   .two-views[data-shown] .document-view {
     display: grid;
+  }
+
+  .document-page a {
+    min-width: 0;
   }
 }

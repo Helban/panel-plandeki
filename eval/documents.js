@@ -211,4 +211,26 @@ export const DOCUMENT_ENQUIRIES = [
     pages: ['<h1>Notatka</h1><p>Pokrowce z plandeki na palety, szare: 14 szt.</p><p>Szerokość 130 cm, wysokość 180 cm, oczka co 30 cm.</p><p>Pilne.</p>'],
     items: [{ ...plain, quantity: [15, 14, null], width: 1300, height: 1800, color: 'szar', eyelets: 300, installation: false, between: { field: 'quantity', values: [15, 14] } }],
   },
+  // A difference that has no field of its own: the price hangs on the goods more than on anything else.
+  {
+    id: 'pdf-inny-towar',
+    text: 'Dzień dobry, prosimy o cenę 3 przezroczystych zasłon według karty w załączniku. Bez montażu. Wanda',
+    conflict: 'catalogueCode',
+    pages: ['<h1>Karta wyrobu</h1><p>Zasłona z plandeki PVC 650 g, nieprzezroczysta</p><p>Liczba: 3 sztuki</p><p>Wymiar: 3 × 2,5 m (szer. × wys.)</p><p>Oczka: co 50 cm</p>'],
+    items: [{ ...plain, code: [null, 'PL-650', 'PL-PRZ'], quantity: 3, width: 3000, height: 2500, color: ['przezr', null], eyelets: 500, installation: false }],
+  },
+  {
+    id: 'pdf-inna-gramatura',
+    text: 'Potrzebujemy 2 plandek z materiału 900 g/m2, reszta w pliku. Zamontujemy sami. Hieronim',
+    conflict: 'catalogueCode',
+    pages: ['<h1>Zapotrzebowanie</h1><p>Plandeka PVC 650 g/m², szara, 2 szt., 6 × 3 m, oczka co 40 cm.</p>'],
+    items: [{ ...plain, code: [null, 'PL-650'], quantity: 2, width: 6000, height: 3000, color: 'szar', eyelets: 400, installation: false }],
+  },
+  {
+    id: 'pdf-sam-z-dwiema-liczbami',
+    text: '',
+    conflict: 'quantity',
+    pages: ['<h1>Zapytanie</h1><p>Prosimy o 7 plandek czarnych, każda 3 × 2 m, oczka co 50 cm.</p>', '<h1>Podsumowanie</h1><p>Plandeki czarne 3 × 2 m: 8 sztuk.</p><p>Montaż po naszej stronie.</p>'],
+    items: [{ ...plain, quantity: [7, 8, null], width: 3000, height: 2000, color: 'czarn', eyelets: 500, installation: false }],
+  },
 ];
