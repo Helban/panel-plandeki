@@ -3,8 +3,8 @@ export const SAMPLE_MESSAGES = {
   'winter-covers': 'Hello, we lay up boats for the winter and our old covers have had it. We need 8 covers 5 x 2 m in navy, with eyelets '
     + 'every 50 cm. The workshop door needs one too, in grey, 4 m wide. Could your people fit them here at the yard before the end of '
     + 'next month? What would it come to?',
-  'sales-tunnel': 'Hi, our sales tunnel needs closing in before spring. We want 3 side curtains, the end wall and two clear door panels, '
-    + 'everything on the attached list. What would it cost with you fitting it? Owen',
+  'sales-tunnel': 'Hi, the wind goes straight through our sales tunnel and we want it closed in: 3 side curtains, the end wall and two '
+    + 'clear door panels, everything on the attached list. What would it cost with you fitting it? Owen',
   'stage-roof': 'Our stage is outdoors and last August the actors got soaked. Could you make us a clear roof panel, 6 x 3.5 m, and two '
     + 'clear side panels, 3.5 x 2.2 m? Eyelets every 20 cm on all of them. Our stage crew will put them up.',
   'flatbed-cover': 'Morning. The sheet on our flatbed has split. We need a new one, 20 ft long and 8 ft 2 in wide, black, eyelets every '
