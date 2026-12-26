@@ -13,8 +13,8 @@ export default {
   sideUnits: [{ millimetres: 1000 }, { millimetres: 10 }, { millimetres: 1 }],
   // Parts of words: "szare" and "jasnoszary" are both grey.
   colorWords: {
-    clear: /przezrocz|bezbarw/, grey: /szar/, silver: /srebr/, graphite: /grafit/, navy: /granat/, paleBlue: /błękit/, blue: /niebiesk/, green: /zielon/, burgundy: /bordo/,
-    red: /czerw/, orange: /pomarańcz/, yellow: /żółt/, brown: /brąz/, beige: /beż/, white: /biał/, black: /czarn/, purple: /fiolet/, pink: /róż/,
+    clear: /przezrocz|bezbarw/, grey: /szar/, silver: /srebr/, graphite: /grafit/, navy: /granat/, blue: /niebiesk/, paleBlue: /błękit/, green: /zielon/,
+    red: /czerw/, burgundy: /bordo/, orange: /pomarańcz/, yellow: /żółt/, brown: /brąz/, beige: /beż/, white: /biał/, black: /czarn/, purple: /fiolet/, pink: /róż/,
   },
   quoted: (words) => `„${words}”`,
   sections: {

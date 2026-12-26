@@ -23,7 +23,6 @@ const UNKNOWN_SIDE_RATIO = 0.55;
 const INK = '#1a2733';
 const WARNING = '#a5330a';
 
-// The first one whose words are found in the name of a colour counts: "navy blue" is navy, not blue.
 const PALETTE = {
   clear: '#d3e7f0',
   grey: '#87939c',
@@ -52,9 +51,10 @@ const svg = (tag, attributes, ...children) => {
   return node;
 };
 
+/** The first one whose words are found counts, in the order of the language: "navy blue" is navy, not blue. */
 const colorOf = (name) => {
   const spoken = name.trim().toLowerCase();
-  const known = Object.keys(PALETTE).find((color) => texts.colorWords[color].test(spoken));
+  const known = Object.keys(texts.colorWords).find((color) => texts.colorWords[color].test(spoken));
   return known ? PALETTE[known] : null;
 };
 

@@ -67,7 +67,8 @@ It ends with an error at the first thing that does not work, so the timer can ra
   `public/js/texts/` one file per language, `js/texts.js` picks the one of the page.
 - `eval/` invented enquiries and PDF files with the right answers, a folder per language, and the grader that puts readings through the
   panel's own code.
-- `documents/` the source of the sample document. Its PDF and the pictures of its pages are in `public/dokumenty/`.
+- `documents/` the source of the sample document. The PDF files and the pictures of their pages are in
+  `public/dokumenty/` and `public/documents/`.
 - `test/unit/` logic, `test/worker/` the built Worker over HTTP, `test/browser/` the page in Chromium.
 - `vite/` the plugin that packs the customer's page into one piece for the PDF file.
 - `cloudflare.config.ts` name, bindings, Durable Object class, lifetime of a copy.
@@ -91,7 +92,7 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - Five steps lead a visitor from the message to the owner's day. The Worker reads from the events how far they have come
   (`src/domain/guide.js`), with whatever enquiry they have taken; only the last step, a look at "Dziś", is remembered by
   the browser. Whoever closes the steps can bring them back.
-- The switch of the roles waits for the fourth step. It is there at once after `?start=zlecenia` or when the steps
+- The switch of the roles waits for the fourth step. It is there at once after `?start=zlecenia` or `?start=orders`, or when the steps
   are closed, and with the first change of the role; once seen it stays.
 - A step says what to press only where it can be pressed. It speaks about the enquiry on the screen, or else the last
   one worked on that can get a price: nobody is led on with a message about screws.
@@ -199,7 +200,7 @@ Haiku picked one value every time and did not say so. Fifteen items fit in the l
 
 ### With a PDF
 
-Measured on 25 December 2026 on 28 invented enquiries with a PDF (`eval/documents.js`: tables, letters, a form, a drawing, three
+Measured on 25 December 2026 on 28 invented enquiries with a PDF (`eval/pl/documents.js`: tables, letters, a form, a drawing, three
 files of grey, tilted pictures of pages without a text layer), three times each:
 
 | | Haiku 5.5 | Sonnet 5.6 |
@@ -218,8 +219,10 @@ in the file. The instructions now say what a correction is, and that message is 
 
 ### In English
 
-Measured on 26 December 2026 on invented English enquiries, British and American, three times each. The instructions were not changed after
-the first measurement.
+Measured on 26 December 2026 on invented enquiries in British and American English, three times each. Most of them are the Polish ones above
+told in English. Twelve messages and five documents are new, with feet, inches and yards, and on those Sonnet has no mistake either. The
+instructions did not change after a first trial round. Two messages did: "it is about 15 covers" can also mean "roughly 15", so now they say
+"we need 15".
 
 | | Haiku 5.5 | Sonnet 5.6 |
 |---|---|---|
@@ -261,6 +264,8 @@ therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), 
 - On paper the letterhead and the note about the invented company repeat on every page only because the
   sheet is a table there and both groups refuse to break (`css/customer.css`). The white edge is a part of the sheet, because
   "Margins: none" in the print dialog removes the page's own.
+- Eyelets given in feet and inches together (`every 1 ft 6 in`) have no field for the inches. In four tries the model turned them into one unit
+  twice and left them empty twice, and then the panel says that the spacing was not given. The price does not depend on it.
 - In English a comma groups thousands, so `1,500` in a field is refused with an example instead of being read as a metre and a half.
 - A module of the page takes its language from `<html lang>` when it loads. A test in plain Node gets Polish, unless it sets `document` first
   (`test/unit/english.test.js`).

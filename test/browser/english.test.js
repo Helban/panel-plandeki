@@ -130,6 +130,37 @@ test('the switch of the language leads to the other start page and back, each wi
   assert.match(plain(await page.innerText('#bar .sums')), /£2,061\.00/);
 });
 
+test('the steps finished in one language stay finished after they are finished in the other', async () => {
+  const finish = async (home, { orders, today }) => {
+    await page.goto(`${panel.address}${home}${orders}`);
+    await page.waitForSelector('#export-orders');
+    if (await page.locator('#role-owner').isHidden()) await page.click('#guide-close');
+    await page.click('#role-owner');
+    await page.goto(`${panel.address}${home}${today}`);
+    await page.waitForSelector('.today');
+  };
+  const lookedIn = () => page.evaluate(() => Object.keys(localStorage).filter((name) => name.startsWith('owner-looked')).toSorted());
+  await finish('/en/', { orders: '#orders', today: '#today' });
+  await finish('/', { orders: '#zlecenia', today: '#dzis' });
+  assert.deepEqual(await lookedIn(), ['owner-looked-en', 'owner-looked-pl']);
+});
+
+test('a colour of two words is drawn as the one it means', async () => {
+  const fillOf = (id) => page.getAttribute(`#${id}-1 polygon`, 'fill');
+  await useCheck(page);
+  const { modelReply, readingOf } = await import('../worker/stand-ins.js');
+  const colours = { 'navy blue': '#25407a', 'light blue': '#6aaede', blue: '#2f74c0', multicoloured: '#fff' };
+  const cover = { sourceText: 'x', name: 'Cover', catalogueCode: 'TARP-650', quantity: 1, quantityUnit: 'pcs', width: 4, widthUnit: 'm', widthInches: null, height: 3, heightUnit: 'm', heightInches: null, eyeletSpacing: null, eyeletUnit: 'NONE', conflict: '', installation: false };
+  panel.standIns.replies.anthropic = () => modelReply(readingOf(Object.keys(colours).map((color) => ({ ...cover, color }))));
+  await page.goto(`${panel.address}/en/#new-enquiry`);
+  await page.fill('#message-text', 'Four covers');
+  await page.click('#read-message');
+  await page.waitForSelector('#new-1-4');
+  assert.equal(await fillOf('new-1'), colours['navy blue']);
+  const drawn = await page.locator('.lines polygon').evaluateAll((sheets) => sheets.map((sheet) => sheet.getAttribute('fill')));
+  assert.deepEqual(drawn, Object.values(colours));
+});
+
 test('an English link behind the address of the Polish page still opens the English quote', async () => {
   await sendTheFirst();
   const { hash } = new URL(page.url());
@@ -163,7 +194,7 @@ test('the orders are saved as an English file', async () => {
   assert.match(download.suggestedFilename(), /^orders-\d{4}-\d\d-\d\d\.csv$/);
   const [header, first] = (await readFile(await download.path(), 'utf8')).slice(1).split('\r\n');
   assert.match(header, /^Number,Subject,Customer,/);
-  assert.match(first, /^41,Compost bay sheet,.*,1305\.00,261\.00,1566\.00$/);
+  assert.match(first, /^41,Compost bay sheet,.*,801\.00,160\.20,961\.20$/);
 });
 
 test('sizes typed the English way are saved, a comma is explained', async () => {

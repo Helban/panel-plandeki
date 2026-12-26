@@ -119,12 +119,12 @@ const checkTurnstile = async (page, message) => {
   // doubt the visitor, and this one is a program.
   const setupErrors = (await page.evaluate(() => window.widgetErrors)).filter((code) => /^1(?!106)\d{5}$/.test(code));
   assert.deepEqual(setupErrors, [], 'the widget of Turnstile');
-  await checkOwnWidget(page, message);
+  for (const address of ['/#nowe-zapytanie', '/en/#new-enquiry']) await checkOwnWidget(page, message, address);
 };
 
 /** The page itself has to ask Turnstile too, when somebody sends a message to be read. */
-const checkOwnWidget = async (page, message) => {
-  await page.goto(`${origin}/en/#new-enquiry`);
+const checkOwnWidget = async (page, message, address) => {
+  await page.goto(`${origin}${address}`);
   await page.reload();
   await page.fill('#message-text', message);
   // Should Turnstile let this program through, the message must not become one more paid reading.
@@ -132,6 +132,7 @@ const checkOwnWidget = async (page, message) => {
   const widget = page.waitForRequest((request) => request.url().startsWith('https://challenges.cloudflare.com/cdn-cgi/'));
   await page.click('#read-message');
   await widget;
+  await page.unroute('**/api/enquiries');
 };
 
 const checkRefusals = async (message) => {

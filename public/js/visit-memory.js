@@ -1,3 +1,5 @@
+import { language } from './language.js';
+
 /** What this browser remembers between visits. Where a browser keeps nothing, it lasts as long as the page. */
 const onThisPage = new Map();
 
@@ -28,6 +30,7 @@ export const openGuide = () => remember('guide', 'open');
 export const haveRolesAppeared = () => recall('roles') === 'shown';
 export const rememberRoles = () => remember('roles', 'shown');
 
-/** Looking at a screen changes nothing in the copy, so the last step is remembered here, for one copy. */
-export const hasOwnerLooked = (copyId) => copyId !== null && recall('owner-looked') === copyId;
-export const rememberOwnerLooked = (copyId) => remember('owner-looked', copyId);
+/** Looking at a screen changes nothing in the copy, so the last step is remembered here, for one copy of each language. */
+const OWNER_LOOKED = `owner-looked-${language}`;
+export const hasOwnerLooked = (copyId) => copyId !== null && recall(OWNER_LOOKED) === copyId;
+export const rememberOwnerLooked = (copyId) => remember(OWNER_LOOKED, copyId);

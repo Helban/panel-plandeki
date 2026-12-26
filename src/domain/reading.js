@@ -9,13 +9,13 @@ const storedFlag = (flag) => (flag === null ? null : Number(flag));
 /** The schema cannot limit the length of a text, so the code does. */
 export const clip = (text) => text.trim().slice(0, MAX_TEXT);
 
-const usableSide = (value, unit, inches) => {
-  const side = toMillimetres({ value, unit, inches });
+const usableSide = ({ value, unit, inches }, edition) => {
+  const side = toMillimetres({ value, unit, inches }, edition);
   return isSide(side) ? side : null;
 };
 
 /** Zero is an answer too: a sheet without eyelets. */
-const usableSpacing = (value, unit) => (value === 0 ? 0 : usableSide(value, unit));
+const usableSpacing = (value, unit, edition) => (value === 0 ? 0 : usableSide({ value, unit }, edition));
 
 /** The model may change the case of a listed value. A code that is not in our catalogue counts as no match. */
 const matchedCode = (code, { catalogue }) => catalogue.find((known) => known.code === code.toUpperCase())?.code ?? null;
@@ -49,10 +49,10 @@ const lineFromItem = (item, edition) => {
     catalogue_code: code,
     quantity: usableQuantity(item, code !== null, edition),
     quantity_unit: code !== null || isCountedInPieces(item.quantityUnit, edition) ? '' : clip(item.quantityUnit),
-    width_mm: usableSide(item.width, item.widthUnit, item.widthInches),
-    height_mm: usableSide(item.height, item.heightUnit, item.heightInches),
+    width_mm: usableSide({ value: item.width, unit: item.widthUnit, inches: item.widthInches }, edition),
+    height_mm: usableSide({ value: item.height, unit: item.heightUnit, inches: item.heightInches }, edition),
     color: clip(item.color),
-    eyelet_spacing_mm: usableSpacing(item.eyeletSpacing, item.eyeletUnit),
+    eyelet_spacing_mm: usableSpacing(item.eyeletSpacing, item.eyeletUnit, edition),
     installation: storedFlag(item.installation),
     source_text: item.sourceText.trim(),
   };
@@ -90,8 +90,9 @@ export const emptyLine = (enquiryId, position, { codes }) => ({
 const stated = (number, unit, { decimalMark }) =>
   (number === null ? null : { unit, text: [String(number).replace('.', decimalMark), unit].filter(Boolean).join(' ') });
 
-const statedSize = (number, listedUnit, words) => {
+const statedSize = (number, listedUnit, { words, inches = null }) => {
   const unit = listedUnit.toUpperCase();
+  if (number !== null && inches !== null) return stated(number, `${listedUnit} ${inches} in`, words);
   if (unit === words.otherUnit) return stated(number, '', words);
   return stated(number, unit === words.notGiven ? null : listedUnit, words);
 };
@@ -102,8 +103,8 @@ const statedSize = (number, listedUnit, words) => {
  */
 export const statedIn = (item, edition) => ({
   quantity: stated(item.quantity, isCountedInPieces(item.quantityUnit, edition) ? '' : item.quantityUnit, edition.words),
-  widthMm: statedSize(item.width, item.widthUnit, edition.words),
-  heightMm: statedSize(item.height, item.heightUnit, edition.words),
-  eyeletSpacingMm: statedSize(item.eyeletSpacing, item.eyeletUnit, edition.words),
+  widthMm: statedSize(item.width, item.widthUnit, { words: edition.words, inches: item.widthInches }),
+  heightMm: statedSize(item.height, item.heightUnit, { words: edition.words, inches: item.heightInches }),
+  eyeletSpacingMm: statedSize(item.eyeletSpacing, item.eyeletUnit, { words: edition.words }),
   installation: null,
 });

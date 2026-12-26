@@ -25,11 +25,17 @@ const issuesOf = (change, item = TARPAULIN, read = nothingRead) =>
   lineIssues({ ...complete, ...change }, item, { enquiryBody: BODY, readItem: read, edition: POLISH }).map(({ kind, field, blocking }) => `${kind} ${field}${blocking ? ' !' : ''}`);
 
 test('sizes become whole millimetres, and a size without a unit is unknown', () => {
-  assert.equal(toMillimetres({ value: 3.5, unit: 'm' }), 3500);
-  assert.equal(toMillimetres({ value: 50, unit: 'cm' }), 500);
-  assert.equal(toMillimetres({ value: 1.005, unit: 'm' }), 1005);
-  assert.equal(toMillimetres({ value: 4, unit: 'BRAK' }), null);
-  assert.equal(toMillimetres({ value: null, unit: 'm' }), null);
+  assert.equal(toMillimetres({ value: 3.5, unit: 'm' }, POLISH), 3500);
+  assert.equal(toMillimetres({ value: 50, unit: 'cm' }, POLISH), 500);
+  assert.equal(toMillimetres({ value: 1.005, unit: 'm' }, POLISH), 1005);
+  assert.equal(toMillimetres({ value: 4, unit: 'BRAK' }, POLISH), null);
+  assert.equal(toMillimetres({ value: null, unit: 'm' }, POLISH), null);
+});
+
+test('a Polish reading knows no feet or inches: a person decides what they come to', () => {
+  for (const unit of ['ft', 'in']) assert.equal(toMillimetres({ value: 10, unit }, POLISH), null, unit);
+  const item = { ...readItem, seenIn: 'OBA', differences: [{ field: 'width', inMessage: '10 ft', inDocument: '3,048 m' }] };
+  assert.equal(linesFromReading('wiata', { items: [item] }, POLISH)[0].width_mm, null);
 });
 
 test('a complete line has nothing to look at', () => {

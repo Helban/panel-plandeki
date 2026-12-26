@@ -63,7 +63,7 @@ const gradeLine = ({ line, issues }, expected, { conflict: enquiryConflict, isAr
   const isTold = between ? isDifferenceTold(issues, between) : issues.some(({ kind }) => kind === 'conflict');
   return {
     values: comparedFields(expected).length,
-    silent: wrong.filter((field) => !isMarked(issues, field, conflict)).map((field) => `${field}: ${line[field] ?? 'puste'}`),
+    silent: wrong.filter((field) => !isMarked(issues, field, conflict)).map((field) => `${field}: ${line[field] ?? 'empty'}`),
     untold: conflict && !isTold && !isArguable ? [`${conflict}: ${line[conflict]}`] : [],
     marked: wrong.filter((field) => isMarked(issues, field, conflict)),
     needless: issues.filter(({ kind, field }) => kind === 'sourceNotFound' || (kind === 'conflict' && (!conflict || between))
@@ -83,11 +83,11 @@ export const gradeReading = (enquiry, raw, edition) => {
     const closest = takeClosest(lines, expected);
     return closest
       ? gradeLine(closest, expected, enquiry)
-      : { values: comparedFields(expected).length, silent: [`brak pozycji ${expected.name ?? expected.code}`], untold: [], marked: [], needless: [] };
+      : { values: comparedFields(expected).length, silent: [`missing item ${expected.name ?? expected.code}`], untold: [], marked: [], needless: [] };
   });
   return {
     values: grades.reduce((sum, { values }) => sum + values, 0),
-    silent: [...grades.flatMap(({ silent }) => silent), ...lines.map(({ line }) => `zbędna pozycja ${line.name}`)],
+    silent: [...grades.flatMap(({ silent }) => silent), ...lines.map(({ line }) => `item too many ${line.name}`)],
     untold: grades.flatMap(({ untold }) => untold),
     marked: grades.flatMap(({ marked }) => marked),
     needless: grades.flatMap(({ needless }) => needless),

@@ -53,6 +53,8 @@ test('feet and inches become millimetres, rounded once', () => {
   assert.deepEqual([row.width_mm, row.height_mm, row.eyelet_spacing_mm], [3658, 1981, 305]);
   assert.equal(rowOf({ width: 30, widthUnit: 'in' }).width_mm, 762);
   assert.equal(rowOf({ width: 5, widthUnit: 'OTHER' }).width_mm, null);
+  assert.deepEqual([rowOf({ width: 2, widthUnit: 'm', widthInches: 6 }).width_mm, rowOf({ width: 30, widthUnit: 'in', widthInches: 6 }).width_mm], [null, null]);
+  assert.equal(statedIn({ ...readItem, width: 4000, widthInches: 6 }, ENGLISH).widthMm.text, '4000 ft 6 in');
   assert.equal(statedIn({ ...readItem, width: 4.5, widthUnit: 'NONE' }, ENGLISH).widthMm.text, '4.5');
 });
 
@@ -101,5 +103,5 @@ test('the file for Excel has commas between the cells and quotes around a cell t
   assert.equal(csv.charCodeAt(0), 0xfeff);
   const [header, first] = csv.slice(1).split('\r\n');
   assert.equal(header.split(',').length, 13);
-  assert.equal(first, '41,Compost bay sheet,Sleepy Hedgehog Garden Centre,Owen,"12 Imaginary Lane, Madeupton, ZZ0 4ZZ",yes,Fitted,18 Dec 2026,1,70,1305.00,261.00,1566.00');
+  assert.equal(first, '41,Compost bay sheet,Sleepy Hedgehog Garden Centre,Owen,"12 Imaginary Lane, Madeupton, ZZ0 4ZZ",yes,Fitted,18 Dec 2026,1,42,801.00,160.20,961.20');
 });

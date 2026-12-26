@@ -52,15 +52,15 @@ export const SAMPLES = {
   unread: { id: 'winter-covers', customer_id: 'crooked-mast', subject: 'Winter covers for boats' },
   unreadWithDocument: { id: 'sales-tunnel', customer_id: 'sleepy-hedgehog', subject: 'Sales tunnel covers (PDF)' },
   read: [
-    { id: 'rain-curtains', customer_id: 'lopsided-stage', subject: 'Rain curtains for the stage' },
+    { id: 'stage-roof', customer_id: 'lopsided-stage', subject: 'A clear roof for the stage' },
     { id: 'flatbed-cover', customer_id: 'wobbly-plank', subject: 'Flatbed cover' },
     { id: 'timber-sheets', customer_id: 'crooked-mast', subject: 'Sheets over timber' },
   ],
-  waitingForOwner: { id: 'unloading-bay', customer_id: 'wobbly-plank', subject: 'Unloading bay curtains' },
+  waitingForOwner: { id: 'lorry-canopy', customer_id: 'sleepy-hedgehog', subject: 'Canopy curtains' },
   ordered: {
     done: { id: 'compost-bays', customer_id: 'sleepy-hedgehog', subject: 'Compost bay sheet' },
-    ready: { id: 'side-sheet', customer_id: 'wobbly-plank', subject: 'Side sheet for a truck' },
+    ready: { id: 'tower-sheets', customer_id: 'wobbly-plank', subject: 'Sheets for a church tower' },
     inSewing: { id: 'paint-shed', customer_id: 'crooked-mast', subject: 'Paint shed curtains' },
-    toSew: { id: 'ticket-tent', customer_id: 'lopsided-stage', subject: 'Ticket tent covers' },
+    toSew: { id: 'box-office', customer_id: 'lopsided-stage', subject: 'Box office covers' },
   },
 };

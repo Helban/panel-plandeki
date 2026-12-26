@@ -1,9 +1,9 @@
 import { isQuantity, isSide } from './corrections.js';
 import { isCountedInPieces, toMillimetres } from './units.js';
 
-const sideIn = (text, { words }) => {
-  const amount = words.amountIn(text);
-  const side = amount && toMillimetres(amount);
+const sideIn = (text, edition) => {
+  const amount = edition.words.amountIn(text);
+  const side = amount && toMillimetres(amount, edition);
   return isSide(side) ? side : null;
 };
 

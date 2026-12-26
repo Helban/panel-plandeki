@@ -46,3 +46,10 @@ test('the start pages name each other, and the English one is for everybody who 
     assert.match(html, new RegExp(`<link rel="canonical" href="https://panel\\.helban\\.dev${own}">`));
   }
 });
+
+test('nothing in the source of the English pages is in Polish, but for the way to the Polish one', () => {
+  for (const page of ['en/index', 'en/quote']) {
+    const html = readFileSync(new URL(`../${page}.html`, SCRIPTS), 'utf8').replace(/<a id="other-language".*?<\/a>/, '');
+    assert.doesNotMatch(html, /[ąćęłńóśźż]|plandek|zapytani|zleceni|ofert/i, page);
+  }
+});
