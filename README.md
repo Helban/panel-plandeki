@@ -213,7 +213,7 @@ The free plan of the platform gives the Worker 10 ms of CPU time for a request a
 the Worker took 21 to 80 ms for a file of 2 MB, and 13 to 39 ms for a text, most of it the library for the Claude API. That work is
 therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), which has 30 s. The Worker only passes the stream on:
 1 to 8 ms over 15 uploads on the check address, and in the released version 3 ms for each of three files of 2 MB and for a text
-(25 December 2026). The object took up to 38 ms for one step. A request for the PDF file of a quote takes the Worker 2 to 3 ms.
+(25 December 2026). The object took up to 38 ms for one step. A request for the PDF file of a quote takes the Worker 1 to 3 ms.
 
 ## Traps
 
