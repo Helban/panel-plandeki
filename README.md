@@ -111,8 +111,11 @@ It ends with an error at the first thing that does not work, so the timer can ra
   That page may load nothing and run only its own script (its Content-Security-Policy). `npm run dev` packs it once: start it
   again after a change of the page.
 - Browser Run, which prints the file, gives the free plan ten minutes a day and one file every ten seconds, for the whole
-  account. So one copy gets 5 files a day, one address 10 and everybody together 100, counted before the browser starts and
+  account. So one copy gets 5 files a day, one address 10 and everybody together 50, counted before the browser starts and
   not given back after a failure. Whoever comes within ten seconds of somebody else waits for a turn, once.
+- Measured on 26 December 2026: a file takes the browser 0.13 to 0.24 s, also with 20 items on four pages, and the customer has
+  it in less than a second, or in about 10 s after waiting for a turn. A page that is never ready may take 3 s
+  (`filePrint`), yet the refusal came after 6.5 and 7.6 s. Fifty of those would take 380 s, so other projects of the account keep the rest.
 - Without a file, for whatever reason, the page says why and points at the print button. The page keeps a file it has: a
   second press costs nothing. The answer of the customer is written on the file, so after it there is a new one.
 - A quote carries the day it was sent in Poland, whatever the clock of the browser says.
@@ -210,7 +213,7 @@ The free plan of the platform gives the Worker 10 ms of CPU time for a request a
 the Worker took 21 to 80 ms for a file of 2 MB, and 13 to 39 ms for a text, most of it the library for the Claude API. That work is
 therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), which has 30 s. The Worker only passes the stream on:
 1 to 8 ms over 15 uploads on the check address, and in the released version 3 ms for each of three files of 2 MB and for a text
-(25 December 2026). The object took up to 38 ms for one step.
+(25 December 2026). The object took up to 38 ms for one step. A request for the PDF file of a quote takes the Worker 2 to 3 ms.
 
 ## Traps
 

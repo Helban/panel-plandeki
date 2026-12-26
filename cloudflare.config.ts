@@ -47,11 +47,13 @@ export default defineConfig(({ mode }) => {
           copiesPerDay: 500,
           filesPerCopy: 5,
           filesPerAddress: isCheck ? 60 : 10,
-          filesPerDay: isCheck ? 60 : 100,
+          // Should every one of them fail, they take 380 s of the 600 s that the whole account has for a day.
+          filesPerDay: isCheck ? 60 : 50,
         }),
         // A file of 2 MB takes 16 s on a phone that sends 1 Mb/s.
         // Fifteen items take about 11 s to read, an answer cut at the limit of tokens about 19 s.
-        TIMEOUTS_MS: bindings.json({ turnstile: 5000, upload: 60_000, count: 10_000, model: 25_000, modelWithDocument: 40_000, filePrint: 10_000, file: 30_000 }),
+        // A quote is printed in a quarter of a second. With 3 s here Browser Run gave up a page that is never ready after 7.6 s.
+        TIMEOUTS_MS: bindings.json({ turnstile: 5000, upload: 60_000, count: 10_000, model: 25_000, modelWithDocument: 40_000, filePrint: 3000, file: 30_000 }),
         TURNSTILE_SITE_KEY: bindings.text(isCheck ? ALWAYS_PASSES_SITE_KEY : '0x4AAAAAAG_kTVQ3Enxx_3M0'),
         TURNSTILE_SECRET: bindings.secret(),
         TURNSTILE_URL: bindings.text('https://challenges.cloudflare.com/turnstile/v0/siteverify'),
