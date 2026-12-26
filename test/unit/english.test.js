@@ -89,6 +89,13 @@ test('the addresses of the screens are in English and lead back to them', () => 
   assert.equal(todayListAt('late'), 'late');
 });
 
+test('every month in the file for Excel has the three letters Excel knows', () => {
+  const [sample] = samplePanel(NOW, ENGLISH).orders;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const written = months.map((_, index) => ordersCsv([{ ...sample, day: `2027-${String(index + 1).padStart(2, '0')}-28` }]).match(/28 \S+ 2027/)[0]);
+  assert.deepEqual(written, months.map((month) => `28 ${month} 2027`));
+});
+
 test('the file for Excel has commas between the cells and quotes around a cell that holds one', () => {
   const csv = ordersCsv(samplePanel(NOW, ENGLISH).orders);
   assert.equal(csv.charCodeAt(0), 0xfeff);

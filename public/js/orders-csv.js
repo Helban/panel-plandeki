@@ -21,7 +21,8 @@ const amount = (coins) => (coins / SMALL_COINS).toFixed(2).replace('.', decimalM
 
 const squareMetres = (area) => String(Number(area.toFixed(6))).replace('.', decimalMark);
 
-const calendarDay = (day) => (day ? dayFormat.format(new Date(`${day}T12:00`)) : '');
+/** Three letters for every month: Britain writes "Sept", which is not among the names Excel lists. */
+const calendarDay = (day) => (day ? dayFormat.format(new Date(`${day}T12:00`)).replace(/(\p{L}{3})\p{L}+/u, '$1') : '');
 
 /** Customers write their own names and subjects: nothing they wrote may turn into a formula or a number. */
 const words = (text) => {

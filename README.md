@@ -241,7 +241,8 @@ therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), 
 
 ## Traps
 
-- The English CSV file has commas and decimal points, for an Excel set to English. An Excel set to another language opens it in one column.
+- The English CSV file has commas and decimal points, for a Windows set to English. On a Polish one Excel puts every row into a single cell
+  (seen in Excel 16). Nobody has opened the file on an English Windows yet.
 - The Polish CSV file is for a double click in a Polish Excel: semicolons, decimal commas, the UTF-8 mark, and days written as
   "18 gru 2026", because a day in digits does not fit a new column and shows as ########. 10 to 31 March are still
   a pixel too wide (all twelve months measured in Excel 16). Text that would become a formula or a number gets
