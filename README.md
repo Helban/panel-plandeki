@@ -220,7 +220,8 @@ in the file. The instructions now say what a correction is, and that message is 
 ### In English
 
 Measured on 26 December 2026 on invented enquiries in British and American English, three times each. Most of them are the Polish ones above
-told in English. Twelve messages and four documents use feet, inches or yards, and on those Sonnet has no mistake either. The
+told in English. Eleven messages and four documents use feet, inches or yards, and on those Sonnet has no mistake either: 0 of 423 values. A size in yards
+stays empty and marked. The
 instructions did not change after a first trial round. Two messages did: "it is about 15 covers" can also mean "roughly 15", so now they say
 "we need 15".
 

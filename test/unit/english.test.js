@@ -103,5 +103,5 @@ test('the file for Excel has commas between the cells and quotes around a cell t
   assert.equal(csv.charCodeAt(0), 0xfeff);
   const [header, first] = csv.slice(1).split('\r\n');
   assert.equal(header.split(',').length, 13);
-  assert.equal(first, '41,Compost bay sheet,Sleepy Hedgehog Garden Centre,Owen,"12 Imaginary Lane, Madeupton, ZZ0 4ZZ",yes,Fitted,18 Dec 2026,1,42,801.00,160.20,961.20');
+  assert.equal(first, '41,Compost bay sheet,Sleepy Hedgehog Garden Centre,Owen,"27 Imaginary Lane, Madeupton, ZZ0 4ZZ",yes,Fitted,18 Dec 2026,1,42,801.00,160.20,961.20');
 });

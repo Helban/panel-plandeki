@@ -37,7 +37,7 @@ export default {
       },
       fill: {
         title: 'Fill in what the customer left out',
-        sample: 'The second cover has no height. Press “Show what is missing” and choose 3 m, and the price appears.',
+        sample: 'The curtain for the door has no height. Press “Show what is missing” and choose 3 m, and the price appears.',
         document: 'The email says 3 roll-up sides, the document says 5. Press “Show what is missing” and choose one of the two, and the price appears.',
         other: 'Press “Show what is missing” and fill in the marked fields, and the price appears.',
       },

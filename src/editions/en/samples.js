@@ -39,7 +39,7 @@ const CUSTOMERS = [
     email: 'sleepy.hedgehog@example.com',
     phone: '01632 960004',
     tax_id: '000000004',
-    address: '12 Imaginary Lane, Madeupton, ZZ0 4ZZ',
+    address: '27 Imaginary Lane, Madeupton, ZZ0 4ZZ',
   },
 ];
 
