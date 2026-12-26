@@ -113,8 +113,8 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - Browser Run, which prints the file, gives the free plan ten minutes a day and one file every ten seconds, for the whole
   account. So one copy gets 5 files a day, one address 10 and everybody together 50, counted before the browser starts and
   not given back after a failure. Whoever comes within ten seconds of somebody else waits for a turn, once.
-- Measured on 26 December 2026: a file takes the browser 0.13 to 0.24 s, also with 20 items on four pages, and the customer has
-  it in less than a second, or in about 10 s after waiting for a turn. A page that is never ready may take 3 s
+- Measured on 26 December 2026: a file takes the browser 0.13 to 0.26 s, also with 40 items on eight pages, the most a quote
+  may have, and the customer has it in less than a second, or in about 10 s after waiting for a turn. A page that is never ready may take 3 s
   (`filePrint`), yet the refusal came after 6.5 and 7.6 s. Fifty of those would take 380 s, so other projects of the account keep the rest.
 - Without a file, for whatever reason, the page says why and points at the print button. The page keeps a file it has: a
   second press costs nothing. The answer of the customer is written on the file, so after it there is a new one.
