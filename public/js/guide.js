@@ -2,7 +2,7 @@ import { actionButton, actionLink } from './action.js';
 import { addressOf, placeAt } from './address.js';
 import { element } from './dom.js';
 import { stageName, STAGES } from './order-facts.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 import { hasOwnerLooked } from './visit-memory.js';
 
 const DESK = ['office', 'owner'];
@@ -53,7 +53,7 @@ const isThere = (address, panel, hash) => {
 
 const PRESS = {
   read: ({ hints }) => hints.hint,
-  fill: ({ hints, way }) => ({ wiata: hints.sample, 'oslony-stodoly': hints.document }[way.enquiry.id] ?? hints.other),
+  fill: ({ hints, way }) => hints[Object.keys(way.samples).find((kind) => way.samples[kind] === way.enquiry.id) ?? 'other'],
   accept: ({ hints, way, role }) => hints[liveQuote(way.enquiry)?.status === 'waiting' ? `waiting-${role}` : liveQuote(way.enquiry)?.status ?? 'none'],
   crew: ({ hints, way, panel }) => {
     const order = panel.orders.find(({ number }) => number === way.orderNumber);

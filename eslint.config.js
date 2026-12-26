@@ -3,7 +3,7 @@ import globals from 'globals';
 import js from '@eslint/js';
 
 export default defineConfig([
-  { ignores: ['node_modules/', '.cloudflare/', '**/*.ts', 'src/domain/sample-readings.js'] },
+  { ignores: ['node_modules/', '.cloudflare/', '**/*.ts', 'src/editions/*/readings.js'] },
   {
     files: ['**/*.js'],
     plugins: { js },

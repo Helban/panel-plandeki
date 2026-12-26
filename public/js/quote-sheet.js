@@ -2,7 +2,7 @@ import { element } from './dom.js';
 import { formatDay } from './format.js';
 import { lockedLines } from './locked-line.js';
 import { sums } from './sums.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 /** On the page it takes the place of the buttons, so the person sees it where they have just pressed. */
 const answerGiven = ({ status, answeredAt }) =>

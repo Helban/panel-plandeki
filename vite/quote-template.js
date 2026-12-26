@@ -13,10 +13,13 @@ const read = (address) => readFileSync(new URL(address.replace(/^\//, ''), PUBLI
 // Anything the page would still have to load. Its policy forbids that, so the file would silently go without it.
 const LEFT_OUTSIDE = /<link\b|\ssrc(?:set)?=|url\((?!["']?data:)|@import/;
 
+/** The page behind a customer's link, by its language. */
+const QUOTE_PAGES = { pl: 'oferta.html', en: 'en/quote.html' };
+
 /** Says which piece of the customer's page has moved, instead of making a file without it. */
 const replaceIn = (text, pattern, replacement) => {
   const replaced = text.replace(pattern, replacement);
-  if (replaced === text) throw new Error(`oferta.html or its styles no longer have ${pattern}`);
+  if (replaced === text) throw new Error(`the page of a quote or its styles no longer have ${pattern}`);
   return replaced;
 };
 
@@ -40,15 +43,14 @@ const policy = (script) => {
 };
 
 /** The customer's page as one piece: styles, fonts and script inside, nothing to load. Cut in two where the quote goes. */
-const quoteTemplate = async () => {
-  const script = await bundledScript();
+const quoteTemplate = (file, script) => {
   const html = [
     [/<link rel="stylesheet" href="(.+?)">/g, (_, sheet) => `<style>${withFontsInside(read(sheet).toString())}</style>`],
     [/\s*<link rel="(?:icon|preload|modulepreload)".*?>/g, ''],
     [/\s*<script type="module" src=.*?<\/script>/, ''],
     ['<head>', () => `<head>\n  <meta http-equiv="Content-Security-Policy" content="${policy(script)}">`],
     ['</body>', () => `<script type="application/json" id="quote">QUOTE</script>\n<script type="module">${script}</script>\n</body>`],
-  ].reduce((page, [pattern, replacement]) => replaceIn(page, pattern, replacement), read('oferta.html').toString());
+  ].reduce((page, [pattern, replacement]) => replaceIn(page, pattern, replacement), read(file).toString());
   const [outside] = html.replace(script, '').match(LEFT_OUTSIDE) ?? [];
   if (outside) throw new Error(`the page of the file would still load something: ${outside}`);
   const [before, after, ...others] = html.split('QUOTE</script>');
@@ -57,7 +59,7 @@ const quoteTemplate = async () => {
 };
 
 /**
- * Gives the Worker the page the PDF file is printed from. It is made while building, out of the files the customer's
+ * Gives the Worker the pages the PDF files are printed from, one for a language. They are made while building, out of the files the customer's
  * browser gets, so the file, the print and the page share one template.
  */
 export const quoteTemplatePlugin = () => ({
@@ -65,7 +67,8 @@ export const quoteTemplatePlugin = () => ({
   resolveId: (id) => (id === MODULE ? RESOLVED : null),
   load: async (id) => {
     if (id !== RESOLVED) return null;
-    const { before, after } = await quoteTemplate();
-    return `export const before = ${JSON.stringify(before)};\nexport const after = ${JSON.stringify(after)};`;
+    const script = await bundledScript();
+    const templates = Object.fromEntries(Object.entries(QUOTE_PAGES).map(([language, file]) => [language, quoteTemplate(file, script)]));
+    return `export const templates = ${JSON.stringify(templates)};`;
   },
 });

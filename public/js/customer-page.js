@@ -3,7 +3,7 @@ import { countMark } from './count-mark.js';
 import { element } from './dom.js';
 import { historyList, historyRowOf } from './history-list.js';
 import { recordListOfOne } from './record-rows.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const words = texts.customerCard;
 

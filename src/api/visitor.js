@@ -1,8 +1,9 @@
 import { samplePanel } from '../domain/sample-data.js';
+import { editionIn } from '../editions/index.js';
 import { visitorAddress } from '../limits/address.js';
 import { copyStub } from './copy-stub.js';
 import { ApiError } from './responses.js';
-import { createSecret, readSession } from './session.js';
+import { createSecret, languageOf, sessionOf } from './session.js';
 
 const SHOWN_COPY_HEADER = 'X-Panel-Copy';
 const SHOWN_ROLE_HEADER = 'X-Panel-Role';
@@ -19,11 +20,13 @@ const requireShownCopy = (request, session) => {
   if (shownCopy && shownCopy !== session?.copyId) throw new ApiError(410, 'copyExpired');
 };
 
+const sampleOf = (request) => ({ copy: null, ...samplePanel(Date.now(), editionIn(languageOf(request))) });
+
 /** The visitor's own panel, or the sample data for someone who has not changed anything yet. */
 export const readPanel = async (request, env) => {
-  const session = readSession(request.headers.get('Cookie'));
+  const session = sessionOf(request);
   requireShownCopy(request, session);
-  if (!session) return { copy: null, ...samplePanel(Date.now()) };
+  if (!session) return sampleOf(request);
 
   const stub = copyStub(env, session.copyId);
   if (!stub) throw new ApiError(410, 'copyExpired');
@@ -42,7 +45,7 @@ const createCopy = async (request, env) => {
 
   const id = env.COPIES.newUniqueId();
   const session = { copyId: id.toString(), secret: createSecret() };
-  await env.COPIES.get(id).create(session.secret);
+  await env.COPIES.get(id).create(session.secret, languageOf(request));
   return session;
 };
 
@@ -51,7 +54,7 @@ const createCopy = async (request, env) => {
  * the tab is showing, because another tab may have switched it since.
  */
 export const changePanel = async (request, env, change) => {
-  const existing = readSession(request.headers.get('Cookie'));
+  const existing = sessionOf(request);
   requireShownCopy(request, existing);
 
   const session = existing ?? await createCopy(request, env);
@@ -81,12 +84,12 @@ const openIfAlive = async (session, env) => {
  * copy, started in another tab, gets to see that copy instead of deleting it.
  */
 export const startOver = async (request, env) => {
-  const session = readSession(request.headers.get('Cookie'));
+  const session = sessionOf(request);
   if (session) {
     const isShown = request.headers.get(SHOWN_COPY_HEADER) === session.copyId;
     const livePanel = isShown ? null : await openIfAlive(session, env);
     if (livePanel) return { session, panel: livePanel };
     await copyStub(env, session.copyId)?.remove(session.secret);
   }
-  return { session: null, panel: { copy: null, ...samplePanel(Date.now()) } };
+  return { session: null, panel: sampleOf(request) };
 };

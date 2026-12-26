@@ -3,7 +3,7 @@ import { countMark } from './count-mark.js';
 import { element } from './dom.js';
 import { formatMoney } from './format.js';
 import { recordList } from './record-rows.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const KINDS = { unanswered: 'enquiries', toApprove: 'quotes', thisWeek: 'orders', late: 'orders', accepted: 'quotes' };
 

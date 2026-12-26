@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       entrypoint: './src/worker.js',
       compatibilityDate: '2026-12-17',
       // The pages go through the Worker, which sends plain http to https. Other files are served directly.
-      assets: { runWorkerFirst: ['/', '/oferta'] },
+      assets: { runWorkerFirst: ['/', '/oferta', '/en/', '/en/quote'] },
       observability: { enabled: true, logs: { enabled: true } },
       ...(isCheck ? {} : { domains: [PUBLIC_HOST], workersDev: false }),
       env: {

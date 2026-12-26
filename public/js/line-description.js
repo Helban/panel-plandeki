@@ -2,7 +2,7 @@ import { areaOf } from './area.js';
 import { element } from './dom.js';
 import { drawing } from './drawing.js';
 import { formatDecimal, formatMoney, formatSpacing } from './format.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const priceExplanation = (line) => {
   if (!line.price) return null;
@@ -46,7 +46,7 @@ export const lineDescription = (line, { unknownEyelets, source, afterSource = []
       { className: 'words' },
       element('p', { className: 'name' }, line.item?.name ?? line.name),
       ...paragraph(details.filter(Boolean).join(', ')),
-      ...(source ? [element('blockquote', { className: 'soft' }, `„${source}”`)] : []),
+      ...(source ? [element('blockquote', { className: 'soft' }, texts.quoted(source))] : []),
       ...afterSource,
       ...paragraph(priceExplanation(line), 'soft'),
       ...paragraph(installationOf(line)),

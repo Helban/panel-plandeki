@@ -1,7 +1,6 @@
 const SQUARE_MILLIMETRES_IN_SQUARE_METRE = 1_000_000n;
-const VAT_PERCENT = 23n;
 
-/** Whole numbers all the way: amounts are in grosze and a half goes up. */
+/** Whole numbers all the way: amounts are in grosze or pence, and a half goes up. */
 const divideRoundingHalfUp = (dividend, divisor) => (dividend + divisor / 2n) / divisor;
 
 const materialNet = ({ quantity, widthMm, heightMm }, item) => {
@@ -17,8 +16,8 @@ export const priceLine = (line, { item, installation }) => {
   return { materialNet: material, installationNet, net: material + installationNet };
 };
 
-export const priceTotal = (lineNets) => {
+export const priceTotal = (lineNets, { vatPercent }) => {
   const net = lineNets.reduce((sum, lineNet) => sum + lineNet, 0);
-  const vat = Number(divideRoundingHalfUp(BigInt(net) * VAT_PERCENT, 100n));
+  const vat = Number(divideRoundingHalfUp(BigInt(net) * BigInt(vatPercent), 100n));
   return { net, vat, gross: net + vat };
 };

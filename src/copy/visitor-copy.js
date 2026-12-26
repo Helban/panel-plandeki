@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { customerView, panelView } from '../domain/panel-view.js';
 import { may } from '../domain/roles.js';
 import { sampleRecords } from '../domain/sample-data.js';
+import { editionIn } from '../editions/index.js';
 import { markSeen } from './bell-changes.js';
 import { addLine, correctLine, matchLine, readEnquiry, removeLine } from './enquiry-changes.js';
 import { addEnquiry, hasAllOwnEnquiries } from './new-enquiries.js';
@@ -28,15 +29,16 @@ const refused = (reason) => ({ ok: false, reason });
  * cookie or a made-up id must not bring an empty object to life.
  */
 export class VisitorCopy extends DurableObject {
-  async create(secret) {
+  /** `language` stays with the copy, so that a customer's link opens the quote in the language it was made in. */
+  async create(secret, language) {
     const digest = await digestOf(secret);
     if (this.#hasTables()) throw new Error('This copy already exists');
 
     const now = Date.now();
     const { sql, rowsWritten } = countingRows(this.ctx.storage.sql);
     for (const table of TABLES) sql.exec(table);
-    sql.exec('INSERT INTO meta VALUES (?, ?, ?, ?, 0, ?, 0)', COPY_VERSION, digest, now, now, FIRST_ROLE);
-    insertAll(sql, sampleRecords(now));
+    sql.exec('INSERT INTO meta VALUES (?, ?, ?, ?, 0, ?, 0, ?)', COPY_VERSION, digest, now, now, FIRST_ROLE, language);
+    insertAll(sql, sampleRecords(now, editionIn(language)));
     await this.#remember(now, rowsWritten());
   }
 
@@ -45,11 +47,11 @@ export class VisitorCopy extends DurableObject {
   }
 
   readEnquiry(visitor, enquiryId) {
-    return this.#change(visitor, 'workOnEnquiries', (sql) => readEnquiry(sql, enquiryId));
+    return this.#change(visitor, 'workOnEnquiries', (sql) => readEnquiry(sql, enquiryId, this.#edition()));
   }
 
   addEnquiry(visitor, submission) {
-    return this.#change(visitor, 'workOnEnquiries', (sql) => addEnquiry(sql, submission));
+    return this.#change(visitor, 'workOnEnquiries', (sql) => addEnquiry(sql, submission, this.#edition()));
   }
 
   /**
@@ -57,7 +59,7 @@ export class VisitorCopy extends DurableObject {
    * what has changed since then must not waste it.
    */
   async addPaidEnquiry(secret, submission) {
-    return await this.#refusal({ secret }, 'look') ?? await this.#apply((sql) => addEnquiry(sql, submission)) ?? this.#panel();
+    return await this.#refusal({ secret }, 'look') ?? await this.#apply((sql) => addEnquiry(sql, submission, this.#edition())) ?? this.#panel();
   }
 
   /** Takes one of the live readings a copy may have. Starting over gives a new copy, but not a new day. */
@@ -66,7 +68,7 @@ export class VisitorCopy extends DurableObject {
     if (refusal) return refusal;
     const { sql } = this.ctx.storage;
     if (this.#isWornOut()) return refused('tooManyChanges');
-    if (hasAllOwnEnquiries(sql)) return refused('tooManyEnquiries');
+    if (hasAllOwnEnquiries(sql, this.#edition())) return refused('tooManyEnquiries');
     const isReserved = this.#meta().live_readings < limit;
     if (isReserved) sql.exec('UPDATE meta SET live_readings = live_readings + 1, rows_written = rows_written + 1');
     return { ok: true, isReserved };
@@ -79,7 +81,7 @@ export class VisitorCopy extends DurableObject {
   }
 
   addLine(visitor, enquiryId) {
-    return this.#change(visitor, 'workOnEnquiries', (sql) => addLine(sql, enquiryId));
+    return this.#change(visitor, 'workOnEnquiries', (sql) => addLine(sql, enquiryId, this.#edition()));
   }
 
   removeLine(visitor, lineId) {
@@ -95,7 +97,7 @@ export class VisitorCopy extends DurableObject {
   }
 
   prepareQuote(visitor, enquiryId) {
-    return this.#change(visitor, 'workOnQuotes', (sql) => prepareQuote(sql, enquiryId));
+    return this.#change(visitor, 'workOnQuotes', (sql) => prepareQuote(sql, enquiryId, this.#edition()));
   }
 
   approveQuote(visitor, number) {
@@ -216,12 +218,12 @@ export class VisitorCopy extends DurableObject {
   }
 
   #customerQuote(number) {
-    return { ok: true, quote: customerView(loadPanelRecords(this.ctx.storage.sql), number) };
+    return { ok: true, quote: customerView(loadPanelRecords(this.ctx.storage.sql), number), language: this.#meta().language };
   }
 
   #panel() {
     const { role, created_at: startedAt } = this.#meta();
-    return { ok: true, panel: panelView(loadPanelRecords(this.ctx.storage.sql), { role, now: Date.now(), startedAt }) };
+    return { ok: true, panel: panelView(loadPanelRecords(this.ctx.storage.sql), { role, now: Date.now(), startedAt, edition: this.#edition() }) };
   }
 
   #hasTables() {
@@ -231,6 +233,10 @@ export class VisitorCopy extends DurableObject {
 
   #meta() {
     return this.ctx.storage.sql.exec('SELECT * FROM meta').one();
+  }
+
+  #edition() {
+    return editionIn(this.#meta().language);
   }
 
   #opensWith(digest) {

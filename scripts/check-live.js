@@ -1,7 +1,7 @@
 // Checks a deployed panel as two separate visitors.
 // Usage: node scripts/check-live.js <address> [seconds a copy lives, to wait for its removal] [off]
 // With the seconds given it is the address of `--mode check`, where the Turnstile test key lets this script
-// through, and then it also reads one message live. That costs about one cent. With `off` the API key there has
+// through, and then it also reads one message of each language live. That costs about two cents. With `off` the API key there has
 // been replaced by a wrong one, and the way to a price has to work without the model.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -44,10 +44,10 @@ const insecure = await fetch(origin.replace('https:', 'http:'), { redirect: 'man
 assert.equal(insecure.status, 308);
 console.log('http goes to https: ok');
 
-const newVisitor = () => {
+const newVisitor = (language = 'pl') => {
   let cookie = null;
   const send = async (path, options = {}) => {
-    const headers = { Origin: origin, ...(cookie && { Cookie: cookie }), ...options.headers };
+    const headers = { Origin: origin, 'X-Panel-Language': language, ...(cookie && { Cookie: cookie }), ...options.headers };
     const reply = await fetch(`${origin}${path}`, { ...options, headers });
     const setCookie = reply.headers.get('Set-Cookie');
     if (setCookie) cookie = setCookie.split(';')[0];
@@ -55,8 +55,8 @@ const newVisitor = () => {
   };
   return {
     open: () => send('/api/panel'),
-    readEnquiry: () => send('/api/enquiries/wiata/read', { method: 'POST', body: '{}' }),
-    prepareQuote: () => send('/api/enquiries/wiata/quote', { method: 'POST' }),
+    readEnquiry: (id = 'wiata') => send(`/api/enquiries/${id}/read`, { method: 'POST', body: '{}' }),
+    prepareQuote: (id = 'wiata') => send(`/api/enquiries/${id}/quote`, { method: 'POST' }),
     sendQuote: (number) => send(`/api/quotes/${number}/send`, { method: 'POST' }),
     move: (number, stage) => send(`/api/orders/${number}/stage`, { method: 'POST', body: JSON.stringify({ stage }) }),
     as: (role) => send('/api/role', { method: 'POST', body: JSON.stringify({ role }) }),
@@ -72,12 +72,13 @@ const newVisitor = () => {
 const gateEnquiry = ({ panel }) => panel.enquiries.find((enquiry) => enquiry.id === 'wiata');
 
 const isPublic = new URL(origin).hostname === PUBLIC_HOST;
-for (const path of ['/', '/oferta', '/api/panel']) {
+const START_PAGES = ['/', '/en/'];
+for (const path of [...START_PAGES, '/oferta', '/en/quote', '/api/panel']) {
   const reply = await fetch(`${origin}${path}`);
-  assert.equal(reply.headers.get('X-Robots-Tag'), isPublic && path === '/' ? null : 'noindex', path);
+  assert.equal(reply.headers.get('X-Robots-Tag'), isPublic && START_PAGES.includes(path) ? null : 'noindex', path);
   await reply.body.cancel();
 }
-console.log(`${isPublic ? 'only the start page may be found' : 'nothing here may be found'} by a search engine: ok`);
+console.log(`${isPublic ? 'only the start pages may be found' : 'nothing here may be found'} by a search engine: ok`);
 
 const owner = newVisitor();
 const stranger = newVisitor();
@@ -100,6 +101,17 @@ assert.deepEqual(answers.map(({ status, panel }) => [status, panel.quote.status]
 assert.equal(gateEnquiry(await stranger.open()).status, 'new');
 assert.equal((await owner.open()).panel.quotes.at(-1).status, 'accepted');
 console.log('a stranger accepts by link, a wrong secret is refused: ok');
+
+const english = newVisitor('en');
+await english.readEnquiry('winter-covers');
+await english.correct('winter-covers-2', 'heightMm', 3000);
+const { panel: priced } = await english.prepareQuote('winter-covers');
+const englishMessage = priced.enquiries.find(({ id }) => id === 'winter-covers').body;
+assert.deepEqual(priced.quotes.at(-1).total, { net: 206100, vat: 41220, gross: 247320 });
+const { panel: sentInEnglish } = await english.sendQuote(priced.quotes.at(-1).number);
+const { panel: opened } = await newVisitor('pl').openLink(`${sentInEnglish.copy}.${sentInEnglish.quotes.at(-1).linkSecret}`);
+assert.deepEqual([opened.language, opened.quote.customer.name], ['en', 'Crooked Mast Boatyard']);
+console.log('2,061.00 / 412.20 / 2,473.20 in English, and its link opens an English quote: ok');
 
 const { panel: moved } = await owner.move(number, 'done');
 const order = moved.orders.find((candidate) => candidate.number === number);
@@ -141,8 +153,11 @@ if (lifetimeSeconds) {
     assert.equal((await visitor.open()).panel.enquiries[0].total.net, 54000);
     console.log('without the model the message stays and the form leads to a price: ok');
   } else {
+    const sixteen = englishMessage.replace('8 covers', '16 covers');
+    const { panel: liveInEnglish } = await newVisitor('en').submit({ message: sixteen, token: 'XXXX.DUMMY.TOKEN.XXXX' });
+    assert.deepEqual([liveInEnglish.enquiries[0].readingOrigin, liveInEnglish.enquiries[0].lines.map(({ quantity }) => quantity)], ['live', [16, 1]]);
     assert.deepEqual([read.readingOrigin, read.readingProblem, read.lines.map(({ quantity }) => quantity)], ['live', null, [12, 1]]);
-    console.log('a changed message is read live: ok');
+    console.log('a changed message is read live in both languages: ok');
   }
 
   await sleep((Number(lifetimeSeconds) + EXPIRY_MARGIN_SECONDS) * 1000);

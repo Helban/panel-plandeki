@@ -1,5 +1,5 @@
 import { element } from './dom.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const VIEWS = ['lines', 'document'];
 const shownFor = new Map();

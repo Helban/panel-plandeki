@@ -1,7 +1,7 @@
 import { documentField } from './document-field.js';
 import { element } from './dom.js';
 import { documentAddress } from './own-documents.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const PAGE = { width: 1191, height: 1683 };
 

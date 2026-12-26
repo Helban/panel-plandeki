@@ -1,7 +1,7 @@
 import { fetchQuoteFile } from './customer-api.js';
 import { element } from './dom.js';
 import { PanelError } from './request.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const words = texts.quoteFile;
 

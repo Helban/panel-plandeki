@@ -1,13 +1,14 @@
 import { parseCorrection } from '../domain/corrections.js';
 import { parseDay, parseStage } from '../domain/orders.js';
 import { parseRole } from '../domain/roles.js';
+import { editionIn } from '../editions/index.js';
 import { isTooLongFor } from '../domain/documents.js';
 import { parseCatalogueCode } from '../domain/catalogue.js';
 import { answerCustomerQuote, readCustomerQuote } from './customer-quote.js';
 import { addingDocument, addingEnquiry } from './new-enquiry.js';
 import { customerQuoteFile } from './quote-file.js';
 import { ApiError, json } from './responses.js';
-import { clearedSessionCookie, createSecret, sessionCookie } from './session.js';
+import { clearedSessionCookie, createSecret, languageOf, sessionCookie } from './session.js';
 import { changePanel, readPanel, startOver } from './visitor.js';
 
 // A message of 6000 characters, a Turnstile token of up to 2048 and the escapes of JSON.
@@ -44,7 +45,7 @@ const showPanel = async ({ request, env }) => json(await readPanel(request, env)
 
 const change = async ({ request, env }, applyTo) => {
   const { session, panel } = await changePanel(request, env, applyTo);
-  return json(panel, { cookie: sessionCookie(session) });
+  return json(panel, { cookie: sessionCookie(session, languageOf(request)) });
 };
 
 const readEnquiry = (call) => change(call, (copy, visitor) => copy.readEnquiry(visitor, call.params.id));
@@ -68,7 +69,7 @@ const addLine = (call) => change(call, (copy, visitor) => copy.addLine(visitor, 
 const removeLine = (call) => change(call, (copy, visitor) => copy.removeLine(visitor, call.params.id));
 
 const matchLine = async (call) => {
-  const code = parseCatalogueCode((await readBody(call.request)).code);
+  const code = parseCatalogueCode((await readBody(call.request)).code, editionIn(languageOf(call.request)));
   if (!code) throw new ApiError(422, 'badRequest');
   return change(call, (copy, visitor) => copy.matchLine(visitor, call.params.id, code));
 };
@@ -120,7 +121,8 @@ const rejectQuote = async ({ request, env }) => json(await answerCustomerQuote(r
 
 const beginAgain = async ({ request, env }) => {
   const { session, panel } = await startOver(request, env);
-  return json(panel, { cookie: session ? sessionCookie(session) : clearedSessionCookie() });
+  const language = languageOf(request);
+  return json(panel, { cookie: session ? sessionCookie(session, language) : clearedSessionCookie(language) });
 };
 
 const route = (method, pathname, handle) => ({ method, pattern: new URLPattern({ pathname }), handle });

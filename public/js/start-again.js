@@ -1,5 +1,5 @@
 import { element } from './dom.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const closingButton = (dialog, properties, label) => {
   const button = element('button', { type: 'button', ...properties }, label);

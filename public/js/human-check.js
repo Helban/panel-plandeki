@@ -1,4 +1,5 @@
 import { fetchSiteKey } from './api.js';
+import { language } from './language.js';
 import { PanelError } from './request.js';
 
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -35,7 +36,7 @@ export const passHumanCheck = async (area) => {
       widget = turnstile.render(area, {
         sitekey: siteKey,
         appearance: 'interaction-only',
-        language: 'pl',
+        language,
         retry: 'never',
         callback: resolve,
         'error-callback': () => {

@@ -1,7 +1,7 @@
 import { actionButton } from './action.js';
 import { element } from './dom.js';
 import { formatCalendarDay } from './format.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 export const STAGES = ['toSew', 'inSewing', 'ready', 'done'];
 

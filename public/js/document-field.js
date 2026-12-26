@@ -1,5 +1,5 @@
 import { announce, element } from './dom.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 // The Worker refuses anything bigger, see src/domain/documents.js.
 const MAX_BYTES = 2 * 1024 * 1024;

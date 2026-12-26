@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ordersCsv } from '../../public/js/orders-csv.js';
 import { samplePanel } from '../../src/domain/sample-data.js';
+import { editionIn } from '../../src/editions/index.js';
 
 const NOW = Date.UTC(2026, 11, 24, 9);
-const [sample] = samplePanel(NOW).orders;
+const { orders } = samplePanel(NOW, editionIn('pl'));
+const [sample] = orders;
 
 const rowsOf = (csv) => csv.slice(1).split('\r\n').slice(0, -1).map((row) => row.split(';'));
 
 test('the file starts with the mark of UTF-8 and has a row for every order', () => {
-  const csv = ordersCsv(samplePanel(NOW).orders);
+  const csv = ordersCsv(orders);
   assert.equal(csv.charCodeAt(0), 0xfeff);
   const rows = rowsOf(csv);
   assert.deepEqual(rows.map((row) => row.length), Array(5).fill(13));

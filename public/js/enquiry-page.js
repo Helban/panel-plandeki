@@ -9,7 +9,7 @@ import { lockedLines } from './locked-line.js';
 import { message } from './message.js';
 import { addLineButton, readingNews } from './own-lines.js';
 import { sums } from './sums.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 import { twoViews } from './two-views.js';
 
 const readAction = (enquiry, onRead) =>

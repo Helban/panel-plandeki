@@ -6,6 +6,9 @@
   <title>Plandeki Wichura, panel zamówień</title>
   <meta name="description" content="Demo panelu zamówień dla małej firmy: mail z zapytaniem zamienia się w wycenę, ofertę z linkiem i zlecenie dla ekipy. Firma i dane są zmyślone.">
   <link rel="canonical" href="https://panel.helban.dev/">
+  <link rel="alternate" hreflang="pl" href="https://panel.helban.dev/">
+  <link rel="alternate" hreflang="en" href="https://panel.helban.dev/en/">
+  <link rel="alternate" hreflang="x-default" href="https://panel.helban.dev/en/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pl_PL">
   <meta property="og:url" content="https://panel.helban.dev/">
@@ -51,6 +54,7 @@
   <link rel="modulepreload" href="/js/history-list.js">
   <link rel="modulepreload" href="/js/human-check.js">
   <link rel="modulepreload" href="/js/keep-focus.js">
+  <link rel="modulepreload" href="/js/language.js">
   <link rel="modulepreload" href="/js/line-description.js">
   <link rel="modulepreload" href="/js/line-issues.js">
   <link rel="modulepreload" href="/js/locked-line.js">
@@ -76,6 +80,8 @@
   <link rel="modulepreload" href="/js/start-again.js">
   <link rel="modulepreload" href="/js/status.js">
   <link rel="modulepreload" href="/js/sums.js">
+  <link rel="modulepreload" href="/js/texts.js">
+  <link rel="modulepreload" href="/js/texts/en.js">
   <link rel="modulepreload" href="/js/texts/pl.js">
   <link rel="modulepreload" href="/js/today-page.js">
   <link rel="modulepreload" href="/js/two-views.js">
@@ -88,6 +94,7 @@
     <header>
       <div class="brand-row">
         <p class="brand">Plandeki Wichura</p>
+        <a id="other-language" href="/en/" hreflang="en" lang="en"><span aria-hidden="true">EN</span><span class="visually-hidden">English version</span></a>
         <a id="bell" href="#powiadomienia">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4"/></svg>
           <span class="visually-hidden">Powiadomienia</span>

@@ -1,7 +1,5 @@
-const APPROVAL_LIMIT_NET = 500_000;
-
-/** Only above the limit: a quote for exactly 5 000 zł goes out without asking the owner. */
-export const needsApproval = ({ net }) => net > APPROVAL_LIMIT_NET;
+/** Only above the limit: a quote for exactly that much goes out without asking the owner. */
+export const needsApproval = ({ net }, { approvalLimitNet }) => net > approvalLimitNet;
 
 const quoteLine = (line, number) => ({
   quote_number: number,

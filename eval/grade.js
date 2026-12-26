@@ -1,4 +1,3 @@
-import { CATALOGUE, CATALOGUE_CODES } from '../src/domain/catalogue.js';
 import { lineIssues } from '../src/domain/line-issues.js';
 import { linesFromReading } from '../src/domain/reading.js';
 
@@ -73,12 +72,12 @@ const gradeLine = ({ line, issues }, expected, { conflict: enquiryConflict, isAr
 };
 
 /** Goes through the same code as the panel, so a mark counts only if a person would really see it. */
-export const gradeReading = (enquiry, raw) => {
+export const gradeReading = (enquiry, raw, edition) => {
   const reading = JSON.parse(raw);
-  const lines = linesFromReading(enquiry.id, reading, CATALOGUE_CODES).map((row, index) => {
+  const lines = linesFromReading(enquiry.id, reading, edition).map((row, index) => {
     const line = lineView(row);
-    const item = CATALOGUE.find(({ code }) => code === line.catalogueCode);
-    return { line, issues: lineIssues(line, item, { enquiryBody: enquiry.text, readItem: reading.items[index] }) };
+    const item = edition.catalogue.find(({ code }) => code === line.catalogueCode);
+    return { line, issues: lineIssues(line, item, { enquiryBody: enquiry.text, readItem: reading.items[index], edition }) };
   });
   const grades = enquiry.items.map((expected) => {
     const closest = takeClosest(lines, expected);

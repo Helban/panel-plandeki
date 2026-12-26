@@ -1,7 +1,7 @@
 import { actionButton } from './action.js';
 import { addressOf } from './address.js';
 import { element } from './dom.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 export const addLineButton = (enquiry, onAddLine) =>
   actionButton({ id: 'add-line', label: texts.addLine }, () => onAddLine(enquiry.id));

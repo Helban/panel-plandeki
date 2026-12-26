@@ -14,8 +14,9 @@ import { PanelError } from './request.js';
 import { roleSwitch } from './role-switch.js';
 import { screenAt } from './screen.js';
 import { startAgainButton } from './start-again.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 import { showView } from './two-views.js';
+import { language, pagesIn } from './language.js';
 import { closeGuide, haveRolesAppeared, isGuideClosed, openGuide, rememberOwnerLooked, rememberRoles } from './visit-memory.js';
 
 const noticeArea = document.getElementById('notice');
@@ -181,7 +182,7 @@ const startAgain = async () => {
   const address = panel.role === 'crew'
     ? addressOf.orderList
     : startAddress(location.search, panel.enquiries) ?? addressOf.enquiry(panel.enquiries[0].id);
-  if (location.search) history.replaceState(null, '', `/${location.hash}`);
+  if (location.search) history.replaceState(null, '', `${pagesIn(language).panel}${location.hash}`);
   goTo(address);
 };
 
@@ -290,7 +291,7 @@ const openStart = async (loaded) => {
   if (!asksForStart(location.search)) return loaded;
   const shown = await asDesk(loaded);
   const address = shown.role === 'crew' ? addressOf.orderList : startAddress(location.search, shown.enquiries);
-  history.replaceState(null, '', `/${location.hash || address}`);
+  history.replaceState(null, '', `${pagesIn(language).panel}${location.hash || address}`);
   return shown;
 };
 

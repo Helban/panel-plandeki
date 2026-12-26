@@ -8,7 +8,7 @@ import { lockedLines } from './locked-line.js';
 import { quoteFile } from './quote-file.js';
 import { quoteStatus } from './status.js';
 import { sums } from './sums.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const copyLink = async (field, answer) => {
   try {

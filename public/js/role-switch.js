@@ -1,6 +1,6 @@
 import { actionButton } from './action.js';
 import { element } from './dom.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 export const ROLES = ['office', 'owner', 'crew'];
 

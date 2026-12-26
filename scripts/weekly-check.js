@@ -1,5 +1,6 @@
-// Checks once a week that the public panel still works for a visitor: the way to a quote and its PDF file, and two paid
-// readings, of a message and of a PDF (about three cents). Needs pdftotext from poppler-utils.
+// Checks once a week that the public panel still works for a visitor: the way to a quote in both languages and one PDF file, and
+// two paid readings (about three cents), of a message in English and of a PDF in Polish, so that each language is read once.
+// Needs pdftotext from poppler-utils.
 // Usage: CHECK_KEY=… node scripts/weekly-check.js [address]. Ends with an error at the first thing that does not work.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -11,6 +12,9 @@ const TIMEOUT_MS = 20_000;
 const WIDGET_START_MS = 5000;
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const SAMPLE_WITH_DOCUMENT = 'oslony-stodoly';
+const ENGLISH = { 'X-Panel-Language': 'en' };
+const POLISH_WAY = { start: '/?start=zapytanie', height: '#wiata-2-heightMm-3000', net: /4\s755,00/, home: '/' };
+const ENGLISH_WAY = { start: '/en/?start=enquiry', height: '#winter-covers-2-heightMm-3000', net: /£2,061\.00/, home: '/en/' };
 const LIVE_READING_TIMEOUT_MS = 45_000;
 // The Worker gives up on the browser that makes the file after 30 s.
 const QUOTE_FILE_TIMEOUT_MS = 35_000;
@@ -21,25 +25,38 @@ const { CHECK_KEY } = process.env;
 if (!CHECK_KEY) throw new Error('CHECK_KEY is not set');
 const { origin } = new URL(process.argv[2] ?? PUBLIC_ADDRESS);
 
-/** The way of a visitor from the message to a quote and its file, on the stored reading of the sample. Returns the message. */
-const walkToQuote = async (page) => {
+/**
+ * The way of a visitor from the message to a quote, on the stored reading of the sample. `atQuote` looks at the page of the
+ * customer. Returns the message.
+ */
+const walkToQuote = async (page, { start, height, net, home }, atQuote) => {
   const pageErrors = [];
-  page.on('pageerror', (error) => pageErrors.push(String(error)));
-  page.setDefaultTimeout(TIMEOUT_MS);
-  await page.goto(`${origin}/?start=zapytanie`);
+  const noteError = (error) => pageErrors.push(String(error));
+  page.on('pageerror', noteError);
+  await page.goto(`${origin}${start}`);
   await page.click('#read-enquiry');
-  await page.click('#wiata-2-heightMm-3000');
+  await page.click(height);
   await page.waitForSelector('#prepare-quote');
-  assert.match(await page.innerText('#bar'), /4\s755,00/, 'the price of the sample');
+  assert.match(await page.innerText('#bar'), net, `the price of the sample, ${start}`);
   const message = await page.innerText('.message');
   await page.click('#prepare-quote');
   await page.click('#send-quote');
   await page.waitForSelector('#accept-quote');
-  await checkQuoteFile(page);
-  await page.goto(origin);
+  await atQuote(page);
+  await page.goto(`${origin}${home}`);
   await startOver(page);
-  assert.deepEqual(pageErrors, [], 'errors on the page');
+  assert.deepEqual(pageErrors, [], `errors on the page, ${start}`);
+  page.off('pageerror', noteError);
   return message;
+};
+
+/** Without a PDF file: the browser that prints it is the same for both languages, and its minutes are shared. */
+const checkEnglishQuote = async (page) => {
+  assert.equal(new URL(page.url()).pathname, '/en/quote');
+  const shown = plain(await page.innerText('.sheet'));
+  for (const words of ['Gustwick Covers', 'Quote no. 46', 'Crooked Mast Boatyard', '£2,473.20', 'Sample document, made-up company.']) {
+    assert.ok(shown.includes(words), `the English quote has no "${words}"`);
+  }
 };
 
 const plain = (text) => text.replace(/\s+/g, ' ').trim();
@@ -83,7 +100,7 @@ const post = (path, { body, headers }) => send(path, { body: JSON.stringify(body
 const checkTurnstile = async (page, message) => {
   const { siteKey } = await (await fetch(`${origin}/api/human-check`)).json();
   if (siteKey === TEST_SITE_KEY) return;
-  const madeUp = await post('/api/enquiries', { body: { message, token: 'made up' } });
+  const madeUp = await post('/api/enquiries', { body: { message, token: 'made up' }, headers: ENGLISH });
   assert.deepEqual([madeUp.status, await madeUp.json()], [403, { error: 'notVerified' }], 'a made up token');
 
   await page.goto(origin);
@@ -107,7 +124,7 @@ const checkTurnstile = async (page, message) => {
 
 /** The page itself has to ask Turnstile too, when somebody sends a message to be read. */
 const checkOwnWidget = async (page, message) => {
-  await page.goto(`${origin}/#nowe-zapytanie`);
+  await page.goto(`${origin}/en/#new-enquiry`);
   await page.reload();
   await page.fill('#message-text', message);
   // Should Turnstile let this program through, the message must not become one more paid reading.
@@ -119,7 +136,7 @@ const checkOwnWidget = async (page, message) => {
 
 const checkRefusals = async (message) => {
   for (const headers of [{}, { 'X-Check-Key': 'not the key' }]) {
-    const reply = await post('/api/enquiries', { body: { message }, headers });
+    const reply = await post('/api/enquiries', { body: { message }, headers: { ...ENGLISH, ...headers } });
     assert.deepEqual([reply.status, await reply.json()], [403, { error: 'notVerified' }], 'a program without the key');
   }
   const form = await send('/api/enquiries/with-document', { body: 'x', headers: { 'Content-Type': 'multipart/form-data; boundary=x' } });
@@ -127,21 +144,21 @@ const checkRefusals = async (message) => {
 };
 
 /** Returns the enquiry that a reply to a live reading adds, and removes the copy made for it. */
-const addedEnquiry = async (reply, about) => {
+const addedEnquiry = async (reply, about, language = {}) => {
   const panel = await reply.json();
   assert.equal(reply.status, 200, `${about}: ${JSON.stringify(panel)}`);
   const [enquiry] = panel.enquiries;
   const session = reply.headers.get('Set-Cookie').split(';')[0];
-  const cleared = await post('/api/start-over', { body: {}, headers: { Cookie: session, 'X-Panel-Copy': panel.copy } });
+  const cleared = await post('/api/start-over', { body: {}, headers: { ...language, Cookie: session, 'X-Panel-Copy': panel.copy } });
   assert.equal(cleared.status, 200, 'removing the copy');
   assert.deepEqual([enquiry.readingOrigin, enquiry.readingProblem], ['live', null], about);
   return enquiry;
 };
 
 const checkLiveReading = async (message) => {
-  const reply = await post('/api/enquiries', { body: { message }, headers: { 'X-Check-Key': CHECK_KEY } });
-  const enquiry = await addedEnquiry(reply, 'live reading');
-  assert.deepEqual(enquiry.lines.map(({ quantity }) => quantity), [12, 1], 'quantities of the live reading');
+  const reply = await post('/api/enquiries', { body: { message }, headers: { ...ENGLISH, 'X-Check-Key': CHECK_KEY } });
+  const enquiry = await addedEnquiry(reply, 'live reading', ENGLISH);
+  assert.deepEqual(enquiry.lines.map(({ quantity }) => quantity), [16, 1], 'quantities of the live reading');
 };
 
 /** The sample document with another number in the message: the two have to stand beside each other. */
@@ -166,9 +183,11 @@ const checkDocumentReading = async () => {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ locale: 'pl-PL' });
-  const sample = await walkToQuote(page);
+  page.setDefaultTimeout(TIMEOUT_MS);
+  await walkToQuote(page, POLISH_WAY, checkQuoteFile);
+  const sample = await walkToQuote(page, ENGLISH_WAY, checkEnglishQuote);
   // A sample as it stands is answered from its stored reading, a changed one goes to the model.
-  const changed = sample.replace('6 sztuk', '12 sztuk');
+  const changed = sample.replace('8 covers', '16 covers');
   assert.notEqual(changed, sample, 'the sample with another number');
   await checkRefusals(changed);
   await checkTurnstile(page, changed);
@@ -177,4 +196,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log(`${origin}: quote of the sample and its PDF file, refusal without the key, Turnstile, a live reading and one of a PDF: ok`);
+console.log(`${origin}: quote of the sample in both languages and a PDF file, refusal without the key, Turnstile, a live reading in English and one of a PDF: ok`);

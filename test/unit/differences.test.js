@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATALOGUE } from '../../src/domain/catalogue.js';
 import { lineIssues } from '../../src/domain/line-issues.js';
 import { linesFromReading } from '../../src/domain/reading.js';
+import { editionIn } from '../../src/editions/index.js';
 
+const POLISH = editionIn('pl');
 const readItem = {
   sourceText: '1 Osłona boku 6', name: 'Osłona', catalogueCode: 'PL-650', quantity: 6, quantityUnit: 'szt.', width: 3, widthUnit: 'm', height: 2,
   heightUnit: 'm', color: 'zielony', eyeletSpacing: 50, eyeletUnit: 'cm', conflict: '', installation: true, seenIn: 'OBA', differences: [],
 };
 const itemWith = (...differences) => ({ ...readItem, differences: differences.map(([field, inMessage, inDocument]) => ({ field, inMessage, inDocument })) });
-const rowOf = (item) => linesFromReading('x', { items: [item] }, ['PL-650'])[0];
+const rowOf = (item) => linesFromReading('x', { items: [item] }, POLISH)[0];
 const lineOf = (row) => ({
   quantity: row.quantity, widthMm: row.width_mm, heightMm: row.height_mm, color: row.color, eyeletSpacingMm: row.eyelet_spacing_mm,
   installation: row.installation === null ? null : row.installation === 1, sourceText: row.source_text,
 });
-const [tarpaulin] = CATALOGUE;
-const issuesOf = (item, change = {}) => lineIssues({ ...lineOf(rowOf(item)), ...change }, tarpaulin, { enquiryBody: 'Dzień dobry', readItem: item });
+const [tarpaulin] = POLISH.catalogue;
+const issuesOf = (item, change = {}) => lineIssues({ ...lineOf(rowOf(item)), ...change }, tarpaulin, { enquiryBody: 'Dzień dobry', readItem: item, edition: POLISH });
 
 test('a value the two sources disagree about is taken away from the model and given to a person', () => {
   const item = itemWith(['quantity', '4 szt.', '6 szt.']);

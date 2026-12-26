@@ -1,5 +1,5 @@
 import { formatMetres } from './format.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -23,28 +23,27 @@ const UNKNOWN_SIDE_RATIO = 0.55;
 const INK = '#1a2733';
 const WARNING = '#a5330a';
 
-// Matched by a part of the word: "szare" and "jasnoszary" are both grey.
-const COLORS = [
-  ['przezrocz', '#d3e7f0'],
-  ['bezbarw', '#d3e7f0'],
-  ['szar', '#87939c'],
-  ['srebr', '#b9c1c8'],
-  ['grafit', '#4b545c'],
-  ['granat', '#25407a'],
-  ['niebiesk', '#2f74c0'],
-  ['błękit', '#6aaede'],
-  ['zielon', '#2f7d4a'],
-  ['czerw', '#bf2f2a'],
-  ['bordo', '#7c2233'],
-  ['pomarańcz', '#e2761b'],
-  ['żółt', '#f0c22e'],
-  ['brąz', '#7a5236'],
-  ['beż', '#d8c7a4'],
-  ['biał', '#f6f8fa'],
-  ['czarn', '#2a2f34'],
-  ['fiolet', '#6b4a94'],
-  ['róż', '#d97f9f'],
-];
+// The first one whose words are found in the name of a colour counts: "navy blue" is navy, not blue.
+const PALETTE = {
+  clear: '#d3e7f0',
+  grey: '#87939c',
+  silver: '#b9c1c8',
+  graphite: '#4b545c',
+  navy: '#25407a',
+  paleBlue: '#6aaede',
+  blue: '#2f74c0',
+  green: '#2f7d4a',
+  burgundy: '#7c2233',
+  red: '#bf2f2a',
+  orange: '#e2761b',
+  yellow: '#f0c22e',
+  brown: '#7a5236',
+  beige: '#d8c7a4',
+  white: '#f6f8fa',
+  black: '#2a2f34',
+  purple: '#6b4a94',
+  pink: '#d97f9f',
+};
 
 const svg = (tag, attributes, ...children) => {
   const node = document.createElementNS(SVG_NAMESPACE, tag);
@@ -55,7 +54,8 @@ const svg = (tag, attributes, ...children) => {
 
 const colorOf = (name) => {
   const spoken = name.trim().toLowerCase();
-  return COLORS.find(([part]) => spoken.includes(part))?.[1] ?? null;
+  const known = Object.keys(PALETTE).find((color) => texts.colorWords[color].test(spoken));
+  return known ? PALETTE[known] : null;
 };
 
 /** Both sides in one scale, so a wrong size is visible as a wrong shape. */

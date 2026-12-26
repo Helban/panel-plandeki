@@ -1,5 +1,5 @@
 import { element } from './dom.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 export const quoteStatus = (status) => element('span', { className: `status is-${status}` }, texts.quoteStatuses[status]);
 

@@ -1,3 +1,4 @@
+import { language, pagesIn } from './language.js';
 import { createQueue } from './queue.js';
 import { request, requestFile } from './request.js';
 
@@ -7,7 +8,7 @@ const enqueue = createQueue();
  * The link carries its secret after the #, which browsers never send: it stays out of server logs and
  * of the previews that messengers make.
  */
-export const customerAddress = (copyId, linkSecret) => `/oferta#${linkOf(copyId, linkSecret)}`;
+export const customerAddress = (copyId, linkSecret) => `${pagesIn(language).quote}#${linkOf(copyId, linkSecret)}`;
 
 /** The part of the address after the #, which opens one quote. */
 export const linkOf = (copyId, linkSecret) => `${copyId}.${linkSecret}`;

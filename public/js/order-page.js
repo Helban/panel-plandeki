@@ -6,7 +6,7 @@ import { eventSentence, historyList, historyRow } from './history-list.js';
 import { lockedLines } from './locked-line.js';
 import { plannedDay, stageChoices } from './order-facts.js';
 import { sums } from './sums.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const stageFact = (order, onMove) => [
   element('h2', {}, texts.stage),

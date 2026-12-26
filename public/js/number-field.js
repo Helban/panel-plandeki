@@ -5,7 +5,7 @@ const numberInput = ({ id, name, describedBy, saved, format, parse }) => {
   const input = element('input', {
     id,
     type: 'text',
-    inputMode: parse('1,5') ? 'decimal' : 'numeric',
+    inputMode: parse('1.5') ? 'decimal' : 'numeric',
     autocomplete: 'off',
     // The default value is what is saved, so that unsaved text can be told from it.
     defaultValue: saved === null ? '' : format(saved),

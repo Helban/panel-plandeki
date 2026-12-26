@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { checkDocument } from '../domain/documents.js';
+import { editionIn } from '../editions/index.js';
 import { within } from '../within.js';
 import { modelClient } from './model-client.js';
 import { READING_MODEL } from './model.js';
@@ -74,10 +75,10 @@ export class EnquiryReader extends DurableObject {
     }
   }
 
-  #ask({ message, hasDocument }, ask) {
+  #ask({ message, hasDocument, language }, ask) {
     // An object can be restarted between two calls. Without its file the message would be read as if it had come alone.
     if (hasDocument && !this.#documentBytes) throw new ReadingError('unavailable', new Error('the file is gone'));
     const { client, document } = modelClient(this.env, this.#documentBytes);
-    return ask(client, { model: READING_MODEL, message, document });
+    return ask(client, { model: READING_MODEL, message, document, edition: editionIn(language) });
   }
 }

@@ -1,6 +1,6 @@
 import { announce, element } from './dom.js';
 import { ordersCsv } from './orders-csv.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const isoDay = new Intl.DateTimeFormat('sv-SE');
 

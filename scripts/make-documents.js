@@ -1,15 +1,20 @@
 // Makes the PDF files of the demo: the one behind the sample enquiry, with pictures of its pages, and the ones the
-// reading of documents is measured on. Usage: node scripts/make-documents.js [sample|eval]
+// reading of documents is measured on. Usage: node scripts/make-documents.js <language> [sample|eval]
 // Every run writes other bytes (a PDF carries its date), and the stored reading of the sample is tied to them:
 // after "sample" run scripts/read-samples.js.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { DOCUMENT_ENQUIRIES, documentHtml } from '../eval/documents.js';
+import { documentHtml } from '../eval/pages.js';
+import { editionIn, LANGUAGES } from '../src/editions/index.js';
 
-const SAMPLE = 'oslony-stodoly';
 const A4 = { width: 794, height: 1123 };
 const PAGE_PICTURE_SCALE = 1.5;
 const SCAN_SCALE = 1.3;
+
+const [language, wanted] = process.argv.slice(2);
+if (!LANGUAGES.includes(language)) throw new Error(`Give the language, one of ${LANGUAGES.join(', ')}`);
+const { DOCUMENT_ENQUIRIES } = await import(`../eval/${language}/documents.js`);
+const [[sampleId, sample]] = Object.entries(editionIn(language).samples.documents);
 
 const root = new URL('../', import.meta.url);
 const inRepo = (path) => new URL(path, root).pathname;
@@ -18,10 +23,10 @@ const printed = (page) => page.pdf({ format: 'A4', printBackground: true, prefer
 
 const makeSample = async (browser) => {
   const page = await browser.newPage({ viewport: A4, deviceScaleFactor: PAGE_PICTURE_SCALE });
-  await page.goto(new URL(`documents/${SAMPLE}.html`, root).href);
-  writeFileSync(inRepo(`public/dokumenty/${SAMPLE}.pdf`), await printed(page));
+  await page.goto(new URL(`documents/${sampleId}.html`, root).href);
+  writeFileSync(inRepo(`public${sample.file}`), await printed(page));
   for (const [index, sheet] of (await page.locator('.page').all()).entries()) {
-    await sheet.screenshot({ path: inRepo(`public/dokumenty/${SAMPLE}-${index + 1}.png`) });
+    await sheet.screenshot({ path: inRepo(`public${sample.pages[index]}`) });
   }
   await page.close();
 };
@@ -40,16 +45,15 @@ const scanned = async (browser, page) => {
 };
 
 const makeMeasured = async (browser) => {
-  mkdirSync(inRepo('eval/pdf'), { recursive: true });
+  mkdirSync(inRepo(`eval/${language}/pdf`), { recursive: true });
   for (const { id, pages, isScan } of DOCUMENT_ENQUIRIES) {
     const page = await browser.newPage({ viewport: A4, deviceScaleFactor: SCAN_SCALE });
-    await page.setContent(documentHtml(pages));
-    writeFileSync(inRepo(`eval/pdf/${id}.pdf`), isScan ? await scanned(browser, page) : await printed(page));
+    await page.setContent(documentHtml(pages, language));
+    writeFileSync(inRepo(`eval/${language}/pdf/${id}.pdf`), isScan ? await scanned(browser, page) : await printed(page));
     await page.close();
   }
 };
 
-const wanted = process.argv[2];
 const browser = await chromium.launch();
 try {
   if (wanted !== 'eval') await makeSample(browser);

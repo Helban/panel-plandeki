@@ -5,16 +5,17 @@ export { DailyUse } from './limits/daily-use.js';
 export { EnquiryReader } from './reader/enquiry-reader.js';
 
 // Listed in runWorkerFirst too, see cloudflare.config.ts.
-const PAGES = ['/', '/oferta'];
+const START_PAGES = ['/', '/en/'];
+const PAGES = [...START_PAGES, '/oferta', '/en/quote'];
 const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 
 /** Browsers drop a Secure cookie on plain http, and the visitor would lose the copy after every click. */
 const isPlainHttp = ({ protocol, hostname }) => protocol === 'http:' && !LOCAL_HOSTS.includes(hostname);
 
-/** Search engines get the start page of the public address. A customer's quote and the other addresses of the panel stay out. */
+/** Search engines get the start pages of the public address. A customer's quote and the other addresses of the panel stay out. */
 const servePage = async (request, env, { hostname, pathname }) => {
   const page = await env.ASSETS.fetch(request);
-  if (pathname === '/' && hostname === env.PUBLIC_HOST) return page;
+  if (START_PAGES.includes(pathname) && hostname === env.PUBLIC_HOST) return page;
   const unlisted = new Response(page.body, page);
   unlisted.headers.set('X-Robots-Tag', 'noindex');
   return unlisted;

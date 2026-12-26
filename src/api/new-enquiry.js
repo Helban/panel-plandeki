@@ -1,9 +1,11 @@
 import { MAX_DOCUMENT_TOKENS } from '../domain/documents.js';
 import { storedReadingFor } from '../domain/sample-data.js';
 import { parseMessage } from '../domain/submissions.js';
+import { editionIn } from '../editions/index.js';
 import { visitorAddress } from '../limits/address.js';
 import { CheckUnavailableError, isOwnCheck, requireHuman } from './human-check.js';
 import { ApiError } from './responses.js';
+import { languageOf } from './session.js';
 
 const typedByHand = (problem = null) => ({ origin: 'manual', raw: null, model: null, problem });
 
@@ -60,7 +62,7 @@ const isAdmitted = async (call, token) => {
 /** Decides what the message will be read by before anything is written. Returns null when it has to be the model. */
 const readingWithoutModel = async (call, { message, isByHand, token }) => {
   if (isByHand) return typedByHand();
-  const stored = storedReadingFor(message);
+  const stored = storedReadingFor(message, editionIn(languageOf(call.request)));
   if (stored) return { origin: 'stored', ...stored, problem: null };
   return await isAdmitted(call, token) ? null : typedByHand('unavailable');
 };
@@ -88,7 +90,7 @@ export const addingEnquiry = async (call, { text, basedOn, isByHand, token, hasD
   return adding(
     call,
     { message, basedOn: typeof basedOn === 'string' ? basedOn : null, document: hasDocument ? 'own' : 'none' },
-    { ready, question: { enquiry: { message, hasDocument: false }, reader: newReader(call.env) } },
+    { ready, question: { enquiry: { message, hasDocument: false, language: languageOf(call.request) }, reader: newReader(call.env) } },
   );
 };
 
@@ -112,6 +114,6 @@ export const addingDocument = async (call, token) => {
   const { text, problem } = await reader.open(request.body, request.headers.get('Content-Type') ?? '');
   if (problem) throw new ApiError(422, problem);
   const message = requireMessage(text, { hasDocument: true });
-  const question = { enquiry: { message, hasDocument: true }, reader };
+  const question = { enquiry: { message, hasDocument: true, language: languageOf(request) }, reader };
   return adding(call, { message, document: 'own' }, { ready: await requireReadable(question), question });
 };

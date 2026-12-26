@@ -21,19 +21,15 @@ export const parseDay = (day, now) => {
   return Math.abs(Date.parse(day) - now) <= MAX_YEARS_AWAY * YEAR_MS ? day : null;
 };
 
-const polishDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' });
-
-/** Today in the workshop, as yyyy-mm-dd, whatever clock the Worker or the browser goes by. */
-export const dayInPoland = (now) => polishDay.format(now);
-
-export const isLate = ({ day, stage }, now) => day !== '' && stage !== 'done' && day < dayInPoland(now);
+/** Late by the calendar of the workshop. */
+export const isLate = ({ day, stage }, now, { dayOf }) => day !== '' && stage !== 'done' && day < dayOf(now);
 
 /** The lines come from the accepted quote, so an order has no copy of its own that could differ. */
-export const orderView = (order, { quote, enquiry, customer, deadline, history, now }) => ({
+export const orderView = (order, { quote, enquiry, customer, deadline, history, now, edition }) => ({
   number: order.quote_number,
   stage: order.stage,
   day: order.day,
-  isLate: isLate(order, now),
+  isLate: isLate(order, now, edition),
   // The customer's own words. Whoever plans the day needs them, and the day itself is still empty.
   deadline,
   address: order.address,

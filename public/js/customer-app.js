@@ -1,14 +1,15 @@
 import { actionButton, actionLink } from './action.js';
-import { addressOf } from './address.js';
+import { addressOf, inPanel } from './address.js';
 import { acceptQuote, fetchCustomerQuote, ownLink, rejectQuote } from './customer-api.js';
 import { element, showLoaded } from './dom.js';
 import { keepFocus } from './keep-focus.js';
+import { language, pagesIn } from './language.js';
 import { onReturn } from './on-return.js';
 import { pointerReleased } from './pointer.js';
 import { quoteFile } from './quote-file.js';
 import { quoteSheet } from './quote-sheet.js';
 import { PanelError } from './request.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const demoBar = document.getElementById('demo-bar');
 const noticeArea = document.getElementById('notice');
@@ -30,7 +31,7 @@ const answerButtons = () => [
 
 /** Only for the owner of the copy, right under the confirmation: this is where the way back to the panel is looked for. */
 const orderLink = ({ quote, isOwner }) =>
-  (isOwner && quote.status === 'accepted' ? [actionLink({ href: `/${addressOf.order(quote.number)}`, label: texts.showOrder, isPrimary: true })] : []);
+  (isOwner && quote.status === 'accepted' ? [actionLink({ href: inPanel(addressOf.order(quote.number)), label: texts.showOrder, isPrimary: true })] : []);
 
 const quotePage = ({ quote, isOwner }) => {
   const actions = quote.status === 'sent' ? answerButtons() : orderLink({ quote, isOwner });
@@ -46,8 +47,8 @@ const quotePage = ({ quote, isOwner }) => {
 const demoBarContent = ({ number, status }) => [
   element('p', {}, texts.demoBar[status]),
   status === 'accepted'
-    ? element('a', { id: 'show-order', className: 'button', href: `/${addressOf.order(number)}` }, texts.showOrder)
-    : element('a', { href: `/${addressOf.quote(number)}` }, texts.demoBar.back),
+    ? element('a', { id: 'show-order', className: 'button', href: inPanel(addressOf.order(number)) }, texts.showOrder)
+    : element('a', { href: inPanel(addressOf.quote(number)) }, texts.demoBar.back),
 ];
 
 const draw = () => {
@@ -57,11 +58,20 @@ const draw = () => {
   pageArea.replaceChildren(...(visit && isLinkAlive ? quotePage(visit) : []));
 };
 
+/** A quote is shown in the language it was made in, also when somebody has put its link behind the address of the other page. */
+const isElsewhere = (loaded) => {
+  if (loaded.language === language) return false;
+  location.replace(`${pagesIn(loaded.language).quote}${location.hash}`);
+  return true;
+};
+
 const update = async (pendingVisit) => {
   const statusBefore = visit?.quote.status;
   let notice = [];
   try {
-    visit = await pendingVisit;
+    const loaded = await pendingVisit;
+    if (isElsewhere(loaded)) return;
+    visit = loaded;
     isLinkAlive = true;
   } catch (error) {
     if (!(error instanceof PanelError)) throw error;

@@ -10,9 +10,9 @@ const TIMEOUT_MS = 5000;
 
 /**
  * Registers the hooks of a test file: one server and browser, and a new visitor on the start page every time.
- * The steps through the demo are closed, unless the test is about them.
+ * The steps through the demo are closed, unless the test is about them. `path` is the start page of a language.
  */
-export const openPanelBeforeEach = ({ hasGuide = false } = {}) => {
+export const openPanelBeforeEach = ({ hasGuide = false, path = '/' } = {}) => {
   const panel = {
     newVisitorPage: async () => {
       const context = await panel.browser.newContext({ viewport: DESKTOP, locale: 'pl-PL', extraHTTPHeaders: { 'CF-Connecting-IP': nextAddress() } });
@@ -35,7 +35,7 @@ export const openPanelBeforeEach = ({ hasGuide = false } = {}) => {
   });
   beforeEach(async () => {
     panel.page = await panel.newVisitorPage();
-    await panel.page.goto(panel.address);
+    await panel.page.goto(`${panel.address}${path}`);
     await panel.page.waitForSelector('#page-title');
   });
   afterEach(() => panel.page?.context().close());

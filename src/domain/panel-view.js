@@ -1,4 +1,4 @@
-import { SOLD_BY_SIZE } from './catalogue.js';
+import { soldBySize } from './catalogue.js';
 import { bellView } from './bell.js';
 import { crewOrder } from './crew-view.js';
 import { customerCards } from './customers.js';
@@ -11,10 +11,7 @@ import { priceLine, priceTotal } from './price.js';
 import { customerQuoteView } from './quote.js';
 import { clip, statedIn } from './reading.js';
 import { may } from './roles.js';
-import { SAMPLE_DOCUMENTS } from './sample-documents.js';
 import { todayView } from './today.js';
-
-const INSTALLATION_CODE = 'MONTAZ';
 
 const lineFields = (row) => ({
   id: row.id,
@@ -31,41 +28,41 @@ const lineFields = (row) => ({
   sourceText: row.source_text,
 });
 
-const lineView = (row, { catalogue, enquiryBody, readItems, correctedPositions }) => {
+const lineView = (row, { catalogue, enquiryBody, readItems, correctedPositions, edition }) => {
   const line = lineFields(row);
   const item = catalogue.get(line.catalogueCode);
   // A line typed by hand has a position after the last one that was read.
   const readItem = readItems[line.position - 1] ?? null;
-  const issues = lineIssues(line, item, { enquiryBody, readItem, isCorrected: correctedPositions.has(line.position) });
+  const issues = lineIssues(line, item, { enquiryBody, readItem, isCorrected: correctedPositions.has(line.position), edition });
   const isPriceable = !issues.some((issue) => issue.blocking);
   return {
     ...line,
     item: item ?? null,
-    isFromDocument: readItem !== null && isFromDocument(readItem),
-    eyeletsStated: readItem && statedIn(readItem).eyeletSpacingMm?.text,
+    isFromDocument: readItem !== null && isFromDocument(readItem, edition),
+    eyeletsStated: readItem && statedIn(readItem, edition).eyeletSpacingMm?.text,
     issues,
-    price: isPriceable ? priceLine(line, { item, installation: catalogue.get(INSTALLATION_CODE) }) : null,
+    price: isPriceable ? priceLine(line, { item, installation: catalogue.get(edition.codes.installation) }) : null,
   };
 };
 
 /** A file of the visitor's own is never here: the page has it as long as it stays open. */
-const documentView = ({ id, document }) => {
+const documentView = ({ id, document }, { samples }) => {
   if (document === 'none') return null;
-  return document === 'sample' ? { isOwn: false, ...SAMPLE_DOCUMENTS[id] } : { isOwn: true };
+  return document === 'sample' ? { isOwn: false, ...samples.documents[id] } : { isOwn: true };
 };
 
-const enquiryView = (enquiry, { customer, catalogue, lines, reading, events, latestQuote }) => {
+const enquiryView = (enquiry, { customer, catalogue, lines, reading, events, latestQuote, edition }) => {
   const read = reading?.raw ? JSON.parse(reading.raw) : null;
   const correctedPositions = new Set(events.filter(({ kind }) => kind === 'lineCorrected').map((event) => event.line_position));
   const lineViews = lines
     .toSorted((a, b) => a.position - b.position)
-    .map((row) => lineView(row, { catalogue, enquiryBody: enquiry.body, readItems: read?.items ?? [], correctedPositions }));
+    .map((row) => lineView(row, { catalogue, enquiryBody: enquiry.body, readItems: read?.items ?? [], correctedPositions, edition }));
   const isPriced = lineViews.length > 0 && lineViews.every((line) => line.price);
   return {
     id: enquiry.id,
     subject: enquiry.subject,
     body: enquiry.body,
-    document: documentView(enquiry),
+    document: documentView(enquiry, edition),
     status: enquiry.status,
     receivedAt: enquiry.received_at,
     customer: { id: customer.id, name: customer.name, person: customer.person, email: customer.email },
@@ -75,7 +72,7 @@ const enquiryView = (enquiry, { customer, catalogue, lines, reading, events, lat
     deadline: clip(read?.deadline ?? ''),
     lines: lineViews,
     // One unknown size means no total at all: a partial sum would look like the price.
-    total: isPriced ? priceTotal(lineViews.map((line) => line.price.net)) : null,
+    total: isPriced ? priceTotal(lineViews.map((line) => line.price.net), edition) : null,
     quote: latestQuote ? { number: latestQuote.number, status: latestQuote.status } : null,
   };
 };
@@ -101,7 +98,7 @@ const quoteViews = (records, { customers, enquiries }) =>
     });
   });
 
-const orderViews = (records, { customers, enquiries, enquiriesShown, quotes, now }) =>
+const orderViews = (records, { customers, enquiries, enquiriesShown, quotes, now, edition }) =>
   records.orders.map((order) => {
     const quote = quotes.find(({ number }) => number === order.quote_number);
     const enquiry = enquiries.get(quote.enquiry.id);
@@ -111,12 +108,13 @@ const orderViews = (records, { customers, enquiries, enquiriesShown, quotes, now
       customer: customers.get(enquiry.customer_id),
       deadline: enquiriesShown.find(({ id }) => id === enquiry.id).deadline,
       now,
+      edition,
       history: historyView(enquiry, records.events.filter((event) => event.enquiry_id === enquiry.id)),
     });
   });
 
 /** Every enquiry with its lines priced, the newest first. */
-export const enquiryViews = (records) => {
+export const enquiryViews = (records, edition) => {
   const customers = byId(records.customers);
   const readings = new Map(records.readings.map((reading) => [reading.enquiry_id, reading]));
   const catalogue = new Map(records.catalogue_items.map(({ code, name, unit, price_net: priceNet }) =>
@@ -124,6 +122,7 @@ export const enquiryViews = (records) => {
   return records.enquiries
     .toSorted((a, b) => b.received_at - a.received_at)
     .map((enquiry) => enquiryView(enquiry, {
+      edition,
       customer: customers.get(enquiry.customer_id),
       catalogue,
       lines: records.enquiry_lines.filter((line) => line.enquiry_id === enquiry.id),
@@ -139,21 +138,21 @@ export const enquiryViews = (records) => {
  * Shapes stored records into what the page shows to one role. The sample data and a copy go through the
  * same code. The crew gets no enquiries and no quotes, because both are about money.
  */
-export const panelView = (records, { role, now, startedAt }) => {
+export const panelView = (records, { role, now, startedAt, edition }) => {
   const customers = byId(records.customers);
   const enquiries = byId(records.enquiries);
   const quotes = quoteViews(records, { customers, enquiries });
-  const enquiriesShown = enquiryViews(records);
-  const orders = orderViews(records, { customers, enquiries, enquiriesShown, quotes, now });
-  const shared = { role, bell: bellView(records, role), guide: guideView(records, { enquiries: enquiriesShown, startedAt }) };
+  const enquiriesShown = enquiryViews(records, edition);
+  const orders = orderViews(records, { customers, enquiries, enquiriesShown, quotes, now, edition });
+  const shared = { role, bell: bellView(records, role), guide: guideView(records, { enquiries: enquiriesShown, startedAt, edition }) };
   if (role === 'crew') return { ...shared, orders: orders.map(crewOrder) };
   const desk = { enquiries: enquiriesShown, quotes, orders };
   return {
     ...shared,
     ...desk,
-    catalogue: SOLD_BY_SIZE.map(({ code, name }) => ({ code, name })),
+    catalogue: soldBySize(edition).map(({ code, name }) => ({ code, name })),
     customers: customerCards(records),
-    ...(may(role, 'seeToday') && { today: todayView(desk, now) }),
+    ...(may(role, 'seeToday') && { today: todayView(desk, now, edition) }),
   };
 };
 

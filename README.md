@@ -1,9 +1,9 @@
 # panel-plandeki
 
-https://panel.helban.dev, in Polish.
+https://panel.helban.dev in Polish, https://panel.helban.dev/en/ in English.
 
-A demo order panel for an invented Polish company, Plandeki Wichura, that sews tarpaulins to size and installs
-them. An enquiry, an e-mail or a PDF with it, becomes a list of items. A person corrects it, code counts the price, and
+A demo order panel for an invented company that sews tarpaulins to size and installs them: Plandeki Wichura in Polish, Gustwick
+Covers in English, each with its own prices, customers and messages. An enquiry, an e-mail or a PDF with it, becomes a list of items. A person corrects it, code counts the price, and
 the customer accepts the quote behind a link or downloads it as a PDF. The quote then becomes an order with a day, stages and a history.
 
 Three roles share the panel: the office, the owner who approves big quotes, and the crew, whose view for a phone
@@ -35,15 +35,16 @@ live reading ends with the empty form.
 
 The two scripts that call the Claude API take the key from `ANTHROPIC_API_KEY`:
 
-    node scripts/read-samples.js                     # reads the sample messages again, after a change of one or of the instructions
-    node scripts/compare-models.js results.json 3    # each model, three rounds over eval/enquiries.js, graded against the key
-    node scripts/compare-models.js results.json 3 documents    # the same over the PDF files of eval/documents.js
+    node scripts/read-samples.js                        # reads the sample messages again, after a change of one or of the instructions
+    node scripts/compare-models.js en results.json 3    # each model, three rounds over eval/en/enquiries.js, graded against the key
+    node scripts/compare-models.js en results.json 3 documents    # the same over the PDF files of eval/en/documents.js
 
-`node scripts/make-documents.js` prints the invented PDF files again, the one behind the sample enquiry (`documents/`) and the
+`node scripts/make-documents.js <language>` prints the invented PDF files again, the one behind the sample enquiry (`documents/`) and the
 ones for measuring. A new sample file needs a new stored reading.
 
 `scripts/check-live.js <address>` goes over a deployed version right after a deploy. `CHECK_KEY=... node scripts/weekly-check.js`
-is for a weekly timer: it walks the public panel to a quote and its PDF file in a browser, and has a message and a PDF read live, about three cents.
+is for a weekly timer: it walks the public panel to a quote in both languages in a browser, downloads one PDF file, and has two things read
+live, a message in English and a PDF in Polish, about three cents.
 It ends with an error at the first thing that does not work, so the timer can raise an alarm.
 
 `npx cf deploy --mode check` deploys a separate Worker, `panel-plandeki-check`, whose copies live
@@ -58,10 +59,14 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - `src/quote-file/` the PDF file of a quote: the call to Browser Run, and the script that draws the quote in that browser.
 - `src/limits/` the Durable Object that counts what an address, a copy and everybody together have used up today.
 - `src/domain/` logic without platform objects: units, prices, what needs a second look, sample data,
-  what the page shows.
+  what the page shows. It gets the edition as an argument and knows no language of its own.
+- `src/editions/` one folder per language with the same files: price list, tax, time zone, holidays, the customers and messages of the
+  samples, what the model is told and what it answered.
 - `public/` files the browser gets exactly as they are here. `index.html` + `js/app.js` is the panel,
-  `oferta.html` + `js/customer-app.js` the page behind a customer's link. `public/js/texts/` one file per language.
-- `eval/` invented enquiries and PDF files with the right answers, and the grader that puts readings through the panel's own code.
+  `oferta.html` + `js/customer-app.js` the page behind a customer's link, `en/index.html` and `en/quote.html` the same in English.
+  `public/js/texts/` one file per language, `js/texts.js` picks the one of the page.
+- `eval/` invented enquiries and PDF files with the right answers, a folder per language, and the grader that puts readings through the
+  panel's own code.
 - `documents/` the source of the sample document. Its PDF and the pictures of its pages are in `public/dokumenty/`.
 - `test/unit/` logic, `test/worker/` the built Worker over HTTP, `test/browser/` the page in Chromium.
 - `vite/` the plugin that packs the customer's page into one piece for the PDF file.
@@ -74,7 +79,10 @@ It ends with an error at the first thing that does not work, so the timer can ra
   page says so and offers a new one.
 - A copy is opened by its id together with a secret kept in an HttpOnly cookie. The id alone opens
   nothing.
-- Amounts are whole grosze and sizes whole millimetres. A line is rounded to a grosz, half up; VAT is
+- A copy belongs to one language and keeps it. Each language has a cookie of its own, so the switch at the top opens another copy and
+  leaves the first one as it was. The page names its language in the header `X-Panel-Language`.
+- A quote is shown, printed and saved in the language of its copy. A link put behind the address of the other page leads to the right one.
+- Amounts are whole grosze or pence and sizes whole millimetres. A line is rounded to one of them, half up; VAT is
   counted once, on the sum of the lines.
 - An enquiry with one unknown size, quantity or price has no total at all. A partial sum would look like
   the price.
@@ -90,7 +98,7 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - The role is kept in the copy and changed with a switch that stands in for signing in: there are no accounts here.
   `src/domain/roles.js` lists who may do what, and the copy checks it before every change.
 - The crew's answer is put together field by field without prices, quotes and enquiries (`src/domain/crew-view.js`).
-- A quote above 5 000 zł net waits for the owner before it can be sent. One she prepares herself needs nobody else.
+- A quote above 5 000 zł net, or £2,500, waits for the owner before it can be sent. One she prepares herself needs nobody else.
   Sent back by her, it is deleted and the enquiry opens for corrections.
 - The office starts with a quiet bell, because looking around writes nothing and could not make it quiet.
 - The bell shows what other roles and customers did, and counts what came since that role last looked at it.
@@ -100,14 +108,14 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - New enquiries go in as the office: the page changes the role when the owner sends one.
 - Only the owner gets "Dziś". The Worker sends what belongs to each list and never a count or a sum beside it, so a
   number and its list cannot differ. An enquiry is without an answer until a quote is with the customer. "This week" runs
-  to Sunday in Poland and leaves out what is done and what is late, so no order stands in two rows.
+  to Sunday, by the calendar of the workshop, in Poland or in England, and leaves out what is done and what is late, so no order stands in two rows.
 - The CSV file is made on the page, from orders the Worker has sent to that role anyway.
 - The customer's link opens one quote and nothing else. Its secret stands after the `#`, which browsers
   do not send, so it stays out of logs and link previews. A withdrawn quote loses its secret.
 - The PDF file of a quote opens with the same link and nothing else, also from the panel, where the button is there only once
   the quote has been sent. The file holds what the customer's page shows.
-- The page, its print and the file are one template. While building, `vite/quote-template.js` packs `oferta.html`, its style
-  sheets, the fonts in Base64 and the modules that draw a quote into one page, and the Worker adds the quote as data.
+- The page, its print and the file are one template. While building, `vite/quote-template.js` packs `oferta.html` and `en/quote.html`, each with its style
+  sheets, the fonts in Base64 and the modules that draw a quote, into one page per language, and the Worker adds the quote as data.
   That page may load nothing and run only its own script (its Content-Security-Policy). `npm run dev` packs it once: start it
   again after a change of the page.
 - Browser Run, which prints the file, gives the free plan ten minutes a day and one file every ten seconds, for the whole
@@ -118,7 +126,7 @@ It ends with an error at the first thing that does not work, so the timer can ra
   (`filePrint`), yet the refusal came after 6.5 and 7.6 s. Fifty of those would take 380 s, so other projects of the account keep the rest.
 - Without a file, for whatever reason, the page says why and points at the print button. The page keeps a file it has: a
   second press costs nothing. The answer of the customer is written on the file, so after it there is a new one.
-- A quote carries the day it was sent in Poland, whatever the clock of the browser says.
+- A quote carries the day it was sent where the workshop is, whatever the clock of the browser says.
 - A draft taken back is deleted, a quote already sent stays on record as withdrawn.
 - After the answer the link still shows the quote, without buttons, so the customer can come back to it.
 - The first answer of the customer counts, and one quote makes at most one order.
@@ -126,9 +134,9 @@ It ends with an error at the first thing that does not work, so the timer can ra
   other: things go back for repair, and a wrong click has to be undone.
 - Every change goes into `events` in the same transaction. A change that changes nothing is not an event
   and does not prolong the life of the copy.
-- An order is late from the first midnight in Poland after its day, whatever the clock of the browser says.
+- An order is late from the first midnight after its day where the workshop is, whatever the clock of the browser says.
 - An order without installation is "collected", never "installed".
-- `/?start=zapytanie` opens the unread enquiry, `/?start=zlecenia` the orders. The parameter leaves the
+- `/?start=zapytanie` and `/en/?start=enquiry` open the unread enquiry, `/?start=zlecenia` and `/en/?start=orders` the orders. The parameter leaves the
   address with the first screen, so a refresh stays where the person is.
 - The model only reads. It never counts, sets a price or fills in what the message leaves out: an empty field says
   whether the client left it out, wrote it without a unit, or wrote something that cannot be used.
@@ -147,14 +155,15 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - When the message and the document give two values for one field, the model reports both, the code empties the field whatever the
   model has put there, and a person picks. Both values stay beside the field after that. Two values inside a document that came
   alone are reported as a conflict, in words, and there it is the model that leaves the field empty. The same size in other units is no
-  difference. A message that says the document is out of date corrects it. When the two name different goods, the model is told to
+  difference. In English a size may come in feet and inches: the model copies the numbers, `8 ft 6 in` as 8 and 6, and the code turns them
+  into millimetres. A message that says the document is out of date corrects it. When the two name different goods, the model is told to
   match the item to nothing in the catalogue, so a person has to.
 - After a refresh the page takes any PDF for comparing. The name of the first one was not kept, so it says that it cannot check.
 - A sheet of the sample document is never drawn narrower than 40rem: on a phone it slides sideways, and its letters stay above
   12 px. Beside the items on a wide screen it is only as wide as its column, with letters of about 10 px, and opens in full with a press.
 - The weekly check is a program, and Turnstile is there to stop programs. The header `X-Check-Key` with the right key takes the
   place of that one check; every limit still holds. Without `CHECK_KEY` on the server nobody passes this way.
-- Search engines may list the start page of the public address only. A quote, the API, the scripts and the pages of every other address say `noindex`.
+- Search engines may list the two start pages of the public address only. A quote, the API, the scripts and the pages of every other address say `noindex`.
 - Every stage of an order keeps its place among the buttons, the present one too: a second press in the same spot must not
   take the order back.
 - The daily numbers live outside the visitors' copies, so starting again does not reset them. Addresses are kept only
@@ -171,8 +180,8 @@ It ends with an error at the first thing that does not work, so the timer can ra
 - When one source gives two values for the same thing, the field stays empty, both stand beside it, and a person decides.
 - "Not stated" is not "no": an item whose message does not mention installation has no price until a person decides.
 - A reading may only name codes from the catalogue. Any other code counts as no match.
-- All data is invented and visibly so: example.com addresses, zero phone numbers, tax ids with a wrong
-  check digit, a town that does not exist.
+- All data is invented and visibly so: example.com addresses, phone numbers of zeros or from the British range kept for films, tax ids with
+  a wrong check digit, towns that do not exist.
 
 ## Which model reads
 
@@ -207,6 +216,21 @@ of 20 USD a month in five days. The budget of the key is the last stop, and afte
 An early sample message, "4 for the sides, the rest as in the document", was read as a correction, and nobody was told about the 6
 in the file. The instructions now say what a correction is, and that message is one of the 28.
 
+### In English
+
+Measured on 26 December 2026 on invented English enquiries, British and American, three times each. The instructions were not changed after
+the first measurement.
+
+| | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|
+| 38 messages: wrong values without a warning, of 1248 | 3 | 0 |
+| two different values in the message, not reported, of 21 | 4 | 0 |
+| 27 messages with a PDF: wrong values without a warning, of 1167 | 9 | 0 |
+| two different values, not reported, of 45 | 0 | 0 |
+| time of one reading, median / longest: message | 3.4 s / 7.5 s | 2.3 s / 6.2 s |
+| the same with a PDF | 5.4 s / 11.6 s | 3.0 s / 11.5 s |
+| cost of one reading, message / with a PDF | 0.0007 / 0.0012 USD | 0.0094 / 0.0163 USD |
+
 ## CPU time
 
 The free plan of the platform gives the Worker 10 ms of CPU time for a request and only now and then lets more through. Reading in
@@ -217,7 +241,8 @@ therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), 
 
 ## Traps
 
-- The CSV file is for a double click in a Polish Excel: semicolons, decimal commas, the UTF-8 mark, and days written as
+- The English CSV file has commas and decimal points, for an Excel set to English. An Excel set to another language opens it in one column.
+- The Polish CSV file is for a double click in a Polish Excel: semicolons, decimal commas, the UTF-8 mark, and days written as
   "18 gru 2026", because a day in digits does not fit a new column and shows as ########. 10 to 31 March are still
   a pixel too wide (all twelve months measured in Excel 16). Text that would become a formula or a number gets
   an apostrophe in front, which Excel shows. Measured with Aptos Narrow 11, the font Excel starts with now.
@@ -226,7 +251,7 @@ therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), 
   workers.dev address is switched off between checks. A deploy with `--mode check` switches it on again.
 - Changing the tables or the sample data requires a higher `COPY_VERSION` in `src/copy/schema.js`.
   Older copies then count as expired; there are no migrations.
-- `src/domain/sample-readings.js` is generated. A unit test goes red when a sample message, the instructions, the
+- `src/editions/*/readings.js` is generated. A unit test goes red when a sample message, the instructions, the
   catalogue or the model no longer match the stored answers.
 - Only `create()` may write to an object without tables. Any other method that wrote first would bring
   an empty object to life for every stale cookie.
@@ -235,6 +260,10 @@ therefore done in a Durable Object of its own (`src/reader/enquiry-reader.js`), 
 - On paper the letterhead and the note about the invented company repeat on every page only because the
   sheet is a table there and both groups refuse to break (`css/customer.css`). The white edge is a part of the sheet, because
   "Margins: none" in the print dialog removes the page's own.
+- In English a comma groups thousands, so `1,500` in a field is refused with an example instead of being read as a metre and a half.
+- A module of the page takes its language from `<html lang>` when it loads. A test in plain Node gets Polish, unless it sets `document` first
+  (`test/unit/english.test.js`).
+- A new text goes into both files in `public/js/texts/`, and a new element into both pages: unit tests compare them.
 - `public/_headers` covers static files only. The Worker sets its own headers in `src/api/responses.js`.
 - Safari keeps no `Secure` cookie on plain http, localhost included: the page tests cannot run in WebKit, a
   deployed address can. It also refuses a date field that a person has emptied, hence the button that removes the day.

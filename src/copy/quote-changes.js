@@ -17,8 +17,8 @@ const quoteWithStatus = (sql, number, statuses) => {
 };
 
 /** A big quote waits for the owner, unless it is the owner who prepares it. */
-const approvalOf = (sql, total, now) => {
-  if (!needsApproval(total)) return { status: 'draft', approvedAt: null };
+const approvalOf = (sql, total, { now, edition }) => {
+  if (!needsApproval(total, edition)) return { status: 'draft', approvedAt: null };
   return may(currentRole(sql), 'approveQuotes') ? { status: 'draft', approvedAt: now } : { status: 'waiting', approvedAt: null };
 };
 
@@ -27,15 +27,15 @@ const nextNumber = (sql) =>
   sql.exec("SELECT MAX(new_value) AS last FROM events WHERE kind IN ('quotePrepared', 'quoteWaiting')").one().last + 1;
 
 /** Copies the lines and their prices, and locks the enquiry they came from. */
-export const prepareQuote = (sql, enquiryId) => {
-  const enquiry = enquiryViews(loadPanelRecords(sql)).find(({ id }) => id === enquiryId);
+export const prepareQuote = (sql, enquiryId, edition) => {
+  const enquiry = enquiryViews(loadPanelRecords(sql), edition).find(({ id }) => id === enquiryId);
   if (!enquiry) throw new Refusal('badRequest');
   if (enquiry.status === 'quoted') throw new Refusal('lockedByQuote');
   if (!enquiry.total) throw new Refusal('notPriced');
 
   const number = nextNumber(sql);
   const now = Date.now();
-  const { status, approvedAt } = approvalOf(sql, enquiry.total, now);
+  const { status, approvedAt } = approvalOf(sql, enquiry.total, { now, edition });
   insertAll(sql, quoteRecords(enquiry, { number, createdAt: now, status, approvedAt }));
   setEnquiryStatus(sql, enquiryId, 'quoted');
   recordEvent(sql, enquiryId, { kind: status === 'waiting' ? 'quoteWaiting' : 'quotePrepared', to: number });

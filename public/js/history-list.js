@@ -1,14 +1,14 @@
 import { element } from './dom.js';
 import { formatCalendarDay, formatMetres, formatMoment, formatSpacing } from './format.js';
 import { stageName } from './order-facts.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const FORMATS = {
   quantity: (pieces) => String(pieces),
   widthMm: (side) => `${formatMetres(side)}\u00a0m`,
   heightMm: (side) => `${formatMetres(side)}\u00a0m`,
   eyeletSpacingMm: formatSpacing,
-  color: (color) => `„${color}”`,
+  color: texts.quoted,
   installation: (isOrdered) => (isOrdered ? texts.withInstallation : texts.withoutInstallation),
 };
 

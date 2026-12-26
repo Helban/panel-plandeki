@@ -1,7 +1,7 @@
 import { addressOf } from './address.js';
 import { element } from './dom.js';
 import { enquiryStatus } from './status.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const listEntry = (enquiry, isOpen) => {
   const link = element(

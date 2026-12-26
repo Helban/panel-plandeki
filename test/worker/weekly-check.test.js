@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { SAMPLE_MESSAGES } from '../../src/domain/sample-messages.js';
+import { SAMPLE_MESSAGES } from '../../src/editions/pl/messages.js';
 import { startStandIns } from './stand-ins.js';
 import { CHECK_KEY, newVisitor, startServer } from './visitor.js';
 

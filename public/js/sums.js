@@ -1,6 +1,6 @@
 import { element } from './dom.js';
 import { formatMoney } from './format.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const sum = (name, amount, className) =>
   element('div', { className }, element('dt', {}, name), element('dd', {}, formatMoney(amount)));

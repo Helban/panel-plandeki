@@ -1,7 +1,7 @@
 import { addressOf } from './address.js';
 import { element } from './dom.js';
 import { historyList, historyRowOf } from './history-list.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 let opened = null;
 

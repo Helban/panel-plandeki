@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
-import { SAMPLE_MESSAGES } from '../../src/domain/sample-messages.js';
+import { SAMPLE_MESSAGES } from '../../src/editions/pl/messages.js';
 import { documentRefusal, modelReply, readingOf, startStandIns, tarpaulin } from './stand-ins.js';
 import { enquiryIn, newVisitor, startServer, storageOf, tablesOf } from './visitor.js';
 

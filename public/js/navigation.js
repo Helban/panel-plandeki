@@ -1,6 +1,6 @@
 import { addressOf } from './address.js';
 import { element } from './dom.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const SECTIONS = [
   { name: 'today', address: addressOf.today, roles: ['owner'] },

@@ -13,6 +13,9 @@
 /dokumenty/*
   X-Robots-Tag: noindex
 
+/documents/*
+  X-Robots-Tag: noindex
+
 /js/*
   X-Robots-Tag: noindex
 

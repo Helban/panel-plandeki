@@ -1,7 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { SOLD_BY_SIZE } from '../domain/catalogue.js';
-import { documentInstructions } from './document-instructions.js';
-import { readingInstructions } from './instructions.js';
+import { soldBySize } from '../domain/catalogue.js';
 import { matchesSchema } from './matches-schema.js';
 import { documentReadingSchema, readingSchema } from './reading-schema.js';
 
@@ -16,8 +14,6 @@ export class ReadingError extends Error {
     this.code = code;
   }
 }
-
-const SOLD_CODES = SOLD_BY_SIZE.map(({ code }) => code);
 
 const requestWith = ({ system, schema, content }) => ({
   max_tokens: MAX_TOKENS,
@@ -39,13 +35,13 @@ export class DocumentError extends Error {
 
 /**
  * Everything that decides about a reading, apart from the model: a stored reading is valid only for the same one.
- * `document` is a PDF in base64, or null when the message came alone.
+ * `document` is a PDF in base64, or null when the message came alone. `edition` says how a message in its language is read.
  */
-export const requestFor = ({ message, document = null }) => (document === null
-  ? requestWith({ system: readingInstructions(SOLD_BY_SIZE), schema: readingSchema(SOLD_CODES), content: tagged(message) })
+export const requestFor = ({ message, document = null, edition }) => (document === null
+  ? requestWith({ system: edition.readingInstructions(soldBySize(edition)), schema: readingSchema(edition), content: tagged(message) })
   : requestWith({
-    system: documentInstructions(SOLD_BY_SIZE),
-    schema: documentReadingSchema(SOLD_CODES),
+    system: edition.documentInstructions(soldBySize(edition)),
+    schema: documentReadingSchema(edition),
     content: [
       { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: document } },
       { type: 'text', text: tagged(message) },
@@ -97,8 +93,8 @@ export const countTokens = async (client, { model, timeout, ...enquiry }) => {
 };
 
 /** Reads one message, with the document that came with it. `raw` is exactly what the model wrote. */
-export const readMessage = async (client, { model, message, document }) => {
-  const request = requestFor({ message, document });
+export const readMessage = async (client, { model, ...enquiry }) => {
+  const request = requestFor(enquiry);
   const reply = await call(client, { model, ...request });
   return { raw: answerOf(reply, request.output_config.format.schema), usage: reply.usage };
 };

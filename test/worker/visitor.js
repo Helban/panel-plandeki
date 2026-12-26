@@ -40,7 +40,7 @@ export const nextAddress = () => {
 };
 
 /** A browser as far as these tests need one: it keeps its cookie and remembers the copy it was shown. */
-export const newVisitor = (server) => {
+export const newVisitor = (server, { language } = {}) => {
   const address = nextAddress();
   const visitor = {
     cookie: null,
@@ -54,6 +54,7 @@ export const newVisitor = (server) => {
         headers: {
           Origin: ORIGIN,
           'CF-Connecting-IP': address,
+          ...(language && { 'X-Panel-Language': language }),
           ...(visitor.cookie && { Cookie: visitor.cookie }),
           ...(visitor.shownCopy && { 'X-Panel-Copy': visitor.shownCopy }),
           ...(visitor.shownRole && { 'X-Panel-Role': visitor.shownRole }),

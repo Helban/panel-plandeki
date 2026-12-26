@@ -2,7 +2,7 @@ import { addressOf } from './address.js';
 import { element } from './dom.js';
 import { lockedLines } from './locked-line.js';
 import { plannedDay, stageChoices } from './order-facts.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const where = ({ hasInstallation, address, customer }) =>
   element(

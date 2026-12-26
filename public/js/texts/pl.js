@@ -1,6 +1,22 @@
 const capitalised = (word) => `${word[0].toUpperCase()}${word.slice(1)}`;
 
 export default {
+  addresses: {
+    screens: {
+      enquiryList: 'zapytania', compose: 'nowe-zapytanie', enquiry: 'zapytanie', quote: 'oferta', orderList: 'zlecenia', order: 'zlecenie', bell: 'powiadomienia', customer: 'klient', today: 'dzis',
+    },
+    todayLists: { unanswered: 'bez-odpowiedzi', toApprove: 'do-zatwierdzenia', thisWeek: 'w-tym-tygodniu', late: 'spoznione', accepted: 'przyjete' },
+    starts: { enquiry: 'zapytanie', orders: 'zlecenia' },
+  },
+  numbers: { locale: 'pl-PL', currency: 'PLN', timeZone: 'Europe/Warsaw', decimalMark: ',', typedMetres: /^\d+(?:[.,]\d{1,3})?$/ },
+  // What a side written without a unit may have been meant in. `name` is there for a unit the panel does not show.
+  sideUnits: [{ millimetres: 1000 }, { millimetres: 10 }, { millimetres: 1 }],
+  // Parts of words: "szare" and "jasnoszary" are both grey.
+  colorWords: {
+    clear: /przezrocz|bezbarw/, grey: /szar/, silver: /srebr/, graphite: /grafit/, navy: /granat/, paleBlue: /błękit/, blue: /niebiesk/, green: /zielon/, burgundy: /bordo/,
+    red: /czerw/, orange: /pomarańcz/, yellow: /żółt/, brown: /brąz/, beige: /beż/, white: /biał/, black: /czarn/, purple: /fiolet/, pink: /róż/,
+  },
+  quoted: (words) => `„${words}”`,
   sections: {
     today: 'Dziś',
     enquiries: 'Zapytania',
@@ -99,6 +115,7 @@ export default {
   exportOrders: 'Pobierz zlecenia do Excela (CSV)',
   ordersExported: (count) => `Przygotowano plik, liczba zleceń: ${count}`,
   csv: {
+    separator: ';',
     fileName: (day) => `zlecenia-${day}.csv`,
     columns: ['Numer', 'Temat', 'Klient', 'Osoba', 'Adres', 'Montaż', 'Etap', 'Termin', 'Sztuk', 'Metry kwadratowe', 'Netto zł', 'VAT zł', 'Brutto zł'],
   },
@@ -209,6 +226,7 @@ export default {
     heightMm: 'Wysokość',
     installation: 'Montaż',
   },
+  pieces: (count) => `${count} szt.`,
   units: {
     piece: 'szt.',
     m2: 'm²',

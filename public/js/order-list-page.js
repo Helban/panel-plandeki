@@ -6,7 +6,7 @@ import { orderedArea, piecesOf } from './order-amounts.js';
 import { element } from './dom.js';
 import { formatDecimal } from './format.js';
 import { dayText, moveButtons, STAGES } from './order-facts.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const amountOf = (order) => texts.orderAmount(piecesOf(order), formatDecimal(orderedArea(order)));
 

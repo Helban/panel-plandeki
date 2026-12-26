@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gustwick Covers, order panel</title>
+  <meta name="description" content="Demo of an order panel for a small company: an email with an enquiry becomes a price, a quote behind a link and an order for the crew. The company and the data are made up.">
+  <link rel="canonical" href="https://panel.helban.dev/en/">
+  <link rel="alternate" hreflang="pl" href="https://panel.helban.dev/">
+  <link rel="alternate" hreflang="en" href="https://panel.helban.dev/en/">
+  <link rel="alternate" hreflang="x-default" href="https://panel.helban.dev/en/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://panel.helban.dev/en/">
+  <meta property="og:title" content="Order panel, demo">
+  <meta property="og:description" content="An email with an enquiry becomes a price, a quote and an order for the crew. The company is made up, the panel works.">
+  <meta property="og:image" content="https://panel.helban.dev/en/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/lines.css">
+  <link rel="stylesheet" href="/css/enquiry.css">
+  <link rel="stylesheet" href="/css/compose.css">
+  <link rel="stylesheet" href="/css/document.css">
+  <link rel="stylesheet" href="/css/quote.css">
+  <link rel="stylesheet" href="/css/order.css">
+  <link rel="stylesheet" href="/css/roles.css">
+  <link rel="stylesheet" href="/css/records.css">
+  <link rel="stylesheet" href="/css/guide.css">
+  <script type="module" src="/js/app.js"></script>
+  <link rel="modulepreload" href="/js/action.js">
+  <link rel="modulepreload" href="/js/address.js">
+  <link rel="modulepreload" href="/js/answers.js">
+  <link rel="modulepreload" href="/js/api.js">
+  <link rel="modulepreload" href="/js/area.js">
+  <link rel="modulepreload" href="/js/bell-page.js">
+  <link rel="modulepreload" href="/js/compose-page.js">
+  <link rel="modulepreload" href="/js/count-mark.js">
+  <link rel="modulepreload" href="/js/crew-order-page.js">
+  <link rel="modulepreload" href="/js/customer-api.js">
+  <link rel="modulepreload" href="/js/customer-link.js">
+  <link rel="modulepreload" href="/js/customer-page.js">
+  <link rel="modulepreload" href="/js/document-field.js">
+  <link rel="modulepreload" href="/js/document-view.js">
+  <link rel="modulepreload" href="/js/dom.js">
+  <link rel="modulepreload" href="/js/drawing.js">
+  <link rel="modulepreload" href="/js/enquiry-line.js">
+  <link rel="modulepreload" href="/js/enquiry-list.js">
+  <link rel="modulepreload" href="/js/enquiry-page.js">
+  <link rel="modulepreload" href="/js/export-orders.js">
+  <link rel="modulepreload" href="/js/format.js">
+  <link rel="modulepreload" href="/js/guide.js">
+  <link rel="modulepreload" href="/js/history-list.js">
+  <link rel="modulepreload" href="/js/human-check.js">
+  <link rel="modulepreload" href="/js/keep-focus.js">
+  <link rel="modulepreload" href="/js/language.js">
+  <link rel="modulepreload" href="/js/line-description.js">
+  <link rel="modulepreload" href="/js/line-issues.js">
+  <link rel="modulepreload" href="/js/locked-line.js">
+  <link rel="modulepreload" href="/js/message.js">
+  <link rel="modulepreload" href="/js/navigation.js">
+  <link rel="modulepreload" href="/js/number-field.js">
+  <link rel="modulepreload" href="/js/on-return.js">
+  <link rel="modulepreload" href="/js/order-amounts.js">
+  <link rel="modulepreload" href="/js/order-facts.js">
+  <link rel="modulepreload" href="/js/order-list-page.js">
+  <link rel="modulepreload" href="/js/order-page.js">
+  <link rel="modulepreload" href="/js/orders-csv.js">
+  <link rel="modulepreload" href="/js/own-documents.js">
+  <link rel="modulepreload" href="/js/own-lines.js">
+  <link rel="modulepreload" href="/js/pointer.js">
+  <link rel="modulepreload" href="/js/queue.js">
+  <link rel="modulepreload" href="/js/quote-file.js">
+  <link rel="modulepreload" href="/js/quote-page.js">
+  <link rel="modulepreload" href="/js/record-rows.js">
+  <link rel="modulepreload" href="/js/request.js">
+  <link rel="modulepreload" href="/js/role-switch.js">
+  <link rel="modulepreload" href="/js/screen.js">
+  <link rel="modulepreload" href="/js/start-again.js">
+  <link rel="modulepreload" href="/js/status.js">
+  <link rel="modulepreload" href="/js/sums.js">
+  <link rel="modulepreload" href="/js/texts.js">
+  <link rel="modulepreload" href="/js/texts/en.js">
+  <link rel="modulepreload" href="/js/texts/pl.js">
+  <link rel="modulepreload" href="/js/today-page.js">
+  <link rel="modulepreload" href="/js/two-views.js">
+  <link rel="modulepreload" href="/js/visit-memory.js">
+</head>
+<body class="is-loading">
+  <p id="loading">Loading the panel</p>
+  <button type="button" id="skip-to-page">Skip to content</button>
+  <div class="side">
+    <header>
+      <div class="brand-row">
+        <p class="brand">Gustwick Covers</p>
+        <a id="other-language" href="/" hreflang="pl" lang="pl"><span aria-hidden="true">PL</span><span class="visually-hidden">Wersja polska</span></a>
+        <a id="bell" href="#notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4"/></svg>
+          <span class="visually-hidden">Notifications</span>
+          <span id="bell-count" aria-hidden="true"></span>
+          <span id="bell-news" class="visually-hidden"></span>
+        </a>
+      </div>
+      <p class="about">The company is made up, the panel works. <span class="invitation wide-only">This is your own private copy, so press anything you like.</span><span class="invitation narrow-only">A customer’s email becomes a quote and an order.</span></p>
+      <div class="role-area" hidden>
+        <div id="roles" role="group" aria-label="Role" aria-describedby="role-note"></div>
+        <p id="role-note" class="role-note"><span class="wide-only">This switch stands in for signing in. In a real system everybody signs in to their own account.</span><span class="narrow-only">In a real system everybody has their own account.</span></p>
+      </div>
+      <button type="button" id="guide-open" hidden>Show the steps</button>
+    </header>
+    <nav id="sections" aria-label="Sections"></nav>
+    <nav id="list" aria-label="Enquiries" tabindex="-1"></nav>
+  </div>
+  <aside id="guide" aria-label="Steps" hidden></aside>
+  <main>
+    <div id="notice" role="alert"></div>
+    <div id="page" tabindex="-1"></div>
+    <footer class="about-demo">
+      <p>The company and all the data are made up. The panel is Adam Kramarczyk’s own demo, <a href="https://helban.dev/en/">helban.dev</a>.</p>
+      <p>A real project adds user accounts, a connected mailbox and sending emails.</p>
+      <div id="own-copy" hidden></div>
+    </footer>
+    <div id="bar" hidden>
+      <div id="bar-text" role="status"></div>
+      <div id="bar-actions"></div>
+    </div>
+  </main>
+  <div id="guide-news" class="visually-hidden" aria-live="polite"></div>
+  <div id="announcer" class="visually-hidden" aria-live="polite"></div>
+  <noscript>The panel needs JavaScript to be switched on.</noscript>
+</body>
+</html>

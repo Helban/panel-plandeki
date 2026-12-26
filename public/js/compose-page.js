@@ -3,7 +3,7 @@ import { documentField } from './document-field.js';
 import { announce, element } from './dom.js';
 import { passHumanCheck } from './human-check.js';
 import { PanelError } from './request.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 // The Worker refuses anything longer, see src/domain/submissions.js.
 const MAX_MESSAGE = 6000;

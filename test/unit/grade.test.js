@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ENQUIRIES } from '../../eval/enquiries.js';
 import { gradeReading } from '../../eval/grade.js';
+import { ENQUIRIES } from '../../eval/pl/enquiries.js';
+import { editionIn } from '../../src/editions/index.js';
 
 const enquiry = ENQUIRIES.find(({ id }) => id === 'prosty');
 const right = {
@@ -9,7 +10,7 @@ const right = {
   height: 2, heightUnit: 'm', color: 'zielony', eyeletSpacing: 50, eyeletUnit: 'cm', conflict: '', installation: false,
 };
 const gradeOf = (items, about = enquiry) => {
-  const { silent, untold, marked, needless } = gradeReading(about, JSON.stringify({ items }));
+  const { silent, untold, marked, needless } = gradeReading(about, JSON.stringify({ items }), editionIn('pl'));
   return { silent: silent.length, untold: untold.length, marked: marked.length, needless: needless.length };
 };
 const CLEAN = { silent: 0, untold: 0, marked: 0, needless: 0 };

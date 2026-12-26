@@ -1,10 +1,10 @@
 import { element } from './dom.js';
 import { formatMetres, formatMoney } from './format.js';
 import { lineDescription } from './line-description.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 const amountOf = ({ item, quantity, widthMm, heightMm }) => {
-  const pieces = `${quantity} ${texts.units.piece}`;
+  const pieces = texts.pieces(quantity);
   return item.unit === 'm2' ? [pieces, texts.sides(formatMetres(widthMm), formatMetres(heightMm))] : [pieces];
 };
 

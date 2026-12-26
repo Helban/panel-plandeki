@@ -3,7 +3,7 @@ import { element } from './dom.js';
 import { formatDay, formatMoney } from './format.js';
 import { dayText, orderStatus } from './order-facts.js';
 import { enquiryStatus, quoteStatus } from './status.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 /** One line of a list: what it is, whose, how it is doing, and a day or an amount. `customer` stays out on the customer's own card. */
 const recordRow = ({ id, href, title, customer, status, detail, isLate = false }) =>

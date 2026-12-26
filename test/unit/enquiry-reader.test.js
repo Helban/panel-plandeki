@@ -20,9 +20,9 @@ afterEach(() => mock.restoreAll());
 
 test('a reader restarted before the paid question never asks about the message without its document', async () => {
   const restarted = new EnquiryReader({}, ENV);
-  assert.deepEqual(await restarted.read({ message: '4 sztuki', hasDocument: true }), { raw: null, model: null, problem: 'unavailable' });
+  assert.deepEqual(await restarted.read({ message: '4 sztuki', hasDocument: true, language: 'pl' }), { raw: null, model: null, problem: 'unavailable' });
   assert.equal(asked.mock.callCount(), 0);
   // The control: the same question about a message that came alone does go out.
-  await restarted.read({ message: '4 sztuki', hasDocument: false });
+  await restarted.read({ message: '4 sztuki', hasDocument: false, language: 'pl' });
   assert.equal(asked.mock.callCount(), 1);
 });

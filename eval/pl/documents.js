@@ -1,19 +1,10 @@
 // Invented enquiries with a PDF beside the message, and the answers a careful person would give. scripts/make-documents.js
 // prints the pages. `between` names a field for which the message and the document give two values, in that order.
+import { table } from '../pages.js';
+
 const plain = { code: 'PL-650', unit: '', eyelets: null };
 const clear = { ...plain, code: 'PL-PRZ', color: 'przezr' };
 const foreign = { code: null, unit: '', width: null, height: null, color: null, eyelets: null, installation: null };
-
-const table = (columns, ...rows) => `<table><tr>${columns.map((column) => `<th>${column}</th>`).join('')}</tr>
-  ${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table>`;
-
-export const documentHtml = (pages) => `<!doctype html><html lang="pl"><meta charset="utf-8"><style>
-  @page { size: A4; margin: 0; } * { box-sizing: border-box; }
-  body { margin: 0; background: #fff; font: 15px/1.5 "Liberation Sans", Arial, sans-serif; }
-  .page { width: 794px; height: 1122px; padding: 70px; overflow: hidden; } .page + .page { break-before: page; }
-  table { width: 100%; margin: 20px 0; border-collapse: collapse; } th, td { padding: 8px; border: 1px solid #777; text-align: left; }
-  .hidden { color: #fff; font-size: 6px; } small { font-size: 12px; }
-</style>${pages.map((page) => `<section class="page">${page}</section>`).join('')}</html>`;
 
 const LONG_COLORS = ['szary', 'zielony', 'czarny', 'biały', 'czerwony'];
 const LONG_LIST = Array.from({ length: 12 }, (_, index) => ({

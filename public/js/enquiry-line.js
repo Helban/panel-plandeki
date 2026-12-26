@@ -4,7 +4,7 @@ import { lineDescription } from './line-description.js';
 import { fieldId, issueId, issueRow } from './line-issues.js';
 import { catalogueField, removeLineButton } from './own-lines.js';
 import { numberField } from './number-field.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 import { showView } from './two-views.js';
 
 const SIDES = ['widthMm', 'heightMm'];
@@ -31,7 +31,7 @@ const correctionField = (line, field, onCorrect) => {
     describedBy: line.issues.some((issue) => issue.field === field) ? issueId(line, field) : null,
     unit: isSide ? texts.units.metre : null,
     saved: line[field],
-    format: isSide ? formatMetres : (quantity) => String(quantity).replace('.', ','),
+    format: isSide ? formatMetres : (quantity) => String(quantity).replace('.', texts.numbers.decimalMark),
     parse: isSide ? parseMetres : parseWholeNumber,
     invalidText: isSide ? texts.invalidMetres : texts.invalidQuantity,
     onSave: (value) => onCorrect(line.id, field, value),

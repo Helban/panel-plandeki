@@ -10,9 +10,9 @@ const MAX_LINES = 40;
 const statusOf = (sql, enquiryId) =>
   sql.exec('SELECT status FROM enquiries WHERE id = ?', enquiryId).toArray()[0]?.status;
 
-export const readEnquiry = (sql, enquiryId) => {
+export const readEnquiry = (sql, enquiryId, edition) => {
   const status = statusOf(sql, enquiryId);
-  const stored = storedReadingOf(enquiryId, Date.now());
+  const stored = storedReadingOf(enquiryId, Date.now(), edition);
   if (!status || !stored) throw new Refusal('badRequest');
   // Reading again would throw away the corrections made since.
   if (status !== 'new') throw new Refusal('alreadyRead');
@@ -71,7 +71,7 @@ const nextPosition = (sql, enquiryId) => {
   return Math.max(last ?? 0, raw ? JSON.parse(raw).items.length : 0) + 1;
 };
 
-export const addLine = (sql, enquiryId) => {
+export const addLine = (sql, enquiryId, edition) => {
   const status = statusOf(sql, enquiryId);
   if (!status) throw new Refusal('badRequest');
   if (status !== 'read') throw new Refusal('lockedByQuote');
@@ -79,6 +79,6 @@ export const addLine = (sql, enquiryId) => {
   if (count >= MAX_LINES) throw new Refusal('tooManyLines');
 
   const position = nextPosition(sql, enquiryId);
-  insertAll(sql, { enquiry_lines: [emptyLine(enquiryId, position)] });
+  insertAll(sql, { enquiry_lines: [emptyLine(enquiryId, position, edition)] });
   recordEvent(sql, enquiryId, { kind: 'lineAdded', linePosition: position });
 };

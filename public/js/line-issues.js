@@ -1,6 +1,6 @@
 import { answersTo } from './answers.js';
 import { element } from './dom.js';
-import texts from './texts/pl.js';
+import texts from './texts.js';
 
 export const fieldId = (line, field) => `${line.id}-${field}`;
 
@@ -24,7 +24,7 @@ const row = (line, field, { sentence, className = 'issue' }, buttons) => {
 };
 
 /** What the client wrote, or our own words for a bare number of pieces. */
-const wordsOf = (field, { text, value }) => (field === 'quantity' && value !== null ? `${value} ${texts.units.piece}` : text);
+const wordsOf = (field, { text, value }) => (field === 'quantity' && value !== null ? texts.pieces(value) : text);
 
 /**
  * The message and the document side by side. Both stay after one of them has been chosen, so that the choice can be seen and
