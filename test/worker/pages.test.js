@@ -24,6 +24,14 @@ test('only the start pages of the public address may be found by a search engine
   for (const path of ['/', '/en/']) assert.equal(await robotsOf(`https://panel-check.test${path}`), 'noindex', path);
 });
 
+test('the other ways to write the address of a page lead to the page, so none of them can be found on its own', async () => {
+  const ways = { '/en': '/en/', '/en/index.html': '/en/', '/en/quote.html': '/en/quote', '/en/quote/': '/en/quote', '/oferta.html': '/oferta', '/index.html': '/' };
+  for (const [path, page] of Object.entries(ways)) {
+    const reply = await server.fetch(`${ORIGIN}${path}`, { redirect: 'manual' });
+    assert.deepEqual([reply.status, new URL(reply.headers.get('Location'), ORIGIN).pathname], [307, page], path);
+  }
+});
+
 test('the pages keep the headers of static files after going through the Worker', async () => {
   for (const path of ['/', '/oferta', '/en/', '/en/quote']) {
     const reply = await server.fetch(`${ORIGIN}${path}`);

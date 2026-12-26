@@ -50,7 +50,7 @@ export const SAMPLES = {
   readings: SAMPLE_READINGS,
   documents: SAMPLE_DOCUMENTS,
   unread: { id: 'winter-covers', customer_id: 'crooked-mast', subject: 'Winter covers for boats' },
-  unreadWithDocument: { id: 'sales-tunnel', customer_id: 'sleepy-hedgehog', subject: 'Sales tunnel covers (PDF)' },
+  unreadWithDocument: { id: 'sales-tunnel', customer_id: 'sleepy-hedgehog', subject: 'Plant tunnel (PDF)' },
   read: [
     { id: 'stage-roof', customer_id: 'lopsided-stage', subject: 'A clear roof for the stage' },
     { id: 'flatbed-cover', customer_id: 'wobbly-plank', subject: 'Flatbed cover' },

@@ -1,10 +1,10 @@
 /** What the invented customers wrote, by the id of the enquiry. */
 export const SAMPLE_MESSAGES = {
-  'winter-covers': 'Hello, we lay up boats for the winter and our old covers have had it. We need 8 covers 5 x 2 m in navy, with eyelets '
-    + 'every 50 cm. The workshop door needs one too, in grey, 4 m wide. Could your people fit them here at the yard before the end of '
-    + 'next month? What would it come to?',
-  'sales-tunnel': 'Hi, the wind goes straight through our sales tunnel and we want it closed in: 3 side curtains, the end wall and two '
-    + 'clear door panels, everything on the attached list. What would it cost with you fitting it? Owen',
+  'winter-covers': 'Hello, Nell from the boatyard. Our dinghies stay outside all winter, so we need 8 covers, 5 x 2 m each, navy, eyelets '
+    + 'every 50 cm. We would also like a grey curtain across the workshop door, 4 m wide. Please come and fit it all. Is the end of next '
+    + 'month realistic?',
+  'sales-tunnel': 'Hi, the plan of our plant tunnel is attached. The wind goes straight through it. We want 3 roll-up sides, the back wall '
+    + 'and both door leaves in clear film. How much is that, fitted? Owen',
   'stage-roof': 'Our stage is outdoors and last August the actors got soaked. Could you make us a clear roof panel, 6 x 3.5 m, and two '
     + 'clear side panels, 3.5 x 2.2 m? Eyelets every 20 cm on all of them. Our stage crew will put them up.',
   'flatbed-cover': 'Morning. The sheet on our flatbed has split. We need a new one, 20 ft long and 8 ft 2 in wide, black, eyelets every '

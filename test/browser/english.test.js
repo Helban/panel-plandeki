@@ -107,7 +107,7 @@ test('the document of a sample and the two numbers for one curtain', async () =>
     await Promise.all(['message', 'document'].map((source) => page.innerText(`#sales-tunnel-1-quantity-${source}`))),
     ['In the email: 3 pcs', 'In the document: 5 pcs'],
   );
-  assert.match(await page.innerText('.guide-step.is-current'), /says 3 side curtains, the document says 5/);
+  assert.match(await page.innerText('.guide-step.is-current'), /says 3 roll-up sides, the document says 5/);
   await page.click('#sales-tunnel-1-quantity-message');
   await page.waitForSelector('#prepare-quote');
   const picture = await page.request.get(new URL(await page.getAttribute('.document-page img', 'src'), panel.address).href);

@@ -151,7 +151,7 @@ export const DOCUMENT_ENQUIRIES = [
   {
     id: 'pdf-alone',
     text: '',
-    pages: ['<p>Made-up Hummingbird Workshop</p><h1>To whom it may concern,</h1><p>please send us an offer for workshop covers. We need five pieces in red, each two and a half metres wide and two metres high. The eyelets should be half a metre apart.</p><p>We will fit the covers ourselves.</p>'],
+    pages: ['<p>Upside-Down Kettle Workshop</p><h1>To whom it may concern,</h1><p>please send us an offer for workshop covers. We need five pieces in red, each two and a half metres wide and two metres high. The eyelets should be half a metre apart.</p><p>We will fit the covers ourselves.</p>'],
     items: [{ ...plain, quantity: 5, width: 2500, height: 2000, color: 'red', eyelets: 500, installation: false }],
   },
   {
