@@ -110,6 +110,8 @@ const checkOwnWidget = async (page, message) => {
   await page.goto(`${origin}/#nowe-zapytanie`);
   await page.reload();
   await page.fill('#message-text', message);
+  // Should Turnstile let this program through, the message must not become one more paid reading.
+  await page.route('**/api/enquiries', (route) => route.abort());
   const widget = page.waitForRequest((request) => request.url().startsWith('https://challenges.cloudflare.com/cdn-cgi/'));
   await page.click('#read-message');
   await widget;

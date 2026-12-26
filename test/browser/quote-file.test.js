@@ -116,6 +116,15 @@ for (const [code, status, reason] of [
   });
 }
 
+test('an answer that nobody foresaw does not leave the button dead', async () => {
+  await sendQuote();
+  await page.route(FILE_ROUTE, (route) => route.fulfill({ status: 503, contentType: 'application/json', body: 'null' }));
+  await page.click('#download-quote');
+  await page.waitForSelector('#quote-file-news.is-problem');
+  assert.match(await news(), /nie odpowiada/);
+  assert.equal(await page.getAttribute('#download-quote', 'aria-disabled'), 'false');
+});
+
 test('the panel has the same file once the quote is sent, and not before', async () => {
   await page.goto(`${panel.address}/#zapytanie/ogrodek`);
   await page.click('#prepare-quote');

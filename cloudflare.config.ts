@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
           copiesPerDay: 500,
           filesPerCopy: 5,
           filesPerAddress: isCheck ? 60 : 10,
-          // Should every one of them fail, they take 380 s of the 600 s that the whole account has for a day.
+          // Were every page never ready, they would take 380 s of the 600 s that the whole account has for a day.
           filesPerDay: isCheck ? 60 : 50,
         }),
         // A file of 2 MB takes 16 s on a phone that sends 1 Mb/s.

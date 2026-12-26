@@ -11,7 +11,7 @@ const PAGE_SCRIPT = fileURLToPath(new URL('../src/quote-file/page.js', import.me
 const read = (address) => readFileSync(new URL(address.replace(/^\//, ''), PUBLIC));
 
 // Anything the page would still have to load. Its policy forbids that, so the file would silently go without it.
-const LEFT_OUTSIDE = /<link\b|\ssrc=|url\("(?!data:)|@import/;
+const LEFT_OUTSIDE = /<link\b|\ssrc(?:set)?=|url\((?!["']?data:)|@import/;
 
 /** Says which piece of the customer's page has moved, instead of making a file without it. */
 const replaceIn = (text, pattern, replacement) => {
